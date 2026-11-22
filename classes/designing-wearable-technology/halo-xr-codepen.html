@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Halo XR CodePen Guide — Designing Wearable Technology, Yuan Ze University</title>
+<meta name="description" content="Week 10 studio worksheet for Designing Wearable Technology: run the Halo Glasses XR street scene in CodePen, add the NIGHT alert, and try the “Turn right in 50 m” case study.">
+<link href="../../assets/img/page0.png" rel="icon">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@500;700&family=Signika:wght@400;600;700&family=Noto+Sans+TC:wght@400;700&family=JetBrains+Mono:wght@400;700&display=swap">
+<style>
+/* VOICE everyday course handout: calm, exact, step by step
+   IDEA the IC417 lecture slide: gray header strip, gray Lexend titles, yellow highlighter on what to do
+   PICTURE a drawing of the CodePen editor showing which panel gets the code
+   COLOR warm gray ground, ink #303030, highlighter yellow #FFCE3A, dark code blocks
+   TYPE Lexend titles + Signika text + Noto Sans TC for Chinese, JetBrains Mono for code
+   LAYOUT steps beside the editor drawing on a laptop; stacked on a phone; code blocks full width below */
+:root{color-scheme:light dark;--bg:light-dark(#F4F2F2,#1B1B1B);--panel:light-dark(#FFFFFF,#262626);--strip:light-dark(#E7E7E7,#2E2E2E);--ink:light-dark(#303030,#ECECEC);--soft:light-dark(#595959,#B5B5B5);--line:light-dark(#D9D9D9,#3D3D3D);--hl:#FFCE3A;--code:#262626;--codeink:#F1F1F1}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Signika,"Noto Sans TC",Arial,sans-serif;overflow-x:clip}
+.course-bar{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;padding:10px max(4vw,16px);font-size:14px;background:var(--panel);border-bottom:1px solid var(--line)}
+.course-bar a{color:var(--ink)}
+.course-bar .crumb{color:var(--soft)}
+.strip{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;background:var(--strip);padding:8px max(4vw,16px);font-size:14px}
+.strip b{font-weight:700}
+.wrap{max-width:1180px;margin:0 auto;padding:0 max(4vw,16px)}
+h1,h2,h3{font-family:Lexend,"Noto Sans TC",Arial,sans-serif;line-height:1.15;color:var(--soft);margin:0}
+h1{font-size:clamp(30px,4.4vw,46px);text-wrap:balance}
+h2{font-size:clamp(24px,3vw,32px);margin:0 0 6px}
+h3{font-size:19px;color:var(--ink)}
+.zh{display:block;font-size:.92em;color:var(--soft)}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:36px;align-items:start;padding:36px 0 24px}
+.lede{font-size:18px;margin:14px 0 0}
+.mark{background:var(--hl);color:#303030;padding:0 4px;border-radius:3px}
+.fig{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px}
+.fig svg{display:block;width:100%;height:auto}
+.fig p{margin:8px 4px 2px;font-size:14px;color:var(--soft)}
+nav.scroll{display:flex;gap:8px;overflow-x:auto;padding:4px 0 16px}
+nav.scroll a{flex:none;color:var(--ink);text-decoration:none;border:1px solid var(--line);background:var(--panel);padding:8px 14px;border-radius:999px;font-size:15px}
+nav.scroll a:hover{border-color:var(--ink)}
+section{padding:28px 0;border-top:1px solid var(--line)}
+.lead2{color:var(--soft);margin:0 0 18px}
+ol.steps{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+ol.steps li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:14px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.n{font-family:Lexend,Arial,sans-serif;font-weight:700;font-size:20px;width:40px;height:40px;border-radius:8px;background:var(--hl);color:#303030;display:grid;place-items:center}
+ol.steps p{margin:4px 0 0}
+kbd{font:600 14px "JetBrains Mono",monospace;background:var(--strip);border:1px solid var(--line);border-radius:4px;padding:1px 6px;white-space:nowrap}
+.codebox{background:var(--code);border-radius:10px;overflow:hidden;margin:12px 0}
+.bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;background:#333;color:#EDEDED;font-size:14px}
+.bar b{font-family:Lexend,Arial,sans-serif}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+button{font:600 15px Signika,Arial,sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:0;background:var(--hl);color:#303030;cursor:pointer}
+button.ghost{background:transparent;color:#EDEDED;border:1px solid #6B6B6B}
+button:focus-visible,a:focus-visible{outline:3px solid #2F7FD8;outline-offset:2px}
+pre{margin:0;padding:14px 16px;overflow:auto;max-height:340px;color:var(--codeink);font:13.5px/1.55 "JetBrains Mono",Consolas,monospace;tab-size:2}
+pre.short{max-height:none}
+.new{color:#7DE3F2}
+.note{background:var(--panel);border:1px solid var(--line);border-left:8px solid var(--hl);border-radius:8px;padding:14px 18px;margin:14px 0}
+.note p{margin:0}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.card p{margin:6px 0 0}
+.scrollt{overflow-x:auto}
+table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:16px}
+th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:Lexend,Arial,sans-serif;font-weight:500;color:var(--soft);font-size:15px}
+ul.check{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+ul.check li{padding-left:34px;position:relative}
+ul.check li::before{content:"";position:absolute;left:0;top:3px;width:20px;height:20px;border:2px solid var(--ink);border-radius:4px}
+footer{padding:24px 0 40px;color:var(--soft);font-size:14px}
+.toast{min-width:9em;font-size:14px;color:#FFCE3A}
+@media(max-width:860px){.top{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.grid2{grid-template-columns:minmax(0,1fr)}ol.steps li{grid-template-columns:minmax(0,1fr)}table{font-size:14px}th,td{padding:8px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:block;border:0;padding:3px 10px}.stack td::before{content:attr(data-l) " · ";font-weight:700}}
+</style>
+</head>
+<body>
+<nav class="course-bar" aria-label="Course">
+<a href="../designing-wearable-technology.html">← Back to Designing Wearable Technology</a>
+<span class="crumb">Fall 2026 · Yuan Ze University · <a href="../../classes.html">All classes</a></span>
+</nav>
+<div class="strip"><span><b>▶ Muhammad A. Yaqin | 金含明</b> | yaqin@saturn.yzu.edu.tw</span><span>穿戴式科技設計 | Designing Wearable Technology · Week 10</span></div>
+<main class="wrap">
+
+<div class="top">
+<div>
+<h1>Run Halo Glasses XR in CodePen <span class="zh">在 CodePen 執行 Halo Glasses XR</span></h1>
+<p class="lede">Copy one file, paste it into <span class="mark">CodePen’s HTML panel</span>, and the 3D street runs in your browser. No install. Follow the 8 steps, then use the copy buttons below.<br><span class="zh">複製一個檔案，貼到 CodePen 的 HTML 面板，3D 街道就會在瀏覽器中執行，不需安裝。</span></p>
+<div class="note" style="margin-top:18px"><p><b>You need:</b> a laptop, Chrome or Edge, and a free CodePen account. 需要：筆電、Chrome 或 Edge、免費 CodePen 帳號。</p></div>
+</div>
+<div class="fig">
+<svg viewBox="0 0 800 520" role="img" aria-label="The CodePen editor: three code panels on top, labeled HTML, CSS and JS. The HTML panel is highlighted: paste the whole file here. CSS and JS stay empty. The preview below shows the street scene; click it, then drag to look and press W A S D to walk.">
+<rect x="0" y="0" width="800" height="520" rx="10" fill="#1E1F26"/>
+<rect x="0" y="0" width="800" height="54" rx="10" fill="#131417"/>
+<text x="22" y="35" fill="#FFFFFF" font-family="Lexend, Arial" font-size="24" font-weight="700">CodePen</text>
+<rect x="472" y="12" width="92" height="30" rx="5" fill="#FFCE3A"/><text x="518" y="33" fill="#303030" font-family="Arial" font-size="17" font-weight="700" text-anchor="middle">Save</text>
+<rect x="574" y="12" width="98" height="30" rx="5" fill="#444857"/><text x="623" y="33" fill="#FFFFFF" font-family="Arial" font-size="17" text-anchor="middle">Settings</text>
+<rect x="682" y="12" width="104" height="30" rx="5" fill="#444857"/><text x="734" y="33" fill="#FFFFFF" font-family="Arial" font-size="15" text-anchor="middle">Change View</text>
+<rect x="12" y="66" width="250" height="196" rx="6" fill="#2A2C35" stroke="#FFCE3A" stroke-width="5"/>
+<rect x="275" y="66" width="250" height="196" rx="6" fill="#2A2C35"/>
+<rect x="538" y="66" width="250" height="196" rx="6" fill="#2A2C35"/>
+<text x="28" y="96" fill="#FFCE3A" font-family="Arial" font-size="20" font-weight="700">HTML</text>
+<text x="291" y="96" fill="#9CA0AE" font-family="Arial" font-size="20" font-weight="700">CSS</text>
+<text x="554" y="96" fill="#9CA0AE" font-family="Arial" font-size="20" font-weight="700">JS</text>
+<g fill="#5C6070"><rect x="28" y="114" width="150" height="9" rx="4"/><rect x="40" y="132" width="190" height="9" rx="4"/><rect x="40" y="150" width="120" height="9" rx="4"/><rect x="28" y="168" width="170" height="9" rx="4"/><rect x="40" y="186" width="140" height="9" rx="4"/></g>
+<rect x="24" y="208" width="226" height="40" rx="6" fill="#FFCE3A"/>
+<text x="137" y="235" fill="#303030" font-family="Arial" font-size="19" font-weight="700" text-anchor="middle">Paste here 貼在這裡</text>
+<text x="400" y="175" fill="#9CA0AE" font-family="Arial" font-size="19" text-anchor="middle">empty 留空</text>
+<text x="663" y="175" fill="#9CA0AE" font-family="Arial" font-size="19" text-anchor="middle">empty 留空</text>
+<rect x="12" y="274" width="776" height="234" rx="6" fill="#9CC9F5"/>
+<rect x="12" y="420" width="776" height="88" fill="#7FA36B"/>
+<path d="M330 508 L372 420 L428 420 L470 508 Z" fill="#4B5563"/>
+<g fill="#CBD5E1"><rect x="190" y="330" width="120" height="90"/><rect x="490" y="345" width="110" height="75"/><rect x="80" y="300" width="96" height="120"/><rect x="620" y="315" width="100" height="105"/></g>
+<rect x="392" y="372" width="10" height="48" fill="#DC2626"/>
+<circle cx="400" cy="390" r="92" fill="none" stroke="#33415566" stroke-width="2"/>
+<g fill="#334155"><circle cx="446" cy="310" r="7"/><circle cx="480" cy="344" r="7"/><circle cx="492" cy="390" r="7"/><circle cx="480" cy="436" r="7"/><circle cx="354" cy="310" r="7"/><circle cx="320" cy="344" r="7"/><circle cx="308" cy="390" r="7"/><circle cx="320" cy="436" r="7"/></g>
+<circle cx="400" cy="298" r="9" fill="#22D3EE"/>
+<rect x="300" y="452" width="200" height="40" rx="4" fill="#14280A"/><text x="400" y="478" fill="#B9F27C" font-family="JetBrains Mono, monospace" font-size="17" text-anchor="middle">Turn R 40 deg</text>
+<rect x="24" y="286" width="250" height="40" rx="6" fill="#303030"/>
+<text x="149" y="312" fill="#FFFFFF" font-family="Arial" font-size="17" text-anchor="middle">Preview: click, drag, WASD</text>
+</svg>
+<p>The CodePen editor, simplified. Everything goes in the HTML panel. CodePen 編輯器示意：全部貼在 HTML 面板。</p>
+</div>
+</div>
+
+<nav class="scroll" aria-label="Sections">
+<a href="#steps">8 steps 步驟</a><a href="#starter">Starter code 起始程式</a><a href="#night">NIGHT edits 夜間提醒</a><a href="#case">Case study demo 案例</a><a href="#planb">Plan B 備案</a><a href="#trouble">Problems 疑難排解</a><a href="#submit">Submit 繳交</a>
+</nav>
+
+<section id="steps">
+<h2>8 steps to a running scene <span class="zh">八個步驟</span></h2>
+<p class="lead2">Do these once per team. 每組做一次。</p>
+<ol class="steps">
+<li><span class="n">1</span><div><h3>Sign in to CodePen 登入</h3><p>Open <a href="https://codepen.io">codepen.io</a> and sign up for free, or log in. Pens on a free account are public, so do not type personal data into them.<br><span class="zh">前往 codepen.io 免費註冊或登入。免費帳號的作品是公開的，請勿輸入個人資料。</span></p></div></li>
+<li><span class="n">2</span><div><h3>Create a new Pen 新增 Pen</h3><p>Click <b>Create</b> → <b>Pen</b>. You see three panels, HTML, CSS and JS, and an empty preview below.<br><span class="zh">點選 Create → Pen，會看到 HTML、CSS、JS 三個面板與下方預覽區。</span></p></div></li>
+<li><span class="n">3</span><div><h3>Turn off auto-update 關閉自動更新</h3><p>Click <b>Settings</b> → <b>Behavior</b> and switch off <b>Auto-Updating Preview</b>, then <b>Save &amp; Close</b>. A <b>Run</b> button appears; the scene now reloads only when you press it, so you do not lose your walk every time you type.<br><span class="zh">Settings → Behavior → 關閉 Auto-Updating Preview。之後按 Run 才會重新載入，打字時不會一直重置。</span></p></div></li>
+<li><span class="n">4</span><div><h3>Copy the starter 複製起始程式</h3><p>Scroll to <a href="#starter">Starter code</a> and press <span class="mark">Copy all</span>. If the button says “Selected”, press <kbd>Ctrl</kbd>+<kbd>C</kbd> (Mac <kbd>⌘</kbd>+<kbd>C</kbd>).<br><span class="zh">在下方「起始程式」按 Copy all；若顯示 Selected，請按 Ctrl+C。</span></p></div></li>
+<li><span class="n">5</span><div><h3>Paste into the HTML panel 貼到 HTML 面板</h3><p>Click inside the <b>HTML</b> panel, press <kbd>Ctrl</kbd>+<kbd>A</kbd> then <kbd>Ctrl</kbd>+<kbd>V</kbd>. Paste the <b>whole</b> file, from <code>&lt;!DOCTYPE html&gt;</code> to <code>&lt;/html&gt;</code>. Leave CSS and JS empty. Press <b>Run</b>.<br><span class="zh">在 HTML 面板按 Ctrl+A、Ctrl+V，貼上完整檔案；CSS、JS 留空；按 Run。</span></p></div></li>
+<li><span class="n">6</span><div><h3>Try it 試用</h3><p>Click once inside the preview so it gets the keyboard. <b>Drag</b> the mouse to turn your head, <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> to walk. Walk into the first red pole: the ring should flash red. The panel on the right is your Serial Monitor.<br><span class="zh">先點一下預覽區，拖曳轉頭、WASD 行走。走到紅柱，光環會閃紅。右側面板就像序列監視器。</span></p></div></li>
+<li><span class="n">7</span><div><h3>Name and save 命名並儲存</h3><p>Click the pencil next to the Pen’s title and name it <b>IC417_W10_[TeamName]</b>. Press <b>Save</b> (<kbd>Ctrl</kbd>+<kbd>S</kbd>). Save again after every working change.<br><span class="zh">點標題旁的鉛筆命名為 IC417_W10_[組名]，按 Save；每次改好都要再存。</span></p></div></li>
+<li><span class="n">8</span><div><h3>Bigger view and link 放大與連結</h3><p><b>Change View</b> → <b>Full Page</b> shows the scene full screen for testing. The address bar, codepen.io/your-name/pen/…, is the link you submit.<br><span class="zh">Change View → Full Page 可全螢幕測試；網址列的連結就是繳交連結。</span></p></div></li>
+</ol>
+</section>
+
+<section id="starter">
+<h2>Starter code <span class="zh">起始程式</span></h2>
+<p class="lead2">The whole file, ready for step 5. Your edits go in the script: sections 1. SETTINGS, 5. DECIDE and 6. SHOW. 學生修改的地方在 1、5、6 段。</p>
+<div class="codebox">
+<div class="bar"><b>IC417_W10_HaloXR_starter.html · 364 lines</b><div class="btns"><span class="toast" aria-live="polite"></span><button data-copy="code-starter">Copy all</button><button class="ghost" data-select="code-starter">Select</button></div></div>
+<pre id="code-starter">&lt;!DOCTYPE html&gt;
+&lt;html lang="en"&gt;
+&lt;head&gt;
+&lt;meta charset="utf-8"&gt;
+&lt;title&gt;Halo Glasses XR · IC417 Week 10&lt;/title&gt;
+&lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;
+&lt;!--
+  IC417 Designing Wearable Technology · Week 10 · Mixed Reality (Part 2)
+  Halo Glasses XR: the Week 9 attention manager, now in a WebXR scene (A-Frame).
+  STARTER FILE: follow the Week 10 slides to add the NIGHT alert, then your own alert.
+
+  Controls: drag the mouse = turn your head · W A S D = walk
+  "Sensors": walk into a red pole (DANGER), look down for 3 s (LOOKUP),
+             use the panel for light, temperature and "someone behind".
+--&gt;
+&lt;script src="https://aframe.io/releases/1.7.0/aframe.min.js"&gt;&lt;/script&gt;
+&lt;script&gt;
+// Where the HUD text lives: head-locked, body-locked (lazy follow) or world-locked.
+// 文字位置：頭部鎖定、身體鎖定（緩慢跟隨）、世界鎖定
+AFRAME.registerComponent('hud-placement', {
+  schema: { mode: { default: 'head' } },
+  init() {
+    this.p = new THREE.Vector3();
+    this.q = new THREE.Quaternion();
+    this.e = new THREE.Euler(0, 0, 0, 'YXZ');
+    this.off = new THREE.Vector3();
+    this.yaw = null;
+  },
+  tick(t, dt) {
+    const camEl = document.getElementById('cam');
+    const c = camEl &amp;&amp; camEl.getObject3D('camera');
+    if (!c) return;
+    const o = this.el.object3D;
+    c.getWorldPosition(this.p);
+    c.getWorldQuaternion(this.q);
+    if (this.data.mode === 'head') {
+      // glued to the face: same rotation as the head, 0.6 m in front, a bit low
+      this.off.set(0, -0.2, -0.6).applyQuaternion(this.q);
+      o.position.copy(this.p).add(this.off);
+      o.quaternion.copy(this.q);
+    } else if (this.data.mode === 'body') {
+      // at waist height, slowly turning to follow the head's left-right direction
+      this.e.setFromQuaternion(this.q, 'YXZ');
+      if (this.yaw === null) this.yaw = this.e.y;
+      let d = this.e.y - this.yaw;
+      d = Math.atan2(Math.sin(d), Math.cos(d));
+      this.yaw += d * Math.min(1, (dt || 16) / 700);
+      const qYaw = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, this.yaw, 0, 'YXZ'));
+      this.off.set(0, -0.45, -0.7).applyQuaternion(qYaw);
+      o.position.copy(this.p).add(this.off);
+      o.quaternion.setFromEuler(new THREE.Euler(-0.5, this.yaw, 0, 'YXZ'));
+    }
+    // 'world': do nothing, the text stays where it was in the street
+    if (performance.now() &lt; (window.haloBuzzUntil || 0)) {   // "vibration": a short shake
+      o.position.x += (Math.random() - 0.5) * 0.01;
+      o.position.y += (Math.random() - 0.5) * 0.01;
+    }
+  }
+});
+&lt;/script&gt;
+&lt;style&gt;
+  body { margin: 0; font-family: system-ui, "Noto Sans TC", sans-serif; }
+  #panel { position: fixed; top: 12px; right: 12px; width: 280px; z-index: 10;
+           background: rgba(15, 23, 42, .9); color: #F4F2EC; padding: 14px 16px;
+           border-radius: 12px; font-size: 14px; line-height: 1.4; }
+  #panel h1 { font-size: 16px; margin: 0 0 6px; }
+  #panel label { display: block; margin-top: 10px; }
+  #panel input[type=range] { width: 100%; }
+  #panel button, #panel select { width: 100%; margin-top: 4px; padding: 6px;
+           font-size: 14px; border: 0; border-radius: 6px; }
+  #log { margin-top: 12px; padding: 8px; border-radius: 6px; background: #020617;
+         color: #A7F3D0; font: 12px/1.45 ui-monospace, Consolas, monospace; white-space: pre; }
+  #help { position: fixed; left: 12px; bottom: 12px; z-index: 10; padding: 8px 12px;
+          border-radius: 8px; background: rgba(15, 23, 42, .8); color: #F4F2EC; font-size: 13px; }
+&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+
+&lt;div id="panel"&gt;
+  &lt;h1&gt;Halo sensors 感測器模擬&lt;/h1&gt;
+  &lt;label&gt;Light 光線: &lt;span id="lightV"&gt;80&lt;/span&gt;
+    &lt;input id="light" type="range" min="0" max="100" value="80"&gt;&lt;/label&gt;
+  &lt;label&gt;Temperature 溫度: &lt;span id="tempV"&gt;28&lt;/span&gt; °C
+    &lt;input id="temp" type="range" min="20" max="45" value="28"&gt;&lt;/label&gt;
+  &lt;button id="behindBtn"&gt;Someone behind me (5 s) 背後有人&lt;/button&gt;
+  &lt;label&gt;Mode 模式
+    &lt;select id="mode"&gt;&lt;option&gt;FULL&lt;/option&gt;&lt;option&gt;CALM&lt;/option&gt;&lt;/select&gt;&lt;/label&gt;
+  &lt;label&gt;HUD placement 文字位置
+    &lt;select id="place"&gt;
+      &lt;option value="head"&gt;Head-locked 頭部鎖定&lt;/option&gt;
+      &lt;option value="body"&gt;Body-locked 身體鎖定&lt;/option&gt;
+      &lt;option value="world"&gt;World-locked 世界鎖定&lt;/option&gt;
+    &lt;/select&gt;&lt;/label&gt;
+  &lt;div id="log"&gt;Loading… 載入中&lt;/div&gt;
+&lt;/div&gt;
+&lt;div id="help"&gt;Drag = look · W A S D = walk · Click once to enable sound&lt;br&gt;拖曳轉頭 · WASD 行走 · 點一下開啟聲音&lt;/div&gt;
+
+&lt;a-scene renderer="antialias: true"&gt;
+  &lt;a-entity id="amb" light="type: ambient; intensity: 0.8"&gt;&lt;/a-entity&gt;
+  &lt;a-entity id="sun" light="type: directional; intensity: 0.8" position="5 10 5"&gt;&lt;/a-entity&gt;
+  &lt;a-sky id="sky" color="#9CC9F5"&gt;&lt;/a-sky&gt;
+  &lt;a-plane rotation="-90 0 0" width="200" height="200" color="#7FA36B"&gt;&lt;/a-plane&gt;
+  &lt;a-plane rotation="-90 0 0" position="0 0.01 -30" width="6" height="90" color="#4B5563"&gt;&lt;/a-plane&gt;
+  &lt;a-plane rotation="-90 0 0" position="0 0.01 -40" width="90" height="6" color="#4B5563"&gt;&lt;/a-plane&gt;
+  &lt;a-entity id="city"&gt;&lt;/a-entity&gt;
+
+  &lt;!-- the next place to walk to 導航目標 --&gt;
+  &lt;a-entity id="waypoint" position="0 0 -20"&gt;
+    &lt;a-cylinder radius="0.5" height="0.05" color="#22D3EE"&gt;&lt;/a-cylinder&gt;
+    &lt;a-cylinder radius="0.08" height="4" position="0 2 0" material="color: #22D3EE; opacity: 0.6"&gt;&lt;/a-cylinder&gt;
+  &lt;/a-entity&gt;
+
+  &lt;!-- the person who appears behind you 背後的人 --&gt;
+  &lt;a-entity id="stranger" visible="false"&gt;
+    &lt;a-cylinder radius="0.25" height="1.2" position="0 0.6 0" color="#A855F7"&gt;&lt;/a-cylinder&gt;
+    &lt;a-sphere radius="0.2" position="0 1.45 0" color="#F5D0A9"&gt;&lt;/a-sphere&gt;
+  &lt;/a-entity&gt;
+
+  &lt;!-- the wearer's head; the light ring is fixed to it 使用者頭部與光環 --&gt;
+  &lt;a-entity id="cam" camera look-controls="pointerLockEnabled: false"
+            wasd-controls="acceleration: 25" position="0 1.6 5"&gt;
+    &lt;a-entity id="ring" position="0 0 -0.5"&gt;&lt;/a-entity&gt;
+  &lt;/a-entity&gt;
+
+  &lt;!-- the 16x2 HUD text 抬頭顯示文字 --&gt;
+  &lt;a-entity id="hud" hud-placement&gt;
+    &lt;a-plane width="0.52" height="0.13" material="color: #14280A; opacity: 0.8"&gt;&lt;/a-plane&gt;
+    &lt;a-entity id="hudText" position="-0.24 0 0.002"
+              text="value: ; font: sourcecodepro; color: #B9F27C; width: 0.54; wrapCount: 18; anchor: left; baseline: center"&gt;&lt;/a-entity&gt;
+  &lt;/a-entity&gt;
+&lt;/a-scene&gt;
+
+&lt;script&gt;
+// ===== 1. SETTINGS 設定 =====
+const DANGER_M    = 1.5;    // closer than this to a pole = DANGER (meters)
+const HEAT_C      = 35;     // temperature at or above this = HEAT (°C)
+const LOOKDOWN_MS = 3000;   // head down this long = LOOKUP
+const DOWN_DEG    = -35;    // looking lower than this counts as "head down"
+const ON_TARGET   = 15;     // waypoint within ±15° = on target
+const ARRIVE_M    = 2;      // closer than this to the waypoint = arrived
+
+const POLES     = [[1.5, -12], [-1.6, -30], [18, -41.5], [-20, -38.5]];
+const WAYPOINTS = [[0, -20], [25, -40], [0, -62], [-25, -40]];
+
+const $ = id =&gt; document.getElementById(id);
+const state = { downSince: null, behindUntil: 0, wp: 0, reached: 0,
+                alert: '', lastBeep: 0, hud: '' };
+
+// ===== 2. BUILD THE STREET 建立街道 =====
+function makeCity() {
+  const city = $('city');
+  const tones = ['#CBD5E1', '#E2D6C2', '#B8C4D6', '#D9C7B0', '#C7D2C0'];
+  const box = (x, z, h, c) =&gt; {
+    const b = document.createElement('a-box');
+    b.setAttribute('position', `${x} ${h / 2} ${z}`);
+    b.setAttribute('width', 8); b.setAttribute('depth', 8); b.setAttribute('height', h);
+    b.setAttribute('color', c);
+    city.appendChild(b);
+  };
+  let k = 0;
+  for (let z = 0; z &gt; -80; z -= 10) {
+    if (Math.abs(z + 40) &lt; 8) continue;                 // leave the crossroads open
+    box(-9, z, 6 + (k % 3) * 3, tones[k % 5]);
+    box(9, z, 5 + ((k + 1) % 3) * 3, tones[(k + 2) % 5]);
+    k++;
+  }
+  for (let x = 19; x &lt; 50; x += 10) {
+    for (const s of [-1, 1]) {
+      box(s * x, -49, 5 + (k % 3) * 3, tones[k % 5]);
+      box(s * x, -31, 6 + (k % 2) * 3, tones[(k + 1) % 5]);
+      k++;
+    }
+  }
+  for (const [x, z] of POLES) {                         // red-and-white poles
+    const p = document.createElement('a-cylinder');
+    p.setAttribute('radius', 0.15); p.setAttribute('height', 2.5);
+    p.setAttribute('position', `${x} 1.25 ${z}`); p.setAttribute('color', '#DC2626');
+    city.appendChild(p);
+    const band = document.createElement('a-cylinder');
+    band.setAttribute('radius', 0.16); band.setAttribute('height', 0.3);
+    band.setAttribute('position', `${x} 1.6 ${z}`); band.setAttribute('color', '#F8FAFC');
+    city.appendChild(band);
+  }
+}
+
+// ===== 3. THE LIGHT RING: 12 pixels, pixel 0 = front (top) 光環 =====
+const pixels = [];
+function makeRing() {
+  const R = 0.3;
+  for (let i = 0; i &lt; 12; i++) {
+    const a = i * Math.PI / 6;
+    const p = document.createElement('a-circle');
+    p.setAttribute('radius', 0.012);
+    p.setAttribute('position', `${(R * Math.sin(a)).toFixed(3)} ${(R * Math.cos(a)).toFixed(3)} 0`);
+    p.setAttribute('material', 'shader: flat; transparent: true; color: #334155; opacity: 0.3');
+    $('ring').appendChild(p);
+    pixels.push(p);
+  }
+}
+function setPixel(i, color, level) {          // level 0..1, like brightness
+  const mesh = pixels[((i % 12) + 12) % 12].getObject3D('mesh');
+  if (!mesh) return;
+  mesh.material.color.set(color);
+  mesh.material.opacity = 0.1 + 0.9 * Math.max(0, Math.min(1, level));
+}
+function clearRing() { for (let i = 0; i &lt; 12; i++) setPixel(i, '#334155', 0.2); }
+
+// ===== 4. SENSE: read the "sensors" 感測 =====
+function sense(now) {
+  const c = $('cam').getObject3D('camera');
+  const pos = new THREE.Vector3(), dir = new THREE.Vector3();
+  c.getWorldPosition(pos);
+  c.getWorldDirection(dir);                       // where the wearer is looking
+  const pitch = THREE.MathUtils.radToDeg(Math.asin(THREE.MathUtils.clamp(dir.y, -1, 1)));
+
+  let distance = Infinity;                        // ultrasonic: nearest pole
+  for (const [x, z] of POLES) distance = Math.min(distance, Math.hypot(pos.x - x, pos.z - z) - 0.15);
+
+  const [wx, wz] = WAYPOINTS[state.wp];           // compass: angle to the waypoint
+  const dx = wx - pos.x, dz = wz - pos.z;
+  const rel = THREE.MathUtils.radToDeg(Math.atan2(dir.x * dz - dir.z * dx, dir.x * dx + dir.z * dz));
+
+  if (pitch &lt; DOWN_DEG) { if (state.downSince === null) state.downSince = now; }
+  else state.downSince = null;                    // tilt: how long the head has been down
+
+  return {
+    light: +$('light').value, tempC: +$('temp').value,
+    distance, rel, wpDist: Math.hypot(dx, dz),    // rel: + = waypoint is to the right
+    downFor: state.downSince === null ? 0 : now - state.downSince,
+    behind: now &lt; state.behindUntil, pos, dir
+  };
+}
+
+// ===== 5. DECIDE: attention manager, the highest priority wins 決策 =====
+function decide(s) {
+  if (s.distance &lt; DANGER_M)    return 'DANGER';
+  if (s.downFor &gt;= LOOKDOWN_MS) return 'LOOKUP';
+  if (s.tempC &gt;= HEAT_C)        return 'HEAT';
+  if (s.behind)                 return 'BEHIND';
+  return 'NAV';
+}
+
+// ===== 6. SHOW: ring, HUD text, sound, vibration 輸出 =====
+function showRing(alert, s, now, bright) {
+  clearRing();
+  const blink = Math.floor(now / 250) % 2 === 0;
+  const breathe = 0.5 + 0.5 * Math.sin(now / 400);
+  switch (alert) {
+    case 'DANGER': for (let i = 0; i &lt; 12; i++) setPixel(i, '#EF4444', blink ? bright : 0.1); break;
+    case 'LOOKUP': for (const i of [11, 0, 1]) setPixel(i, '#F59E0B', breathe * bright); break;
+    case 'HEAT':   for (let i = 0; i &lt; 12; i++) setPixel(i, '#F97316', (0.3 + 0.7 * breathe) * bright); break;
+    case 'BEHIND': for (const i of [5, 6, 7]) setPixel(i, '#D946EF', bright); break;
+    case 'NAV':
+      if (Math.abs(s.rel) &lt;= ON_TARGET) setPixel(0, '#22C55E', (blink ? 1 : 0.4) * bright);
+      else setPixel(Math.round(s.rel / 30), '#22D3EE', bright);
+      break;
+  }
+}
+
+const fit16 = t =&gt; t.slice(0, 16).padEnd(16, ' ');     // the HUD has 16 characters per line
+function hudLines(alert, s, mode) {
+  let l1;
+  if (alert === 'DANGER')      l1 = 'STOP! Pole ' + s.distance.toFixed(1) + 'm';
+  else if (alert === 'LOOKUP') l1 = 'Look up!';
+  else if (alert === 'HEAT')   l1 = 'Heat! Drink now';
+  else if (alert === 'BEHIND') l1 = 'Someone behind!';
+  else if (Math.abs(s.rel) &lt;= ON_TARGET) l1 = 'Go straight';
+  else l1 = 'Turn ' + (s.rel &gt; 0 ? 'R ' : 'L ') + Math.abs(Math.round(s.rel)) + ' deg';
+  const l2 = mode + ' ' + Math.round(s.wpDist) + 'm W:' + state.reached;
+  return [fit16(l1), fit16(l2)];
+}
+
+let actx = null;                                      // the "piezo"
+window.addEventListener('pointerdown', () =&gt; {
+  if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+});
+function beep(freq, ms) {
+  if (!actx) return;
+  const o = actx.createOscillator(), g = actx.createGain();
+  o.frequency.value = freq; g.gain.value = 0.08;
+  o.connect(g).connect(actx.destination);
+  o.start(); o.stop(actx.currentTime + ms / 1000);
+}
+function buzz(ms = 300) {                             // the "vibration motor"
+  window.haloBuzzUntil = performance.now() + ms;
+  if (navigator.vibrate) navigator.vibrate(ms);
+}
+function onNewAlert(alert, mode) {                    // runs once when the alert changes
+  if (mode === 'CALM') return;
+  if (alert === 'DANGER') beep(1200, 150);
+  if (alert === 'HEAT')   beep(660, 250);
+  if (alert === 'BEHIND') buzz();
+}
+
+// ===== 7. RUN: the loop, 20 times a second 主迴圈 =====
+function updateWorld() {                              // the light slider also darkens the street
+  const t = +$('light').value / 100;
+  const sky = new THREE.Color('#0B1224').lerp(new THREE.Color('#9CC9F5'), t);
+  $('sky').setAttribute('color', '#' + sky.getHexString());
+  $('amb').setAttribute('light', 'intensity', 0.15 + 0.65 * t);
+  $('sun').setAttribute('light', 'intensity', 0.05 + 0.75 * t);
+  $('lightV').textContent = $('light').value;
+  $('tempV').textContent = $('temp').value;
+}
+
+function loop() {
+  const now = performance.now();
+  const mode = $('mode').value;
+  const bright = mode === 'CALM' ? 0.4 : 1;
+  const s = sense(now);
+  const alert = decide(s);
+
+  if (alert !== state.alert) { onNewAlert(alert, mode); state.alert = alert; }
+  if (alert === 'DANGER' &amp;&amp; mode === 'FULL' &amp;&amp; now - state.lastBeep &gt; 500) {
+    beep(1200, 120); state.lastBeep = now;
+  }
+
+  if (s.wpDist &lt; ARRIVE_M) {                          // arrived: next waypoint
+    beep(880, 150); beep(1320, 150);
+    state.reached++;
+    state.wp = (state.wp + 1) % WAYPOINTS.length;
+    const [x, z] = WAYPOINTS[state.wp];
+    $('waypoint').setAttribute('position', `${x} 0 ${z}`);
+  }
+
+  showRing(alert, s, now, bright);
+  const [l1, l2] = hudLines(alert, s, mode);
+  const text = l1 + '\n' + l2;
+  if (text !== state.hud) { $('hudText').setAttribute('text', 'value', text); state.hud = text; }
+
+  $('log').textContent =                              // like the Serial Monitor
+    `Alert : ${alert}\n` +
+    `Pole  : ${s.distance.toFixed(1)} m\n` +
+    `Turn  : ${Math.round(s.rel)}°  Goal: ${Math.round(s.wpDist)} m\n` +
+    `Down  : ${(s.downFor / 1000).toFixed(1)} s\n` +
+    `Light : ${s.light}   Temp: ${s.tempC} °C\n` +
+    `HUD   : [${l1}]\n        [${l2}]`;
+}
+
+function start() {
+  makeCity();
+  makeRing();
+  $('light').addEventListener('input', updateWorld);
+  $('temp').addEventListener('input', updateWorld);
+  $('place').addEventListener('change', e =&gt; $('hud').setAttribute('hud-placement', 'mode', e.target.value));
+  $('behindBtn').addEventListener('click', () =&gt; {
+    const s = sense(performance.now());
+    state.behindUntil = performance.now() + 5000;
+    const st = $('stranger');                         // put a person 2 m behind the wearer
+    const back = new THREE.Vector3(s.dir.x, 0, s.dir.z).normalize().multiplyScalar(-2);
+    st.setAttribute('position', `${s.pos.x + back.x} 0 ${s.pos.z + back.z}`);
+    st.setAttribute('visible', true);
+    setTimeout(() =&gt; st.setAttribute('visible', false), 5000);
+  });
+  updateWorld();
+  setInterval(loop, 50);
+}
+
+const scene = document.querySelector('a-scene');
+if (scene.hasLoaded) start(); else scene.addEventListener('loaded', start);
+&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+</pre>
+</div>
+</section>
+
+<section id="night">
+<h2>Worked example: the NIGHT alert, 4 edits <span class="zh">範例：夜間提醒，四處修改</span></h2>
+<p class="lead2">Use <kbd>Ctrl</kbd>+<kbd>F</kbd> in the HTML panel to find each place. Add the cyan lines; gray lines are already there. 用 Ctrl+F 找到位置；加入青色行。</p>
+<div class="grid2">
+<div class="codebox"><div class="bar"><b>1/4 · in “1. SETTINGS”</b><div class="btns"><span class="toast" aria-live="polite"></span><button data-copy="e1">Copy</button></div></div>
+<pre class="short">const ARRIVE_M    = 2;      // closer than this = arrived
+<span class="new" id="e1">const NIGHT_LEVEL = 30;     // light below this = dark</span></pre></div>
+<div class="codebox"><div class="bar"><b>2/4 · in decide(), before NAV</b><div class="btns"><span class="toast" aria-live="polite"></span><button data-copy="e2">Copy</button></div></div>
+<pre class="short">  if (s.behind)                 return 'BEHIND';
+<span class="new" id="e2">  if (s.light &lt; NIGHT_LEVEL)    return 'NIGHT';</span>
+  return 'NAV';</pre></div>
+<div class="codebox"><div class="bar"><b>3/4 · in showRing(), before case 'NAV'</b><div class="btns"><span class="toast" aria-live="polite"></span><button data-copy="e3">Copy</button></div></div>
+<pre class="short"><span class="new" id="e3">    case 'NIGHT':
+      for (let i = 0; i &lt; 12; i++) setPixel(i, '#E2E8F0', 0.35 * bright);
+      setPixel(0, '#FFFFFF', bright);
+      break;</span>
+    case 'NAV':</pre></div>
+<div class="codebox"><div class="bar"><b>4/4 · in hudLines(), after BEHIND</b><div class="btns"><span class="toast" aria-live="polite"></span><button data-copy="e4">Copy</button></div></div>
+<pre class="short">  else if (alert === 'BEHIND') l1 = 'Someone behind!';
+<span class="new" id="e4">  else if (alert === 'NIGHT')  l1 = 'Night: stay seen';</span></pre></div>
+</div>
+<div class="note"><p><b>Test it:</b> drag Light below 30. The sky darkens, the ring glows soft white with a bright front dot, and the HUD says “Night: stay seen”. Walk into a pole: DANGER must still win. 測試：光線調到 30 以下；走向柱子時 DANGER 仍須優先。</p></div>
+</section>
+
+<section id="case">
+<h2>Case study demo: “Turn right in 50 m” <span class="zh">案例示範：50 公尺後右轉</span></h2>
+<p class="lead2">A separate Pen for the class demo. Pick a channel (text, ring, vibration, combined), press Start, walk to the crossroads; the panel logs each trial. 另開一個 Pen：選擇通道、按開始、走到路口，面板會記錄結果。</p>
+<div class="codebox">
+<div class="bar"><b>IC417_W10_CaseStudy_TurnRight.html · 256 lines</b><div class="btns"><span class="toast" aria-live="polite"></span><button data-copy="code-case">Copy all</button><button class="ghost" data-select="code-case">Select</button></div></div>
+<pre id="code-case">&lt;!DOCTYPE html&gt;
+&lt;html lang="en"&gt;
+&lt;head&gt;
+&lt;meta charset="utf-8"&gt;
+&lt;title&gt;Turn right in 50 m · IC417 Week 10 case study&lt;/title&gt;
+&lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;
+&lt;!--
+  IC417 Designing Wearable Technology · Week 10 · Case study
+  "Turn right in 50 m": one message, three channels. 一個訊息，三種通道
+  Walk toward the crossroads. The glasses tell you to turn right, using the channel
+  chosen in the panel: HUD text, light ring, vibration, or all combined.
+  The panel logs each trial: did you turn right, and how long after the first cue?
+
+  Controls: drag the mouse = turn your head · W A S D = walk · click once to enable sound
+--&gt;
+&lt;script src="https://aframe.io/releases/1.7.0/aframe.min.js"&gt;&lt;/script&gt;
+&lt;style&gt;
+  body { margin: 0; font-family: system-ui, "Noto Sans TC", sans-serif; }
+  #panel { position: fixed; top: 12px; right: 12px; width: 300px; z-index: 10;
+           background: rgba(15, 23, 42, .9); color: #F4F2EC; padding: 14px 16px;
+           border-radius: 12px; font-size: 14px; line-height: 1.4; }
+  #panel h1 { font-size: 16px; margin: 0 0 4px; }
+  #panel p { margin: 4px 0; color: #B8C7DA; }
+  #panel label.opt { display: block; margin: 6px 0; cursor: pointer; }
+  #panel button { width: 100%; margin-top: 8px; padding: 8px; font-size: 14px;
+                  border: 0; border-radius: 6px; background: #0E7490; color: #F4F2EC; cursor: pointer; }
+  #status { margin-top: 10px; padding: 8px; border-radius: 6px; background: #020617;
+            color: #A7F3D0; font: 12px/1.45 ui-monospace, Consolas, monospace; white-space: pre; }
+  #trials { margin-top: 8px; max-height: 220px; overflow: auto; padding: 8px; border-radius: 6px;
+            background: #020617; color: #E2E8F0; font: 12px/1.5 ui-monospace, Consolas, monospace; white-space: pre; }
+  #help { position: fixed; left: 12px; bottom: 12px; z-index: 10; padding: 8px 12px;
+          border-radius: 8px; background: rgba(15, 23, 42, .8); color: #F4F2EC; font-size: 13px; }
+  #result { position: fixed; left: 50%; top: 18%; transform: translateX(-50%); z-index: 10;
+            padding: 14px 24px; border-radius: 12px; font-size: 22px; font-weight: 700;
+            background: rgba(15, 23, 42, .92); color: #F4F2EC; display: none; text-align: center; }
+&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+
+&lt;div id="panel"&gt;
+  &lt;h1&gt;Turn right in 50 m · 50 公尺後右轉&lt;/h1&gt;
+  &lt;p&gt;Pick one channel, press Start, walk to the crossroads. 選一種通道，按開始，走向路口。&lt;/p&gt;
+  &lt;label class="opt"&gt;&lt;input type="radio" name="ch" value="TEXT" checked&gt; HUD text 文字&lt;/label&gt;
+  &lt;label class="opt"&gt;&lt;input type="radio" name="ch" value="RING"&gt; Light ring 光環&lt;/label&gt;
+  &lt;label class="opt"&gt;&lt;input type="radio" name="ch" value="VIBE"&gt; Vibration only 只有震動&lt;/label&gt;
+  &lt;label class="opt"&gt;&lt;input type="radio" name="ch" value="ALL"&gt; Combined 組合（震動＋光環＋文字）&lt;/label&gt;
+  &lt;button id="startBtn"&gt;Start trial 開始測試&lt;/button&gt;
+  &lt;div id="status"&gt;Press Start. 請按開始。&lt;/div&gt;
+  &lt;div id="trials"&gt;Trials 測試紀錄:&lt;/div&gt;
+&lt;/div&gt;
+&lt;div id="help"&gt;Drag = look · W A S D = walk · Click once to enable sound&lt;br&gt;拖曳轉頭 · WASD 行走 · 點一下開啟聲音&lt;/div&gt;
+&lt;div id="result"&gt;&lt;/div&gt;
+
+&lt;a-scene renderer="antialias: true"&gt;
+  &lt;a-entity light="type: ambient; intensity: 0.75"&gt;&lt;/a-entity&gt;
+  &lt;a-entity light="type: directional; intensity: 0.8" position="5 10 5"&gt;&lt;/a-entity&gt;
+  &lt;a-sky color="#9CC9F5"&gt;&lt;/a-sky&gt;
+  &lt;a-plane rotation="-90 0 0" width="200" height="200" color="#7FA36B"&gt;&lt;/a-plane&gt;
+  &lt;a-plane rotation="-90 0 0" position="0 0.01 -25" width="6" height="100" color="#4B5563"&gt;&lt;/a-plane&gt;
+  &lt;a-plane rotation="-90 0 0" position="0 0.01 -40" width="90" height="6" color="#4B5563"&gt;&lt;/a-plane&gt;
+  &lt;a-plane rotation="-90 0 0" position="0 0.02 -36.6" width="6" height="0.4" color="#F8FAFC"&gt;&lt;/a-plane&gt;
+  &lt;a-entity id="city"&gt;&lt;/a-entity&gt;
+
+  &lt;!-- the wearer's head: the light ring and the HUD are both head-locked 頭部 --&gt;
+  &lt;a-entity id="cam" camera look-controls="pointerLockEnabled: false"
+            wasd-controls="acceleration: 40" position="0 1.6 20"&gt;
+    &lt;a-entity id="ring" position="0 0 -0.5"&gt;&lt;/a-entity&gt;
+    &lt;a-entity id="hud" position="0 -0.2 -0.6" visible="false"&gt;
+      &lt;a-plane width="0.52" height="0.13" material="color: #14280A; opacity: 0.8"&gt;&lt;/a-plane&gt;
+      &lt;a-entity id="hudText" position="-0.24 0 0.002"
+                text="value: ; font: sourcecodepro; color: #B9F27C; width: 0.54; wrapCount: 18; anchor: left; baseline: center"&gt;&lt;/a-entity&gt;
+    &lt;/a-entity&gt;
+  &lt;/a-entity&gt;
+&lt;/a-scene&gt;
+
+&lt;script&gt;
+// ===== SETTINGS 設定 =====
+const START      = { x: 0, z: 20 };   // where each trial starts
+const CROSS_Z    = -40;               // the crossroads, 60 m ahead
+const CUE_M      = 50;                // the glasses start telling you at 50 m
+const TEXT_LAST_M = 15;               // Combined: text appears only in the last 15 m
+
+const $ = id =&gt; document.getElementById(id);
+const trial = { running: false, channel: 'TEXT', cueAt: null, n: 0, lastPulse: 0, buzzUntil: 0 };
+
+// ===== THE STREET 街道 =====
+function makeCity() {
+  const city = $('city');
+  const tones = ['#CBD5E1', '#E2D6C2', '#B8C4D6', '#D9C7B0', '#C7D2C0'];
+  const box = (x, z, h, c) =&gt; {
+    const b = document.createElement('a-box');
+    b.setAttribute('position', `${x} ${h / 2} ${z}`);
+    b.setAttribute('width', 8); b.setAttribute('depth', 8); b.setAttribute('height', h);
+    b.setAttribute('color', c);
+    city.appendChild(b);
+  };
+  let k = 0;
+  for (let z = 20; z &gt; -80; z -= 10) {
+    if (Math.abs(z - CROSS_Z) &lt; 8) continue;          // leave the crossroads open
+    box(-9, z, 6 + (k % 3) * 3, tones[k % 5]);
+    box(9, z, 5 + ((k + 1) % 3) * 3, tones[(k + 2) % 5]);
+    k++;
+  }
+  for (let x = 19; x &lt; 50; x += 10) {
+    for (const s of [-1, 1]) {
+      box(s * x, CROSS_Z - 9, 5 + (k % 3) * 3, tones[k % 5]);
+      box(s * x, CROSS_Z + 9, 6 + (k % 2) * 3, tones[(k + 1) % 5]);
+      k++;
+    }
+  }
+}
+
+// ===== THE LIGHT RING: 12 dots, 0 = front, 3 = right 光環 =====
+const pixels = [];
+function makeRing() {
+  const R = 0.3;
+  for (let i = 0; i &lt; 12; i++) {
+    const a = i * Math.PI / 6;
+    const p = document.createElement('a-circle');
+    p.setAttribute('radius', 0.012);
+    p.setAttribute('position', `${(R * Math.sin(a)).toFixed(3)} ${(R * Math.cos(a)).toFixed(3)} 0`);
+    p.setAttribute('material', 'shader: flat; transparent: true; color: #334155; opacity: 0.3');
+    $('ring').appendChild(p);
+    pixels.push(p);
+  }
+}
+function setPixel(i, color, level) {
+  const mesh = pixels[((i % 12) + 12) % 12].getObject3D('mesh');
+  if (!mesh) return;
+  mesh.material.color.set(color);
+  mesh.material.opacity = 0.1 + 0.9 * Math.max(0, Math.min(1, level));
+}
+function clearRing() { for (let i = 0; i &lt; 12; i++) setPixel(i, '#334155', 0.2); }
+
+// ===== SOUND AND VIBRATION 聲音與震動 =====
+let actx = null;
+window.addEventListener('pointerdown', () =&gt; {
+  if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+});
+function beep(freq, ms, vol = 0.08) {
+  if (!actx) return;
+  const o = actx.createOscillator(), g = actx.createGain();
+  o.frequency.value = freq; g.gain.value = vol;
+  o.connect(g).connect(actx.destination);
+  o.start(); o.stop(actx.currentTime + ms / 1000);
+}
+function buzz(ms) {                     // one motor: a short shake and a low hum, no direction
+  trial.buzzUntil = performance.now() + ms;
+  beep(90, ms, 0.12);
+  if (navigator.vibrate) navigator.vibrate(ms);
+}
+
+// ===== WHERE IS THE WEARER? 位置 =====
+function where() {
+  const c = $('cam').getObject3D('camera');
+  const pos = new THREE.Vector3();
+  c.getWorldPosition(pos);
+  return { x: pos.x, z: pos.z, dist: Math.max(0, pos.z - CROSS_Z) };
+}
+
+// ===== ONE TRIAL 一次測試 =====
+function startTrial() {
+  trial.channel = document.querySelector('input[name=ch]:checked').value;
+  trial.running = true; trial.cueAt = null; trial.n++;
+  $('cam').setAttribute('position', `${START.x} 1.6 ${START.z}`);
+  const look = $('cam').components['look-controls'];                  // face down the street
+  if (look &amp;&amp; look.yawObject) look.yawObject.rotation.y = 0;
+  if (look &amp;&amp; look.pitchObject) look.pitchObject.rotation.x = 0;
+  const wasd = $('cam').components['wasd-controls'];                  // stop any leftover motion
+  if (wasd &amp;&amp; wasd.velocity) wasd.velocity.set(0, 0, 0);
+  $('result').style.display = 'none';
+  $('hud').setAttribute('visible', false);
+  clearRing();
+}
+
+function endTrial(ok, label) {
+  trial.running = false;
+  const t = trial.cueAt ? ((performance.now() - trial.cueAt) / 1000).toFixed(1) + ' s' : '–';
+  const names = { TEXT: 'Text   ', RING: 'Ring   ', VIBE: 'Vibrate', ALL: 'Combined' };
+  $('trials').textContent += `\n#${trial.n} ${names[trial.channel]} ${ok ? '✓' : '✗'} ${label} · ${t}`;
+  const r = $('result');
+  r.textContent = ok ? `✓ Turned right · 正確右轉 (${t})` : `✗ ${label} · 錯過路口`;
+  r.style.background = ok ? 'rgba(14, 116, 144, .95)' : 'rgba(180, 83, 9, .95)';
+  r.style.display = 'block';
+  $('hud').setAttribute('visible', false);
+  clearRing();
+  beep(ok ? 1320 : 220, 250);
+}
+
+// ===== THE CUE, ON THE CHOSEN CHANNEL 依通道顯示提示 =====
+function showCue(ch, dist, now) {
+  const close = 1 - dist / CUE_M;                      // 0 at 50 m, 1 at the crossroads
+  const text = ('Turn R in ' + Math.round(dist) + 'm').slice(0, 16).padEnd(16, ' ');
+
+  // HUD text: exact, but you must read it
+  const wantText = ch === 'TEXT' || (ch === 'ALL' &amp;&amp; dist &lt;= TEXT_LAST_M);
+  $('hud').setAttribute('visible', wantText);
+  if (wantText) $('hudText').setAttribute('text', 'value', text + '\n' + '&gt;&gt;&gt;&gt;&gt;');
+
+  // Light ring: the right side glows, brighter as you get closer
+  clearRing();
+  if (ch === 'RING' || ch === 'ALL') {
+    const blink = dist &lt; 10 &amp;&amp; Math.floor(now / 300) % 2 === 0;
+    for (const i of [2, 3, 4]) setPixel(i, '#22D3EE', blink ? 0.2 : 0.35 + 0.65 * close);
+  }
+
+  // Vibration only: pulses get faster as you get closer, but cannot say "right"
+  if (ch === 'VIBE') {
+    const gap = 200 + 1300 * (1 - close);              // 1.5 s apart at 50 m, 0.2 s at the corner
+    if (now - trial.lastPulse &gt; gap) { buzz(90); trial.lastPulse = now; }
+  }
+}
+
+// ===== THE LOOP, 20 TIMES A SECOND 主迴圈 =====
+function loop() {
+  const now = performance.now();
+  const w = where();
+
+  if (now &lt; trial.buzzUntil) {                          // the "vibration" shakes ring and HUD
+    for (const id of ['ring', 'hud']) {
+      const o = $(id).object3D;
+      o.position.x = (Math.random() - 0.5) * 0.008;
+    }
+  } else { $('ring').object3D.position.x = 0; $('hud').object3D.position.x = 0; }
+
+  if (trial.running) {
+    if (trial.cueAt === null &amp;&amp; w.dist &lt;= CUE_M) {     // first cue at 50 m
+      trial.cueAt = now;
+      if (trial.channel === 'ALL' || trial.channel === 'VIBE') { buzz(250); trial.lastPulse = now; }
+    }
+    if (trial.cueAt !== null) showCue(trial.channel, w.dist, now);
+
+    const atCross = Math.abs(w.z - CROSS_Z) &lt; 3.5;
+    if (atCross &amp;&amp; w.x &gt; 6)        endTrial(true, 'turned right');
+    else if (atCross &amp;&amp; w.x &lt; -6)  endTrial(false, 'turned left');
+    else if (w.z &lt; CROSS_Z - 6)    endTrial(false, 'went straight');
+  }
+
+  $('status').textContent =
+    `Channel : ${trial.channel}\n` +
+    `To cross: ${Math.round(w.dist)} m\n` +
+    `Cue     : ${trial.cueAt ? 'on since ' + ((now - trial.cueAt) / 1000).toFixed(1) + ' s' : (trial.running ? 'starts at 50 m' : '–')}`;
+}
+
+function start() {
+  makeCity();
+  makeRing();
+  $('startBtn').addEventListener('click', startTrial);
+  setInterval(loop, 50);
+}
+const scene = document.querySelector('a-scene');
+if (scene.hasLoaded) start(); else scene.addEventListener('loaded', start);
+&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+</pre>
+</div>
+</section>
+
+<section id="planb">
+<h2>Plan B: run it without CodePen <span class="zh">備案：不用 CodePen</span></h2>
+<div class="grid2">
+<div class="card"><h3>Windows</h3><p>Open <b>Notepad</b>, paste the code, <b>File → Save As</b>. Set “Save as type” to <b>All files</b>, encoding <b>UTF-8</b>, name <b>halo.html</b>. Double-click the file to open it in Chrome or Edge.<br><span class="zh">記事本貼上 → 另存新檔 → 類型「所有檔案」、編碼 UTF-8、檔名 halo.html → 雙擊開啟。</span></p></div>
+<div class="card"><h3>Mac</h3><p>Open <b>TextEdit</b>, choose <b>Format → Make Plain Text</b>, paste, save as <b>halo.html</b>. Open it with Chrome.<br><span class="zh">文字編輯 → 格式 → 製作純文字，貼上後存成 halo.html，用 Chrome 開啟。</span></p></div>
+</div>
+<div class="note"><p>Edit the file in any text editor, save, then refresh the browser (<kbd>F5</kbd>). A-Frame still downloads from the internet the first time. 修改後存檔並按 F5 重新整理；第一次仍需網路下載 A-Frame。</p></div>
+</section>
+
+<section id="trouble">
+<h2>When it does not work <span class="zh">疑難排解</span></h2>
+<div class="scrollt">
+<table class="stack">
+<thead><tr><th>You see 現象</th><th>Likely cause 原因</th><th>Fix 解決</th></tr></thead>
+<tbody>
+<tr><td data-l="You see">Preview stays white</td><td data-l="Cause">A-Frame did not load, or the paste is incomplete</td><td data-l="Fix">Check the Wi-Fi; paste again from <code>&lt;!DOCTYPE html&gt;</code> to <code>&lt;/html&gt;</code>; press Run</td></tr>
+<tr><td data-l="You see">W A S D does nothing</td><td data-l="Cause">The preview does not have keyboard focus</td><td data-l="Fix">Click once inside the scene, then try again</td></tr>
+<tr><td data-l="You see">Scene shows, ring and HUD freeze</td><td data-l="Cause">A JavaScript error stops the loop</td><td data-l="Fix">Open CodePen’s <b>Console</b> (bottom left) or press F12; read the first red line</td></tr>
+<tr><td data-l="You see">Log says NAV when dark</td><td data-l="Cause">Edit 1 or 2 missing</td><td data-l="Fix">Check NIGHT_LEVEL and the decide() line</td></tr>
+<tr><td data-l="You see">Log says NIGHT, ring wrong</td><td data-l="Cause">Edit 3, often a missing <code>break;</code></td><td data-l="Fix">Add <code>break;</code> at the end of the case</td></tr>
+<tr><td data-l="You see">No sound</td><td data-l="Cause">Browsers block sound until you click</td><td data-l="Fix">Click the scene once</td></tr>
+<tr><td data-l="You see">Lost your changes</td><td data-l="Cause">Not saved</td><td data-l="Fix">Press Save after every working change</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+
+<section id="submit">
+<h2>Submit 繳交 <span class="zh">IC417_W10_[TeamName].pdf</span></h2>
+<ul class="check">
+<li>Your alert design card, every box filled 提醒設計卡</li>
+<li>The 5-row test table with results 五項測試結果</li>
+<li>Peer overload test: seconds to notice, meaning ✓/✗, annoyance 1–5 互測數據</li>
+<li>Which HUD placement you chose, and why 選擇的文字位置與理由</li>
+<li>Your saved CodePen link 你的 CodePen 連結</li>
+</ul>
+</section>
+
+<footer>IC417 Designing Wearable Technology · Week 10 · Department of Information Communication, Yuan Ze University. A-Frame and CodePen are third-party tools; their menus may change slightly over time. · <a href="../designing-wearable-technology.html" style="color:inherit">Back to the course page</a></footer>
+</main>
+
+<script>
+{
+  const say = (btn, msg) => {
+    const t = btn.parentElement.querySelector('.toast');
+    if (t) { t.textContent = msg; clearTimeout(t._h); t._h = setTimeout(() => { t.textContent = ''; }, 2500); }
+  };
+  const selectEl = el => {
+    const r = document.createRange(); r.selectNodeContents(el);
+    const s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+  };
+  document.addEventListener('click', async e => {
+    const c = e.target.closest('[data-copy]');
+    const sel = e.target.closest('[data-select]');
+    if (c) {
+      const el = document.getElementById(c.dataset.copy);
+      const text = el.textContent;
+      try { await navigator.clipboard.writeText(text); say(c, 'Copied ✓ 已複製'); }
+      catch (err) {
+        selectEl(el);
+        let ok = false;
+        try { ok = document.execCommand('copy'); } catch (e2) { ok = false; }
+        say(c, ok ? 'Copied ✓ 已複製' : 'Selected: press Ctrl+C');
+      }
+    } else if (sel) {
+      selectEl(document.getElementById(sel.dataset.select));
+      say(sel, 'Selected: press Ctrl+C');
+    }
+  });
+}
+</script>
+</body>
+</html>
