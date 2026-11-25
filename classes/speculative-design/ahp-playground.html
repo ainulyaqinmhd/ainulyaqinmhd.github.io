@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AHP Playground — Speculative Design, Yuan Ze University</title>
+<meta name="description" content="Studio worksheet for the Speculative Design course: compare criteria in pairs on Saaty's 1–9 scale and watch the AHP weights, matrix and consistency ratio update live.">
+<link href="../../assets/img/page0.png" rel="icon">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:ital,wght@0,400..900;1,400..700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning, but set like a working document from a planning office
+   IDEA the paper AHP questionnaire: a ruled form you fill in by marking a scale, with the tally beside it
+   PICTURE the live result column: weight bars, a ruled CR gauge, and the matrix as a ruled table
+   COLOUR stone ground, white sheets, black ink, one brick red for the answer marks and warnings
+   TYPE Schibsted Grotesk throughout, heavy for titles and figures, regular for text
+   LAYOUT laptop: form left, sticky tally right; phone: title, tally, form, then the reference sheet */
+:root{color-scheme:light dark;
+--bg:light-dark(#e7e4df,#171513);--sheet:light-dark(#ffffff,#211e1b);--ink:light-dark(#141414,#efeae4);--ink2:light-dark(#57524c,#b3aca3);
+--rule:light-dark(#141414,#efeae4);--hair:light-dark(#cfcac2,#3b3632);--tint:light-dark(#f3f1ed,#2a2622);
+--brick:light-dark(#c8371e,#f0674c);--brick2:light-dark(#f6ddd6,#4a231b);--ok:light-dark(#1f6b3a,#7fd39b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 'Schibsted Grotesk',Arial,sans-serif;overflow-x:clip}
+.course-bar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;font-size:14px;padding-bottom:16px}
+.course-bar a{color:var(--ink);font-weight:600;text-decoration:none}
+.course-bar a:hover{text-decoration:underline}
+.course-bar .crumb{color:var(--ink2)}
+.course-bar .crumb a{font-weight:400;color:var(--ink2);text-decoration:underline}
+h1,h2,h3{line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:800}
+h1{font-size:clamp(36px,5vw,56px)}
+h2{font-size:clamp(22px,2.4vw,28px)}
+h3{font-size:18px;font-weight:700;letter-spacing:-.01em}
+p{margin:0}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{padding-bottom:0}
+.titlebar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:24px 48px;align-items:end;padding-bottom:20px;border-bottom:3px solid var(--rule)}
+.course{font-size:14px;color:var(--ink2)}
+.intro{color:var(--ink2);max-width:58ch}
+.presets{display:flex;flex-wrap:wrap;margin-top:18px;border-left:1px solid var(--rule)}
+.presets button{border-left:0;margin:0 0 -1px 0}
+button{font:600 15px 'Schibsted Grotesk',Arial,sans-serif;color:var(--ink);background:var(--sheet);border:1px solid var(--rule);border-radius:0;padding:0 16px;min-height:44px;cursor:pointer}
+button:hover{background:var(--tint)}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--brick);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:var(--sheet)}
+button.yel{background:var(--ink);color:var(--sheet)}
+button.yel:hover{background:var(--brick);border-color:var(--brick)}
+.play{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:24px;align-items:start}
+.panel{background:var(--sheet);border:1px solid var(--rule);padding:20px 22px}
+.panel h2,.panel h3{padding-bottom:10px;border-bottom:1px solid var(--rule);margin-bottom:12px}
+.panel .headline h2{border:0;padding:0;margin:0}
+.items{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:0;margin:12px 0 4px;border-top:1px solid var(--hair);border-left:1px solid var(--hair)}
+.items input{font:600 16px 'Schibsted Grotesk',Arial,sans-serif;color:var(--ink);background:var(--sheet);border:0;border-right:1px solid var(--hair);border-bottom:1px solid var(--hair);border-radius:0;padding:12px;width:100%}
+.count{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px;color:var(--ink2);font-size:15px}
+.count button{min-width:44px;padding:0 12px}
+.pair{padding:14px 0 12px;border-top:1px solid var(--hair)}
+.pair:first-of-type{border-top:0}
+.prow{display:grid;grid-template-columns:7.5em minmax(0,1fr) 7.5em;gap:12px;align-items:center}
+.pname{font-weight:700;font-size:17px;overflow-wrap:anywhere}
+.pname.r{text-align:right}
+.pname.win{color:var(--brick)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;background:transparent;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:2px;background:var(--rule)}
+input[type=range]::-moz-range-track{height:2px;background:var(--rule)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-10px;border-radius:0;background:var(--brick);border:2px solid var(--sheet);box-shadow:0 0 0 1px var(--brick)}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:0;background:var(--brick);border:2px solid var(--sheet)}
+.ticks{display:flex;justify-content:space-between;font-size:13px;color:var(--ink2);padding:0 6px;margin-top:-8px;font-variant-numeric:tabular-nums}
+.ticks span:nth-child(5){color:var(--ink);font-weight:800}
+.verdict{margin-top:6px;font-size:15px;color:var(--ink2)}
+.verdict b{color:var(--ink)}
+.res{position:sticky;top:12px;display:grid;gap:0}
+.res .panel+.panel{border-top:0}
+.headline{display:flex;justify-content:space-between;gap:12px;align-items:baseline;flex-wrap:wrap;padding-bottom:10px;border-bottom:1px solid var(--rule)}
+.bars{display:grid;gap:8px;margin-top:14px}
+.bar{display:grid;grid-template-columns:7em minmax(0,1fr) 4em;gap:10px;align-items:center}
+.bar .n{font-weight:600;overflow-wrap:anywhere}
+.bar .t{height:22px;background:var(--tint)}
+.bar .f{height:100%;background:var(--ink);transition:width .35s ease}
+.bar.lead .f{background:var(--brick)}
+.bar .v{text-align:right;font-variant-numeric:tabular-nums;font-weight:800;white-space:nowrap}
+.cr{display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px;align-items:center}
+.crnum{font-weight:900;font-size:clamp(46px,6vw,68px);line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.gauge{position:relative;height:18px;margin:10px 0 6px;border-bottom:2px solid var(--rule);background:linear-gradient(90deg,transparent 0 33.3%,var(--brick2) 33.3% 100%)}
+.gauge::before{content:"";position:absolute;inset:auto 0 0 0;height:8px;background:repeating-linear-gradient(90deg,var(--rule) 0 1px,transparent 1px 11.1%)}
+.gauge i{position:absolute;top:-8px;width:3px;height:30px;background:var(--ink);transition:left .35s ease}
+.gl{display:flex;justify-content:space-between;font-size:13px;color:var(--ink2);font-variant-numeric:tabular-nums}
+.ok{color:var(--ok)}.bad{color:var(--brick)}
+.hint{margin-top:14px;padding:12px 14px;border:1px solid var(--brick);background:var(--brick2);font-size:15px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;font-variant-numeric:tabular-nums}
+.mx td,.mx th{text-align:center;padding:9px 10px;font-size:15px;white-space:nowrap;border:1px solid var(--hair)}
+.mx th{font-weight:700;border:0;border-bottom:1px solid var(--rule)}
+.mx th.rh{text-align:right;border:0;border-right:1px solid var(--rule)}
+.mx tr:first-child th:first-child{border:0}
+.mx td.a{background:var(--sheet);font-weight:800}
+.mx td.m{background:repeating-linear-gradient(135deg,var(--tint) 0 6px,var(--sheet) 6px 12px);color:var(--ink2)}
+.mx td.d{background:var(--tint);color:var(--ink2)}
+.mx td.hot{outline:3px solid var(--brick);outline-offset:-3px}
+.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:13px;color:var(--ink2);margin-top:10px}
+.legend span::before{content:"";display:inline-block;width:14px;height:14px;margin-right:6px;vertical-align:-2px;border:1px solid var(--hair);background:var(--c)}
+.legend span:nth-child(2)::before{background:repeating-linear-gradient(135deg,var(--tint) 0 3px,var(--sheet) 3px 6px)}
+details{margin-top:8px;border-top:1px solid var(--hair)}
+summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.math td,.math th{padding:6px 8px;font-size:14px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--hair)}
+.math th:first-child,.math td:first-child{text-align:left}
+.math th{color:var(--ink2);font-weight:600;border-bottom:1px solid var(--rule)}
+.sums{font-size:15px;margin-top:10px;display:grid;gap:4px;font-variant-numeric:tabular-nums}
+.goals{display:grid;gap:0}
+.goal{display:grid;grid-template-columns:26px minmax(0,1fr);gap:10px;align-items:start;font-size:15px;padding:8px 0;border-bottom:1px solid var(--hair)}
+.goal i{width:20px;height:20px;border:1.5px solid var(--rule);display:grid;place-items:center;font-style:normal;font-weight:800;font-size:13px;margin-top:2px}
+.goal.done i{background:var(--ink);color:var(--sheet)}
+.goal.done span{color:var(--ink2);text-decoration:line-through}
+.tools{display:flex;gap:0;flex-wrap:wrap;margin-top:14px;align-items:center}
+.tools button+button{border-left:0}
+.tools .verdict{margin:0 0 0 12px}
+.sheet{background:var(--sheet);border-top:3px solid var(--rule);margin-top:24px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin-top:16px;border-top:1px solid var(--rule)}
+.card{padding:18px 22px 22px 0;margin-right:22px;border-bottom:1px solid var(--hair)}
+.card h3{margin-bottom:10px}
+.card ol,.card ul{margin:0;padding-left:20px;display:grid;gap:4px;font-size:15px}
+.ref td,.ref th{padding:5px 8px 5px 0;font-size:15px;text-align:left;border-bottom:1px solid var(--hair)}
+.ref{width:100%}
+.ref th{color:var(--ink2);font-weight:600}
+.fm{font-weight:800}
+.note{font-size:13px;color:var(--ink2);margin-top:10px}
+.note a{color:var(--ink2)}
+@media(max-width:980px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.titlebar{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){.play{grid-template-columns:minmax(0,1fr)}.res{position:static;order:-1;margin-bottom:24px}.grid{grid-template-columns:minmax(0,1fr)}.card{margin-right:0;padding-right:0}}
+@media(max-width:460px){.prow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.prow input{grid-column:1/-1;grid-row:2}.bar{grid-template-columns:5.5em minmax(0,1fr) 3.6em}}
+@media(prefers-reduced-motion:reduce){.bar .f,.gauge i{transition:none}}
+</style>
+</head>
+<body>
+<header class="band top">
+<div class="wrap">
+<nav class="course-bar" aria-label="Course">
+<a href="../speculative-design.html">← Back to Speculative Design</a>
+<span class="crumb">Fall 2026 · Yuan Ze University · <a href="../../classes.html">All classes</a></span>
+</nav>
+<div class="titlebar">
+<div><p class="course">Speculative Design · Yuan Ze University · Fall 115</p><h1 style="margin-top:6px">AHP Playground</h1></div>
+<p class="intro">Mark each pair toward the item that matters more. The weights, the matrix and the consistency ratio are worked out as you go. Start from an example, then rename the items for your own concept.</p>
+</div>
+<div class="presets" id="presets" role="group" aria-label="Examples"></div>
+</div>
+</header>
+
+<main class="band" style="padding-top:24px">
+<div class="wrap play">
+<section class="panel" aria-labelledby="q-h">
+<h2 id="q-h">Your pairwise questions</h2>
+<p class="verdict" style="margin-top:6px">Left of the middle: the left item wins. Right of the middle: the right item wins. Further out: stronger.</p>
+<div class="items" id="items"></div>
+<div class="count">Items: <button id="minus" aria-label="Remove an item">−</button><span id="n"></span><button id="plus" aria-label="Add an item">+</button><span>(3 to 6) · <span id="qcount"></span></span></div>
+<div id="pairs" style="margin-top:8px"></div>
+</section>
+
+<section class="res" aria-live="polite">
+<div class="panel">
+<div class="headline"><h2 id="wh">Weights</h2><span class="verdict" id="topline"></span></div>
+<div class="bars" id="bars"></div>
+</div>
+<div class="panel">
+<h3>Consistency ratio</h3>
+<div class="cr" style="margin-top:8px">
+<div class="crnum" id="crnum"></div>
+<div><div class="gauge" aria-hidden="true"><i id="needle"></i></div><div class="gl"><span>0</span><span>0.10 limit</span><span>0.30+</span></div><p id="crtext" style="margin-top:6px;font-size:15px"></p></div>
+</div>
+<div class="hint" id="hint" hidden></div>
+</div>
+<div class="panel">
+<h3>The matrix</h3>
+<div class="scroll" style="margin-top:6px"><table class="mx" id="mx"></table></div>
+<div class="legend"><span style="--c:var(--sheet)">Bold: your answers</span><span>Hatched: 1 ÷ the answer</span><span style="--c:var(--tint)">Grey: always 1</span></div>
+<details><summary>Show the math</summary><div class="scroll"><table class="math" id="math"></table></div><div class="sums" id="sums"></div></details>
+</div>
+<div class="panel">
+<h3>Challenges</h3>
+<div class="goals" id="goals"></div>
+<div class="tools"><button class="yel" id="copy">Copy results</button><button id="reset">Reset sliders</button><span class="verdict" id="copied" role="status"></span></div>
+</div>
+</section>
+</div>
+</main>
+
+<section class="band sheet" aria-labelledby="cs-h">
+<div class="wrap">
+<h2 id="cs-h">Cheatsheet</h2>
+<div class="grid">
+<div class="card"><h3>Six steps</h3><ol><li><b>Goal</b>: the decision in one line</li><li><b>Hierarchy</b>: criteria, sub-criteria, alternatives</li><li><b>Pairwise</b>: compare siblings on 1–9</li><li><b>Weights</b>: geometric mean, then normalize</li><li><b>Consistency</b>: accept if CR ≤ 0.10</li><li><b>Synthesize</b>: multiply down, add across</li></ol></div>
+<div class="card"><h3>Saaty’s 1–9 scale</h3><table class="ref"><tr><th>Value</th><th>Meaning</th></tr><tr><td>1</td><td>Equal</td></tr><tr><td>3</td><td>Moderate</td></tr><tr><td>5</td><td>Strong</td></tr><tr><td>7</td><td>Very strong</td></tr><tr><td>9</td><td>Extreme</td></tr><tr><td>2, 4, 6, 8</td><td>In between</td></tr></table><p class="note">Right item wins → enter the reciprocal: 1/3, 1/5…</p></div>
+<div class="card"><h3>Formulas</h3><div style="display:grid;gap:8px;font-size:15px"><p><span class="fm">Questions</span> = n(n − 1) ÷ 2</p><p><span class="fm">Weight</span> = n-th root of row product ÷ sum of roots</p><p><span class="fm">λmax</span> = average of (A·w)ᵢ ÷ wᵢ</p><p><span class="fm">CI</span> = (λmax − n) ÷ (n − 1)</p><p><span class="fm">CR</span> = CI ÷ RI, accept if ≤ 0.10</p><p><span class="fm">Global</span> = parent weight × local weight</p></div></div>
+<div class="card"><h3>Random index (RI)</h3><table class="ref"><tr><th>n</th><td>3</td><td>4</td><td>5</td><td>6</td></tr><tr><th>RI</th><td>0.58</td><td>0.90</td><td>1.12</td><td>1.24</td></tr><tr><th>n</th><td>7</td><td>8</td><td>9</td><td>10</td></tr><tr><th>RI</th><td>1.32</td><td>1.41</td><td>1.45</td><td>1.49</td></tr></table><p class="note">For n = 1 or 2, RI = 0 and CR is always 0.</p></div>
+<div class="card"><h3>Combine judges</h3><ul><li>Check each person’s CR first</li><li>Use the <b>geometric</b> mean of answers, pair by pair</li><li>9 and 1/9 → geometric mean 1 (a tie), simple average 4.56</li></ul><p class="note">Forman &amp; Peniwati (1998)</p></div>
+<div class="card"><h3>Common pitfalls</h3><ul><li>More than about 7 items in one group</li><li>Overlapping criteria (price and affordability)</li><li>Comparing across branches, not siblings</li><li>Editing someone’s answers to fix CR</li><li>Rank reversal when you add an option</li><li>Treating weights as truth</li></ul></div>
+<div class="card" style="grid-column:1/-1"><h3>Speculative moves</h3><ul><li><b>Personas as judges</b>: fill the matrix as a role card, then again as the opposite role. Try the two robot presets above.</li><li><b>Futures as alternatives</b>: compare possible futures, not only features.</li><li><b>Inconsistency as data</b>: a high CR can mean a contested value. Ask why before you discard it.</li><li><b>Flip the weights</b>: let the least powerful voice judge. What wins now?</li></ul></div>
+</div>
+<p class="note" style="margin-top:16px">Weights use the geometric mean method from the workshop deck; Saaty’s eigenvector method gives nearly the same numbers for consistent matrices. Robot presets are illustrative judgments written for the workshop.</p>
+<p class="note"><a href="../speculative-design.html">← Back to Speculative Design</a></p>
+</div>
+</section>
+
+<script>
+{
+const RI = {1:0,2:0,3:0.58,4:0.90,5:1.12,6:1.24,7:1.32,8:1.41,9:1.45,10:1.49};
+const WORDS = {1:'equal',2:'equal to moderately',3:'moderately',4:'moderately to strongly',5:'strongly',6:'strongly to very strongly',7:'very strongly',8:'very to extremely',9:'extremely'};
+// slider value v: negative = left wins with (1-v); positive = right wins with (1+v)
+const PRESETS = [
+  {id:'canteen', label:'Warm-up · canteen robot', names:['Speed','Fairness','Privacy'], v:{}},
+  {id:'fruit', label:'Fruit (lab deck)', names:['Apple','Banana','Cherry'], v:{'0-1':2,'0-2':-4,'1-2':-6}},
+  {id:'study', label:'Checkpoint 2 · study spot', names:['Library','Café','Dorm'], v:{'0-1':-2,'0-2':-8,'1-2':-2}},
+  {id:'company', label:'Robot · company', names:['Speed','Fairness','Privacy','Profit'], v:{'0-1':-4,'0-2':-4,'0-3':2,'1-2':0,'1-3':6,'2-3':6}},
+  {id:'diner', label:'Robot · vulnerable diner', names:['Speed','Fairness','Privacy','Profit'], v:{'0-1':6,'0-2':4,'0-3':-2,'1-2':-1,'1-3':-8,'2-3':-6}},
+  {id:'own', label:'My concept', names:['Criterion 1','Criterion 2','Criterion 3','Criterion 4'], v:{}}
+];
+const HASH = (location.hash || '').replace('#', '');
+let st = PRESETS.some(p => p.id === HASH) ? fresh(HASH) : (load() || fresh('fruit'));
+let broke = false;
+const done = {};
+
+function fresh(id){const p = PRESETS.find(x => x.id === id); return {preset:id, names:p.names.slice(), v:Object.assign({}, p.v)};}
+function load(){try{const s = JSON.parse(localStorage.getItem('ahp-play')); if (s && Array.isArray(s.names)) return s;}catch(e){} return null;}
+function save(){try{localStorage.setItem('ahp-play', JSON.stringify(st));}catch(e){}}
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const key = (i,j) => i + '-' + j;
+const val = v => v <= 0 ? 1 - v : 1 / (1 + v);
+const frac = x => x >= 1 ? String(Math.round(x)) : '1/' + Math.round(1 / x);
+const r3 = x => x.toFixed(3);
+
+function compute(){
+  const n = st.names.length, A = [];
+  for (let i = 0; i < n; i++){A.push([]); for (let j = 0; j < n; j++){
+    if (i === j) A[i][j] = 1;
+    else if (i < j) A[i][j] = val(st.v[key(i,j)] || 0);
+    else A[i][j] = 1 / val(st.v[key(j,i)] || 0);
+  }}
+  const prod = A.map(r => r.reduce((a,b) => a*b, 1));
+  const root = prod.map(p => Math.pow(p, 1/n));
+  const sum = root.reduce((a,b) => a+b, 0);
+  const w = root.map(r => r/sum);
+  const Aw = A.map(r => r.reduce((a,x,j) => a + x*w[j], 0));
+  const ratio = Aw.map((x,i) => x / w[i]);
+  const lam = ratio.reduce((a,b) => a+b, 0) / n;
+  const CI = n > 1 ? (lam - n) / (n - 1) : 0;
+  const CR = RI[n] ? Math.max(0, CI / RI[n]) : 0;
+  let worst = null, dev = 0;
+  for (let i = 0; i < n; i++) for (let j = i+1; j < n; j++){
+    const d = Math.abs(Math.log(A[i][j] * w[j] / w[i]));
+    if (d > dev){dev = d; worst = [i,j];}
+  }
+  return {n, A, prod, root, sum, w, Aw, ratio, lam, CI, CR, worst};
+}
+
+function renderPresets(){
+  $('presets').innerHTML = PRESETS.map(p => `<button type="button" data-p="${p.id}" aria-pressed="${st.preset === p.id}">${esc(p.label)}</button>`).join('');
+}
+function renderItems(){
+  $('items').innerHTML = st.names.map((nm,i) => `<input id="item-${i}" data-i="${i}" value="${esc(nm)}" aria-label="Item ${i+1} name" maxlength="24">`).join('');
+  $('n').textContent = st.names.length;
+  const q = st.names.length * (st.names.length - 1) / 2;
+  $('qcount').textContent = q + ' question' + (q === 1 ? '' : 's');
+}
+function verdict(i,j){
+  const v = st.v[key(i,j)] || 0, a = st.names[i], b = st.names[j];
+  if (v === 0) return `<b>Equal</b>: enter 1`;
+  const m = 1 + Math.abs(v), win = v < 0 ? a : b;
+  return `<b>${esc(win)}</b> matters ${WORDS[m]} more (${m}) → enter <b>${v < 0 ? m : '1/' + m}</b>`;
+}
+function renderPairs(){
+  const n = st.names.length; let h = '';
+  for (let i = 0; i < n; i++) for (let j = i+1; j < n; j++){
+    const v = st.v[key(i,j)] || 0;
+    h += `<div class="pair"><div class="prow"><span class="pname${v<0?' win':''}" id="l-${i}-${j}">${esc(st.names[i])}</span>
+<input type="range" min="-8" max="8" step="1" value="${v}" id="s-${i}-${j}" data-k="${key(i,j)}" aria-label="${esc(st.names[i])} versus ${esc(st.names[j])}">
+<span class="pname r${v>0?' win':''}" id="r-${i}-${j}">${esc(st.names[j])}</span></div>
+<div class="prow"><span></span><div class="ticks" aria-hidden="true"><span>9</span><span>7</span><span>5</span><span>3</span><span>1</span><span>3</span><span>5</span><span>7</span><span>9</span></div><span></span></div>
+<p class="verdict" id="v-${i}-${j}">${verdict(i,j)}</p></div>`;
+  }
+  $('pairs').innerHTML = h;
+}
+
+function renderResult(){
+  const c = compute(), n = c.n;
+  const order = c.w.map((x,i) => i).sort((a,b) => c.w[b] - c.w[a]);
+  const max = c.w[order[0]];
+  $('bars').innerHTML = st.names.map((nm,i) => `<div class="bar${i===order[0]?' lead':''}"><span class="n">${esc(nm)}</span><div class="t"><div class="f" style="width:${(c.w[i]/Math.max(max,0.001)*100).toFixed(1)}%"></div></div><span class="v">${(c.w[i]*100).toFixed(1)}%</span></div>`).join('');
+  const gap = (c.w[order[0]] - c.w[order[1]]) * 100;
+  $('topline').textContent = gap < 0.05 ? 'All tied' : `${st.names[order[0]]} leads by ${gap.toFixed(1)} points`;
+  $('crnum').textContent = c.CR.toFixed(3);
+  $('crnum').className = 'crnum ' + (c.CR <= 0.1 ? 'ok' : 'bad');
+  $('needle').style.left = `calc(${Math.min(c.CR/0.3,1)*100}% - 2px)`;
+  $('crtext').innerHTML = c.CR <= 0.1 ? '<b class="ok">Consistent enough.</b> Your answers agree with each other.' : '<b class="bad">Too inconsistent.</b> Some answers contradict others.';
+  const hint = $('hint');
+  if (c.CR > 0.1 && c.worst){
+    const [i,j] = c.worst, implied = c.w[i] / c.w[j];
+    const said = c.A[i][j];
+    const fmt = x => x >= 1 ? x.toFixed(1) + '×' : '1/' + (1/x).toFixed(1);
+    hint.hidden = false;
+    hint.innerHTML = `<b>Look at ${esc(st.names[i])} vs ${esc(st.names[j])}.</b> You said ${frac(said)}, but your other answers imply about ${fmt(implied)}. Move that slider toward ${implied >= 1 ? esc(st.names[i]) : esc(st.names[j])} and watch CR fall.`;
+  } else hint.hidden = true;
+  let m = '<tr><th></th>' + st.names.map(x => `<th>${esc(x)}</th>`).join('') + '</tr>';
+  for (let i = 0; i < n; i++){
+    m += `<tr><th class="rh">${esc(st.names[i])}</th>`;
+    for (let j = 0; j < n; j++){
+      const cls = i === j ? 'd' : (i < j ? 'a' : 'm');
+      const hot = c.CR > 0.1 && c.worst && ((c.worst[0] === i && c.worst[1] === j) || (c.worst[0] === j && c.worst[1] === i)) ? ' hot' : '';
+      m += `<td class="${cls}${hot}">${frac(c.A[i][j])}</td>`;
+    }
+    m += '</tr>';
+  }
+  $('mx').innerHTML = m;
+  $('math').innerHTML = `<tr><th>Item</th><th>Row product</th><th>${n}-th root</th><th>Weight</th><th>(A·w)ᵢ</th><th>÷ wᵢ</th></tr>` +
+    st.names.map((nm,i) => `<tr><td>${esc(nm)}</td><td>${c.prod[i] < 0.01 ? c.prod[i].toExponential(2) : c.prod[i].toFixed(3)}</td><td>${r3(c.root[i])}</td><td><b>${r3(c.w[i])}</b></td><td>${r3(c.Aw[i])}</td><td>${r3(c.ratio[i])}</td></tr>`).join('') +
+    `<tr><td><b>Sum</b></td><td></td><td>${r3(c.sum)}</td><td>1.000</td><td></td><td></td></tr>`;
+  $('sums').innerHTML = `<p>λmax = average of the last column = <b>${r3(c.lam)}</b></p><p>CI = (${r3(c.lam)} − ${n}) ÷ ${n-1} = <b>${r3(c.CI)}</b></p><p>CR = ${r3(c.CI)} ÷ RI ${RI[n].toFixed(2)} = <b>${r3(c.CR)}</b></p>`;
+  checkGoals(c, order);
+  return c;
+}
+
+const GOALS = [
+  {id:'last', text: () => `Make ${st.names[st.names.length-1]} the top item`, test:(c,o) => o[0] === c.n-1 && c.w[o[0]] - c.w[o[1]] > 0.001},
+  {id:'break', text: () => 'Break it: push CR above 0.10', test:c => c.CR > 0.1},
+  {id:'fix', text: () => 'Fix it: bring CR back to 0.10 or below without resetting', test:c => broke && c.CR <= 0.1},
+  {id:'perfect', text: () => 'Perfect logic: CR of 0.000 with no equal answers', test:c => c.CR < 0.0005 && Object.keys(c.A).length && allNonZero()},
+  {id:'tie', text: () => 'Near tie: top two items within 2 points, CR ≤ 0.10', test:(c,o) => c.n > 1 && (c.w[o[0]] - c.w[o[1]]) < 0.02 && c.CR <= 0.1 && anyNonZero()}
+];
+function allNonZero(){const n = st.names.length; for (let i = 0; i < n; i++) for (let j = i+1; j < n; j++) if (!(st.v[key(i,j)])) return false; return true;}
+function anyNonZero(){return Object.values(st.v).some(x => x);}
+function checkGoals(c, o){
+  if (c.CR > 0.1) broke = true;
+  GOALS.forEach(g => {if (g.test(c,o)) done[g.id] = true;});
+  $('goals').innerHTML = GOALS.map(g => `<div class="goal${done[g.id]?' done':''}"><i aria-hidden="true">${done[g.id]?'✓':''}</i><span>${esc(g.text())}${done[g.id]?' <span class="ok">(done)</span>':''}</span></div>`).join('');
+}
+
+function all(){renderPresets(); renderItems(); renderPairs(); renderResult(); save();}
+
+$('presets').addEventListener('click', e => {
+  const b = e.target.closest('button[data-p]'); if (!b) return;
+  st = fresh(b.dataset.p); broke = false; Object.keys(done).forEach(k => delete done[k]); all();
+});
+$('items').addEventListener('input', e => {
+  const i = +e.target.dataset.i; st.names[i] = e.target.value || ('Item ' + (i+1));
+  const n = st.names.length;
+  for (let a = 0; a < n; a++) for (let b = a+1; b < n; b++){
+    if (a === i || b === i){$('l-'+a+'-'+b).textContent = st.names[a]; $('r-'+a+'-'+b).textContent = st.names[b]; $('v-'+a+'-'+b).innerHTML = verdict(a,b);}
+  }
+  renderResult(); save();
+});
+$('pairs').addEventListener('input', e => {
+  const s = e.target; if (!s.dataset.k) return;
+  const v = +s.value; st.v[s.dataset.k] = v;
+  const [i,j] = s.dataset.k.split('-');
+  $('v-'+i+'-'+j).innerHTML = verdict(+i,+j);
+  $('l-'+i+'-'+j).classList.toggle('win', v < 0); $('r-'+i+'-'+j).classList.toggle('win', v > 0);
+  renderResult(); save();
+});
+function resize(d){
+  const n = st.names.length + d; if (n < 3 || n > 6) return;
+  if (d > 0) st.names.push('Item ' + n);
+  else {st.names.pop(); Object.keys(st.v).forEach(k => {if (k.split('-').some(x => +x >= n)) delete st.v[k];});}
+  st.preset = 'own'; all();
+}
+$('plus').addEventListener('click', () => resize(1));
+$('minus').addEventListener('click', () => resize(-1));
+$('reset').addEventListener('click', () => {st.v = {}; broke = false; all();});
+$('copy').addEventListener('click', async () => {
+  const c = compute();
+  const lines = ['AHP result', 'Items: ' + st.names.join(', '), '', 'Matrix (row vs column):'];
+  c.A.forEach((r,i) => lines.push(st.names[i] + ': ' + r.map(frac).join('  ')));
+  lines.push('', 'Weights:'); st.names.forEach((nm,i) => lines.push(`${nm}: ${(c.w[i]*100).toFixed(1)}%`));
+  lines.push('', `λmax ${r3(c.lam)} · CI ${r3(c.CI)} · CR ${r3(c.CR)} ${c.CR <= 0.1 ? '(consistent)' : '(inconsistent)'}`);
+  try {await navigator.clipboard.writeText(lines.join('\n')); $('copied').textContent = 'Copied.';}
+  catch(err){$('copied').textContent = 'Copy was blocked. Select the matrix and weights by hand.';}
+  setTimeout(() => {$('copied').textContent = '';}, 3000);
+});
+all();
+}
+</script>
+</body>
+</html>
