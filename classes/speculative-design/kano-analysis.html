@@ -210,6 +210,7 @@ details summary { cursor: pointer; font-weight: 600; }
         <p class="hint">Use the same columns as the Responses sheet of the Kano workbook: <b>Feature, User, Functional, Dysfunctional, Self-stated Importance</b>, and optionally <b>Segment</b>. Features are matched by code (F1, F2…) or name; new respondents are added. In Excel, choose File › Save As › CSV UTF-8.</p>
         <p class="hint"><b>Not sure how to start?</b> Download the template. It has one row for every feature and respondent you have set up in steps 1 and 2, with features listed by code (F1, F2…). Fill in the Functional and Dysfunctional columns with one of: <b>I like it, I expect it, I am neutral, I can tolerate it, I dislike it</b>. Importance is a number from 1 to 10. Add more rows for more respondents, and leave out rows nobody answered.</p>
         <div class="row-actions">
+          <button class="btn small" data-act="questionnaire" type="button">Blank questionnaire (PDF)</button>
           <button class="btn small" id="btn-csv-template" type="button">Download template (CSV)</button>
           <label class="btn small" for="file-csv" style="display:inline-flex;align-items:center">Choose CSV file</label>
           <input type="file" id="file-csv" accept=".csv,text/csv" hidden>
@@ -275,10 +276,13 @@ details summary { cursor: pointer; font-weight: 600; }
   <section class="panel no-export" aria-label="Save and export">
     <div class="export">
       <span class="lbl">Export</span>
-      <button class="btn small primary" id="btn-png" type="button">Image (PNG)</button>
+      <button class="btn small primary" id="btn-present" type="button">Present</button>
+      <button class="btn small" id="btn-png" type="button">Image (PNG)</button>
       <button class="btn small" id="btn-pdf" type="button">Print / Save as PDF</button>
       <button class="btn small" id="btn-csv-res" type="button">Results (CSV)</button>
       <button class="btn small" id="btn-csv-ans" type="button">Answers (CSV)</button>
+      <button class="btn small" id="btn-xlsx" type="button">Excel (.xlsx)</button>
+      <button class="btn small" data-act="questionnaire" type="button">Blank questionnaire (PDF)</button>
       <button class="btn small" id="btn-json" type="button">Save my work (.json)</button>
       <label class="btn small" for="file-open" style="display:inline-flex;align-items:center">Open saved work</label>
       <input type="file" id="file-open" accept=".json,application/json" hidden>
@@ -290,6 +294,7 @@ details summary { cursor: pointer; font-weight: 600; }
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="studio-kit.js"></script>
 <script>
 (function () {
   var KEY = 'speculative-kano-v1';
@@ -921,6 +926,146 @@ details summary { cursor: pointer; font-weight: 600; }
   document.getElementById('btn-example').addEventListener('click', function (e) {
     confirmClick(e.currentTarget, 'ex', 'Load example', 'Replace my work? Click again', function () { state = exampleState(); fillFields(); setBanner(); save(); renderAll(); });
   });
+
+  // ---------- Excel, blank questionnaire and presentation (shared helpers in studio-kit.js) ----------
+  var SK = window.StudioKit;
+  function today() { return new Date().toISOString().slice(0, 10); }
+  function num(x, d) { return x == null ? '' : { v: Number(x.toFixed(d == null ? 4 : d)), s: 'num' }; }
+  function bold(v) { return { v: v, s: 'bold' }; }
+  function answeredCount() {
+    return state.people.filter(function (p) { return state.features.some(function (f) { var r = state.resp[p.id + '|' + f.id]; return r && r.f && r.d; }); }).length;
+  }
+  function buildXlsx() {
+    var all = analyse('All');
+    var sum = [[{ v: 'Speculative Kano Analysis', s: 'title' }], ['Project', state.project || ''], ['By', state.team || ''], ['What if', state.seed || ''],
+      ['Respondents', state.people.length + ' (' + answeredCount() + ' with answers)'], ['Stakeholder groups', state.segments.join(', ')], ['Exported', today()], [],
+      [bold('Code'), bold('Feature'), bold('Description'), bold('n'), bold('Dysfunctional (X)'), bold('Functional (Y)'), bold('Importance (Z)'), bold('Category (continuous)'), bold('Category (discrete)')]];
+    all.forEach(function (r) { sum.push([code(r.i), fname(r.f, r.i), r.f.desc || '', r.n, num(r.x), num(r.y), num(r.z), r.cont ? CATNAME[r.cont] : '', r.disc ? CATNAME[r.disc] : '']); });
+    sum.push([], ['Continuous category: from the average scores (X, Y). Discrete category: the most common Kano-table result.'], [], ['Your reading', state.dark || ''], ['Provocation', state.prov || '']);
+
+    var res = [[bold('Group'), bold('Code'), bold('Feature'), bold('n'), bold('Dysfunctional (X)'), bold('Functional (Y)'), bold('Importance (Z)'), bold('Category (continuous)'), bold('SD X'), bold('SD Y'), bold('SD Z')]
+      .concat(CATS.map(function (c) { return bold(CATNAME[c] + ' %'); })).concat([bold('Category (discrete)')])];
+    ['All'].concat(state.segments).forEach(function (g) {
+      analyse(g).forEach(function (r) {
+        res.push([g === 'All' ? 'All respondents' : g, code(r.i), fname(r.f, r.i), r.n, num(r.x), num(r.y), num(r.z), r.cont ? CATNAME[r.cont] : '', num(r.sdx), num(r.sdy), num(r.sdz)]
+          .concat(CATS.map(function (c) { return r.n ? { v: r.counts[c] / r.n, s: 'pct' } : ''; })).concat([r.disc ? CATNAME[r.disc] : '']));
+      });
+    });
+
+    var ansRows = [[bold('Feature'), bold('Feature name'), bold('User'), bold('Segment'), bold('Functional'), bold('Dysfunctional'), bold('Self-stated Importance'), bold('Functional Score'), bold('Dysfunctional Score'), bold('Category (Discrete)')]];
+    state.features.forEach(function (f, i) {
+      state.people.forEach(function (p, j) {
+        var r = state.resp[p.id + '|' + f.id]; if (!r || !r.f || !r.d) return;
+        ansRows.push([code(i), fname(f, i), pname(p, j), p.segment || '', ans(r.f).t, ans(r.d).t, r.imp == null ? '' : r.imp, ans(r.f).fun, ans(r.d).dys, CATNAME[catOf(r)]]);
+      });
+    });
+
+    var per = {}; state.segments.forEach(function (sg) { per[sg] = analyse(sg); });
+    var cmp = [[bold('Code'), bold('Feature')].concat(state.segments.map(bold)).concat([bold('All'), bold('Split')])];
+    state.features.forEach(function (f, i) {
+      var cats = state.segments.map(function (sg) { return per[sg][i].cont; });
+      var split = cats.some(function (c) { return c === 'A' || c === 'P'; }) && cats.indexOf('R') > -1;
+      cmp.push([code(i), fname(f, i)].concat(state.segments.map(function (sg) { var r = per[sg][i]; return r.n ? CATNAME[r.cont] : 'no answers'; })).concat([all[i].cont ? CATNAME[all[i].cont] : '', split ? 'Wanted by some, Reverse for others' : '']));
+    });
+
+    var rules = [[bold('Functional ↓ / Dysfunctional →')].concat(ANS.map(function (a) { return bold(a.t + ' (' + a.dys + ')'); }))];
+    ANS.forEach(function (fa) { rules.push([bold(fa.t + ' (' + fa.fun + ')')].concat(ANS.map(function (da) { return CATNAME[TABLE[fa.k][da.k]]; }))); });
+
+    return SK.xlsx([
+      { name: 'Summary', rows: sum, widths: [18, 30, 40, 6, 16, 16, 16, 22, 22] },
+      { name: 'Results by group', rows: res, widths: [24, 8, 30, 6, 16, 16, 16, 22, 9, 9, 9, 14, 16, 14, 15, 12, 16, 20] },
+      { name: 'Answers', rows: ansRows, widths: [8, 30, 26, 22, 18, 18, 12, 10, 10, 18] },
+      { name: 'Compare groups', rows: cmp, widths: [8, 30].concat(state.segments.map(function () { return 22; })).concat([16, 34]) },
+      { name: 'Kano rules', rows: rules, widths: [30, 18, 18, 18, 18, 18] }
+    ]);
+  }
+  document.getElementById('btn-xlsx').addEventListener('click', function () {
+    try { SK.download(buildXlsx(), slug() + '.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); xflash('Excel workbook downloaded: summary, results by group, answers, group comparison and the Kano rules.'); }
+    catch (e) { xflash('The Excel file could not be made in this browser. Try Results (CSV).'); }
+  });
+
+  function drawQuestionnaire() {
+    var C = { ink: '#17212B', muted: '#55626D', line: '#C3CCCF', accent: '#1F6F8B' };
+    var P = SK.pager({ font: { display: "'Archivo'", body: "'Source Sans 3'" }, color: C, runHead: (state.project || 'Kano questionnaire') + ' · questionnaire' });
+    var L = P.L, R = P.R, F = P.font;
+    P.newPage(); P.y = 110;
+    P.txt('Speculative Kano Analysis · questionnaire', L, P.y, F(600, 20, 'body'), C.accent);
+    P.y += 60; P.y = P.wrap(state.project || 'Kano questionnaire', L, P.y, F(800, 42), C.ink, R - L, 50);
+    if (state.seed) { P.y += 2; P.y = P.wrap(state.seed, L, P.y, F(400, 21, 'body'), C.muted, R - L, 30); }
+    P.y += 4; P.line(L, P.y, R, P.y, C.accent, 4);
+    P.y += 52; P.txt('Name or code: ____________________________', L, P.y, F(400, 21, 'body'), C.ink);
+    P.txt('Role / group: ______________________', R, P.y, F(400, 21, 'body'), C.ink, 'right');
+    P.y += 48;
+    P.y = P.wrap('For each feature, tick ONE box in each row: how you feel if the object HAS the feature, and how you feel if it does NOT have it. Then circle how important the feature is to you, from 1 (not important) to 10 (very important). If you were given a role card, answer as that role, not as yourself.', L, P.y, F(400, 19, 'body'), C.muted, R - L, 28);
+    var slot = (R - L) / 5;
+    function options(y) {
+      ANS.forEach(function (a, k) {
+        var x = L + k * slot;
+        P.g.strokeStyle = C.ink; P.g.lineWidth = 2; P.g.strokeRect(x, y - 19, 22, 22);
+        P.txt(a.t, x + 32, y, F(400, 19, 'body'), C.ink);
+      });
+    }
+    state.features.forEach(function (f, i) {
+      P.ensure(f.desc ? 360 : 330);
+      P.y += 54;
+      P.txt(code(i), L, P.y, F(700, 22), C.accent);
+      P.txt(fname(f, i), L + 58, P.y, F(700, 24), C.ink, 'left', R - L - 58);
+      if (f.desc) { P.y += 30; P.y = P.wrap(f.desc, L + 58, P.y, F(400, 18, 'body'), C.muted, R - L - 58, 26) - 26; }
+      P.y += 44; P.txt('If it HAS this feature, I feel:', L, P.y, F(600, 19, 'body'), C.ink);
+      P.y += 40; options(P.y);
+      P.y += 50; P.txt('If it does NOT have this feature, I feel:', L, P.y, F(600, 19, 'body'), C.ink);
+      P.y += 40; options(P.y);
+      P.y += 54; P.txt('How important is it to you?', L, P.y, F(600, 19, 'body'), C.ink);
+      for (var n = 1; n <= 10; n++) {
+        var cx = L + 400 + (n - 1) * 62;
+        P.g.strokeStyle = C.line; P.g.lineWidth = 1.5; P.g.beginPath(); P.g.arc(cx, P.y - 7, 19, 0, Math.PI * 2); P.g.stroke();
+        P.txt(String(n), cx, P.y, F(600, 18, 'body'), C.ink, 'center');
+      }
+      P.y += 30; P.line(L, P.y, R, P.y, C.line, 1);
+    });
+    P.footer('Enter the answers in the Kano worksheet (step 3: Answers), or type them into the CSV template.');
+    return P.pages;
+  }
+  function saveQuestionnaire() {
+    var go = function () {
+      try { SK.download(SK.pdf(drawQuestionnaire()), slug() + '-questionnaire.pdf', 'application/pdf'); xflash('Blank questionnaire downloaded: ' + state.features.length + ' features, ready to print.'); iflash('Blank questionnaire downloaded.'); }
+      catch (e) { xflash('The questionnaire could not be made in this browser.'); }
+    };
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(go, go); else go();
+  }
+  document.querySelectorAll('[data-act="questionnaire"]').forEach(function (b) { b.addEventListener('click', saveQuestionnaire); });
+
+  var deck = SK.deck({
+    btnClass: 'btn small',
+    title: function () { return state.project || 'Speculative Kano Analysis'; },
+    context: function () { return { res: analyse(state.filter), who: state.filter === 'All' ? 'all respondents' : state.filter }; },
+    slides: [
+      function () {
+        return '<p class="sk-eyebrow">Speculative Kano Analysis' + (state.team ? ' · ' + esc(state.team) : '') + '</p>' +
+          '<p class="sk-big">' + esc(state.project || 'Untitled project') + '</p>' +
+          (state.seed ? '<p class="sk-sub">' + esc(state.seed) + '</p>' : '') +
+          '<p class="sk-sub">' + state.features.length + ' features · ' + answeredCount() + ' respondents answered, in ' + state.segments.length + ' stakeholder groups</p>';
+      },
+      function (c) {
+        return '<div class="sk-two"><div class="chart-box">' + chartSVG(c.res) + '</div><div style="display:grid;gap:14px"><p class="sk-eyebrow">Kano map · ' + esc(c.who) + '</p><ul class="sk-list">' +
+          c.res.map(function (r) { return '<li><b>' + code(r.i) + ' ' + esc(fname(r.f, r.i)) + '</b><br>' + (r.n ? chip(r.cont) + ' <span class="hint">n = ' + r.n + ', importance ' + fmt(r.z, 1) + '</span>' : '<span class="chip none">no answers</span>') + '</li>'; }).join('') +
+          '</ul></div></div>';
+      },
+      function (c) {
+        return '<p class="sk-eyebrow">Answer mix · ' + esc(c.who) + '</p><p class="sk-sub">Each answer pair sorted with the Kano table. The outlined part is the most common category; when it differs from the map, people are split.</p>' +
+          '<div class="chart-box">' + discSVG(c.res) + '</div><div class="legend">' + CATS.map(function (k) { return chip(k); }).join('') + '</div>';
+      },
+      function () {
+        return '<p class="sk-eyebrow">Same feature, different people</p><div class="tbl-scroll"><table>' + document.getElementById('cmp-table').innerHTML + '</table></div>' +
+          '<ul class="insights">' + document.getElementById('insights').innerHTML + '</ul>';
+      },
+      function () {
+        return '<p class="sk-eyebrow">Our reading</p><p class="sk-sub" style="color:var(--ink)">' + (state.dark ? esc(state.dark) : '<span class="hint">Write your reading in the worksheet.</span>') + '</p>' +
+          '<p class="sk-eyebrow">Provocation for the class</p><p class="sk-quote">' + (state.prov ? esc(state.prov) : 'Is [trade-off] worth [benefit]?') + '</p>';
+      }
+    ]
+  });
+  document.getElementById('btn-present').addEventListener('click', function () { renderResults(); deck.open(); });
 
   fillFields(); setBanner(); renderAll();
 })();

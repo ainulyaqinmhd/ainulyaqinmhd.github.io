@@ -188,6 +188,15 @@ ul.insights li.warn { background: var(--warn-soft); }
 .to-top:hover { transform: translateY(-3px); box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28), 0 4px 10px rgba(0, 0, 0, 0.14); }
 .to-top:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 @media print { .to-top { display: none !important; } }
+.tbl-scroll { overflow-x: auto; }
+.sk-house { border-collapse: collapse; width: 100%; }
+.sk-house th, .sk-house td { vertical-align: middle; text-align: left; border-bottom: 1px solid var(--line); }
+.sk-house th { font-family: var(--display); color: var(--muted); background: var(--grid); }
+.sk-house .c { text-align: center; }
+.sk-house td.sym { font-family: var(--mono); font-size: 1.5em; color: var(--accent); }
+.sk-house small { font-weight: 400; color: var(--muted); }
+.sk-house tr.tot td { font-family: var(--mono); font-weight: 700; border-top: 2px solid var(--ink); }
+.sk-house tr.tot td.top { color: var(--sheet); background: var(--accent); border-radius: 6px; }
 </style>
 </head>
 <body>
@@ -233,9 +242,11 @@ ul.insights li.warn { background: var(--warn-soft); }
     </div>
     <div class="export no-export">
       <span class="label">Export</span>
-      <button class="btn small primary" id="btn-png" type="button">Image (PNG)</button>
+      <button class="btn small primary" id="btn-present" type="button">Present</button>
+      <button class="btn small" id="btn-png" type="button">Image (PNG)</button>
       <button class="btn small" id="btn-pdf" type="button">Print / Save as PDF</button>
       <button class="btn small" id="btn-csv" type="button">Spreadsheet (CSV)</button>
+      <button class="btn small" id="btn-xlsx" type="button">Excel (.xlsx)</button>
       <button class="btn small" id="btn-json" type="button">Save my work (.json)</button>
       <label class="btn small" for="file-open" style="display:inline-flex;align-items:center">Open saved work</label>
       <input type="file" id="file-open" accept=".json,application/json" hidden>
@@ -283,6 +294,7 @@ ul.insights li.warn { background: var(--warn-soft); }
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="studio-kit.js"></script>
 <script>
 (function () {
   var KEY = 'speculative-hoq-v1';
@@ -745,6 +757,106 @@ ul.insights li.warn { background: var(--warn-soft); }
       xflash('The image could not be made. Try Print / Save as PDF.');
     });
   });
+
+  // ---------- Excel and presentation (shared helpers in studio-kit.js) ----------
+  var SK = window.StudioKit;
+  function letter(i) { return String.fromCharCode(65 + i); }
+  function scoreList() { return state.features.map(function (f) { return state.needs.reduce(function (s, nd) { return s + nd.imp * rel(nd.id, f.id); }, 0); }); }
+  function servedList() { return state.needs.map(function (nd) { return state.features.reduce(function (s, f) { return s + rel(nd.id, f.id); }, 0); }); }
+  function servedStatus(v, smax) { return !smax ? 'Not scored' : v === 0 ? 'Left out' : v < smax / 3 ? 'Underserved' : 'Served'; }
+  function servedPill(v, smax) { var t = servedStatus(v, smax); return '<span class="pill ' + ({ 'Not scored': 'none', 'Left out': 'crit', 'Underserved': 'warn', 'Served': 'good' })[t] + '">' + t + '</span>'; }
+  function insightText() { return Array.prototype.map.call(document.querySelectorAll('#insights li'), function (li) { return li.textContent; }); }
+  function bold(v) { return { v: v, s: 'bold' }; }
+
+  function buildXlsx() {
+    var F = state.features, N = state.needs, scores = scoreList(), served = servedList(), smax = Math.max.apply(null, served.concat([0]));
+    var r0 = 7, rN = r0 + N.length - 1, fc = function (i) { return SK.colL(3 + i); }, lastF = fc(F.length - 1), servedCol = SK.colL(3 + F.length);
+    var house = [[{ v: 'Speculative House of Quality', s: 'title' }], ['Project', state.project || ''], ['By', state.team || ''], ['What if', state.seed || ''], [],
+      [bold('Stakeholder'), bold('Need'), bold('Importance (1–5)')].concat(F.map(function (f, i) { return bold(letter(i) + ': ' + fname(f, i)); })).concat([bold('Served (pts)'), bold('Status')])];
+    N.forEach(function (nd, r) {
+      var row = r0 + r;
+      house.push([nname(nd, r), nd.need || '', nd.imp].concat(F.map(function (f) { return rel(nd.id, f.id); }))
+        .concat([{ f: 'SUM(D' + row + ':' + lastF + row + ')', v: served[r] }, servedStatus(served[r], smax)]));
+    });
+    var sRow = rN + 1;
+    house.push([bold('Feature score'), '', ''].concat(F.map(function (f, i) { return { f: 'SUMPRODUCT($C$' + r0 + ':$C$' + rN + ',' + fc(i) + r0 + ':' + fc(i) + rN + ')', v: scores[i], s: 1 }; })));
+    house.push([bold('Rank'), '', ''].concat(F.map(function (f, i) { return { f: 'RANK(' + fc(i) + sRow + ',$D$' + sRow + ':$' + lastF + '$' + sRow + ')', v: scores.filter(function (x) { return x > scores[i]; }).length + 1 }; })));
+    house.push([], ['Relationship: 9 = strong, 3 = medium, 1 = weak, 0 = none. Feature score = Σ (importance × relationship). Change a number and the scores update.']);
+
+    var max = Math.max.apply(null, scores.concat([0]));
+    var order = scores.map(function (s, i) { return i; }).sort(function (a, b) { return scores[b] - scores[a]; });
+    var rank = [[bold('Rank'), bold('Feature'), bold('Score'), bold('Share of top score')]];
+    order.forEach(function (i, k) { rank.push([k + 1, letter(i) + ': ' + fname(F[i], i), scores[i], max ? { v: scores[i] / max, s: 'pct' } : '']); });
+    rank.push([], [bold('Stakeholder'), bold('Need'), bold('Served (pts)'), bold('Status')]);
+    N.forEach(function (nd, r) { rank.push([nname(nd, r), nd.need || '', served[r], servedStatus(served[r], smax)]); });
+
+    var roof = [[bold('Feature'), bold('Feature'), bold('Mark'), bold('Meaning')]];
+    for (var i = 0; i < F.length; i++) for (var j = i + 1; j < F.length; j++) {
+      var v = state.roof[pairKey(F[i].id, F[j].id)];
+      if (v) roof.push([letter(i) + ': ' + fname(F[i], i), letter(j) + ': ' + fname(F[j], j), roofShow(v), roofWord(v)]);
+    }
+    if (roof.length === 1) roof.push(['No roof links marked yet.']);
+
+    var sum = [[{ v: 'Summary', s: 'title' }], ['Project', state.project || ''], ['By', state.team || ''], ['What if', state.seed || ''], ['Exported', new Date().toISOString().slice(0, 10)], [], [bold('What the house shows')]];
+    insightText().forEach(function (t) { sum.push([t]); });
+    sum.push([], ['Darkest feature', state.dark || ''], ['Provocation', state.prov || '']);
+
+    return SK.xlsx([
+      { name: 'House', rows: house, widths: [28, 30, 16].concat(F.map(function () { return 18; })).concat([13, 13]) },
+      { name: 'Ranking', rows: rank, widths: [28, 34, 14, 18] },
+      { name: 'Roof', rows: roof, widths: [30, 30, 8, 24] },
+      { name: 'Summary', rows: sum, widths: [24, 80] }
+    ]);
+  }
+  document.getElementById('btn-xlsx').addEventListener('click', function () {
+    try { SK.download(buildXlsx(), slug() + '.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); xflash('Excel workbook downloaded. Feature scores are live formulas.'); }
+    catch (e) { xflash('The Excel file could not be made in this browser. Try Spreadsheet (CSV).'); }
+  });
+
+  var deck = SK.deck({
+    btnClass: 'btn small',
+    title: function () { return state.project || 'Speculative House of Quality'; },
+    context: function () { var s = scoreList(), v = servedList(); return { scores: s, served: v, max: Math.max.apply(null, s.concat([0])), smax: Math.max.apply(null, v.concat([0])) }; },
+    slides: [
+      function () {
+        return '<p class="sk-eyebrow">Speculative House of Quality' + (state.team ? ' · ' + esc(state.team) : '') + '</p>' +
+          '<p class="sk-big">' + esc(state.project || 'Untitled project') + '</p>' +
+          (state.seed ? '<p class="sk-sub">' + esc(state.seed) + '</p>' : '') +
+          '<p class="sk-sub">' + state.needs.length + ' stakeholders · ' + state.features.length + ' features</p>';
+      },
+      function (c) {
+        var F = state.features;
+        var h = '<p class="sk-eyebrow">The house: who needs what, and which feature serves them</p><div class="tbl-scroll"><table class="sk-house"><tr><th>Stakeholder · need</th><th class="c">Imp.</th>' +
+          F.map(function (f, i) { return '<th class="c">' + letter(i) + '<br><small>' + esc(fname(f, i)) + '</small></th>'; }).join('') + '<th>Served</th></tr>';
+        state.needs.forEach(function (nd, r) {
+          h += '<tr><td><b>' + esc(nname(nd, r)) + '</b><br><small>' + esc(nd.need || '—') + '</small></td><td class="c">' + nd.imp + '</td>' +
+            F.map(function (f) { var v = rel(nd.id, f.id); return '<td class="c sym" title="' + relWord(v) + '">' + sym(v) + '</td>'; }).join('') +
+            '<td>' + servedPill(c.served[r], c.smax) + ' <small>' + c.served[r] + ' pts</small></td></tr>';
+        });
+        h += '<tr class="tot"><td><b>Feature score</b></td><td></td>' + F.map(function (f, i) { return '<td class="c' + (c.max && c.scores[i] === c.max ? ' top' : '') + '">' + c.scores[i] + '</td>'; }).join('') + '<td></td></tr></table></div>' +
+          '<p class="hint">● strong (9) · ○ medium (3) · △ weak (1) · score = Σ importance × relationship</p>';
+        return h;
+      },
+      function (c) {
+        var order = c.scores.map(function (s, i) { return i; }).sort(function (a, b) { return c.scores[b] - c.scores[a]; });
+        var top = order[0];
+        return '<p class="sk-eyebrow">What the future builds first</p><p class="sk-big" style="font-size:clamp(26px,3.4vw,52px)">' +
+          (c.max ? '<b>' + esc(fname(state.features[top], top)) + '</b> scores highest (' + c.max + ')' : 'Fill the matrix to rank the features') + '</p>' +
+          SK.bars(order.map(function (i) { return { name: letter(i) + ' · ' + esc(fname(state.features[i], i)), value: c.scores[i], label: String(c.scores[i]) }; }));
+      },
+      function (c) {
+        var order = c.served.map(function (s, i) { return i; }).sort(function (a, b) { return c.served[b] - c.served[a]; });
+        return '<div class="sk-two"><div style="display:grid;gap:14px"><p class="sk-eyebrow">Who the house serves</p>' +
+          SK.bars(order.map(function (r) { return { name: esc(nname(state.needs[r], r)), value: c.served[r], label: c.served[r] + ' pts' }; })) +
+          '</div><ul class="insights">' + document.getElementById('insights').innerHTML + '</ul></div>';
+      },
+      function () {
+        return '<p class="sk-eyebrow">Darkest feature</p><p class="sk-sub" style="color:var(--ink)">' + (state.dark ? esc(state.dark) : '<span class="hint">Write your reading in the worksheet.</span>') + '</p>' +
+          '<p class="sk-eyebrow">Provocation for the class</p><p class="sk-quote">' + (state.prov ? esc(state.prov) : 'Is [trade-off] worth [benefit]?') + '</p>';
+      }
+    ]
+  });
+  document.getElementById('btn-present').addEventListener('click', function () { render(); deck.open(); });
 
   fillFields(); setBanner(); render();
 })();
