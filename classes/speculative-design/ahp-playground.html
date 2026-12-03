@@ -2003,6 +2003,8 @@
         <h2 id="b-h">1 · Build the hierarchy</h2>
         <p class="verdict" style="margin-top:6px">Goal at the top, criteria under it, optional sub-criteria under each
           criterion, and optional alternatives at the bottom.</p>
+        <p class="verdict" style="margin-top:6px">Too many candidate criteria? Screen them first with an expert panel on the
+          <a href="fuzzy-delphi.html" style="color:var(--acc-ink);font-weight:600">Fuzzy Delphi</a> page, then send the kept ones here.</p>
         <label class="decision" for="decision">Goal: the decision<input id="decision" maxlength="80"></label>
         <div id="build"></div>
       </section>
@@ -2199,6 +2201,15 @@
             <li>9 and 1/9 → geometric mean 1 (a tie), simple average 4.56</li>
           </ul>
           <p class="note">Forman &amp; Peniwati (1998)</p>
+        </div>
+        <div class="card">
+          <h3>Before AHP: Fuzzy Delphi</h3>
+          <ul>
+            <li>Long list from PESTEL or SWOT? Let experts rate each candidate 1–10 first</li>
+            <li>Keep candidates scoring ≥ the threshold (often 7)</li>
+            <li>Send the kept ones here as criteria</li>
+          </ul>
+          <p class="note"><a href="fuzzy-delphi.html" style="color:var(--acc-ink)">Open the Fuzzy Delphi page →</a></p>
         </div>
         <div class="card">
           <h3>Common pitfalls</h3>
@@ -3461,6 +3472,18 @@ function createAHPForm() {
         const k = (location.hash || '').replace('#', '');
         if (PRESETS.some(p => p.id === k)) { st = fresh(k); cur = 'goal'; resetGoals(); all(); }
       });
+      // Criteria sent from the Fuzzy Delphi page (fuzzy-delphi.html → "Send to AHP Playground")
+      try {
+        const h = JSON.parse(localStorage.getItem('ahp-from-delphi') || 'null');
+        if (h && location.hash === '#from-delphi' && Array.isArray(h.names) && h.names.length >= 2) {
+          localStorage.removeItem('ahp-from-delphi');
+          st = fresh('own');
+          if (h.topic) st.title = String(h.topic).slice(0, 80);
+          st.crit = h.names.slice(0, MAXN).map((n, i) => ({ id: 'c' + (i + 1), name: String(n).slice(0, 24), subs: [] }));
+          history.replaceState(null, '', location.pathname);
+          setTimeout(() => msg(`${st.crit.length} criteria arrived from Fuzzy Delphi. Answer the pairwise questions in step 3.`), 400);
+        }
+      } catch (e) { }
       cleanAns();
       all();
     }
