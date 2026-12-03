@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="robots" content="noindex">
+<title>Kano Questionnaire — Speculative Design, Yuan Ze University</title>
+<link href="../../../assets/img/page0.png" rel="icon">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Source+Sans+3:wght@400;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="tool.css">
+</head>
+<body data-mode="questionnaire">
+<div class="qp-wrap">
+  <nav class="course-bar" aria-label="Course">
+    <a href="../../speculative-design.html">← Back to Speculative Design</a>
+    <span class="crumb">Fall 2026 · Yuan Ze University · <a href="../../../classes.html">All classes</a></span>
+  </nav>
+  <nav class="tool-tabs no-export" aria-label="Kano pages"><a href="playground.html">Playground<small>learn and test</small></a><a href="questionnaire.html" aria-current="page">Questionnaire<small>for respondents</small></a><a href="analysis.html">Analysis<small>your study</small></a></nav>
+  <header class="qp-head">
+    <span class="qp-eyebrow">Speculative Design · Questionnaire</span>
+    <h1>Kano questionnaire</h1>
+    <p>This page shows only the questions, so respondents are not distracted by the analysis. Answers given here on this device go straight to the <a href="analysis.html">Analysis</a> page of the same browser. People on other devices use the link shared from the Analysis page.</p>
+  </header>
+  <section id="qp" aria-live="polite"></section>
+</div>
+<script src="../studio-kit.js"></script>
+<script>
+  StudioKit.questionnairePage({ tool: 'kano', mount: document.getElementById('qp'), analysisUrl: 'analysis.html' });
+</script>
+</body>
+</html>

@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Fuzzy Delphi Analysis — Speculative Design, Yuan Ze University</title>
+<meta name="description" content="Studio worksheet for the Speculative Design course: an expert panel rates a long list of candidate criteria on 1 to 10, and the Fuzzy Delphi method keeps the ones they agree matter. Send the kept criteria to the AHP Playground, export to Excel, JSON, CSV or PDF, or present the result.">
+<link href="../../../assets/img/page0.png" rel="icon">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Poppins:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="tool.css">
+</head>
+<body data-mode="analysis">
+<header class="band" style="padding-bottom:0">
+<div class="wrap">
+<nav class="course-bar" aria-label="Course">
+<a href="../../speculative-design.html">← Back to Speculative Design</a>
+<span class="crumb">Fall 2026 · Yuan Ze University · <a href="../../../classes.html">All classes</a></span>
+</nav>
+  <nav class="tool-tabs no-export" aria-label="Fuzzy Delphi pages"><a href="playground.html">Playground<small>learn and test</small></a><a href="questionnaire.html">Questionnaire<small>for respondents</small></a><a href="analysis.html" aria-current="page">Analysis<small>your study</small></a></nav>
+<div class="titlebar">
+<div><p class="course">Speculative Design · Analysis · your study</p><h1 style="margin-top:10px">Fuzzy Delphi</h1></div>
+<p class="intro">Your study. List the candidate criteria, collect your expert panel’s ratings with the questionnaire, and keep the ones they agree matter. Send the kept criteria to the <a href="../ahp/analysis.html">AHP Analysis</a> page. To learn or test with the example, use the <a href="playground.html">Playground</a>.</p>
+</div>
+</div>
+</header>
+<nav class="flow-bar no-export" id="flow" aria-label="Study steps"></nav>
+
+<main class="band" style="padding-top:24px">
+<div class="wrap stack">
+<div class="flow-stage no-export" id="st-setup"><span class="k">Step 1 of 5</span><h2>Set up</h2><p>Name the topic, choose the method, and list the candidate criteria and your experts.</p></div>
+<section class="panel" aria-labelledby="h-set">
+<div class="head"><h2 id="h-set"><span class="step">1a</span>Topic and method</h2><span class="verdict" id="sum"></span></div>
+<div id="settings"></div>
+</section>
+<p class="mode-note learn-only"><strong>Practising?</strong> This Playground keeps example and test data apart from your study. To collect real answers, use the <a href="questionnaire.html">Questionnaire</a> page for respondents and the <a href="analysis.html">Analysis</a> page for your study.</p>
+<section class="panel" aria-labelledby="h-cand">
+<div class="head"><h2 id="h-cand"><span class="step">1b</span>Candidates and experts</h2></div>
+<div id="people"></div>
+</section>
+<div class="flow-stage no-export" id="st-collect"><span class="k">Step 2 of 5</span><h2>Collect ratings</h2><p>Share the rating questionnaire with your experts. Ratings arrive on this page by themselves when experts answer on this device, or paste the answer codes they send you.</p></div>
+<section class="panel study-only" aria-labelledby="h-col">
+<div class="head"><h2 id="h-col"><span class="step">2</span>Collect ratings</h2><span class="verdict">Set up the topic and candidates first</span></div>
+<p class="sk-flow"><b>1</b> Choose how experts answer <span>→</span> <b>2</b> Collect the ratings <span>→</span> <b>3</b> Open the filled CSV here <span>→</span> <b>4</b> Read the results in step 4</p>
+<div id="sv-live" style="margin-top:12px"></div>
+<p class="verdict" style="margin:0 0 10px">Other ways to collect ratings:</p>
+<div class="sk-survey">
+<div class="sk-scard"><span class="k">On paper</span><h3>Rating form</h3><p>Print one per expert. Each candidate has a row of 1 to 10 circles for every value the method needs.</p><div class="acts"><button type="button" data-click="ex-form">Download PDF</button></div></div>
+<div class="sk-scard"><span class="k">Spreadsheet</span><h3>Delphi CSV</h3><p>One row per expert, one column per rating. Fill it in Excel or Google Sheets and save as CSV.</p><div class="acts"><button type="button" data-click="ex-csv">Download CSV</button></div></div>
+<div class="sk-scard"><span class="k">Bring ratings back</span><h3>Open the filled ratings</h3><p>Open a filled Delphi CSV. Each row becomes an expert in step 1b.</p><div class="acts"><button type="button" class="yel" data-click="im-btn">Open CSV</button></div></div>
+</div>
+<p class="verdict" id="survey-status" role="status" style="margin-top:10px"></p>
+</section>
+<div class="flow-stage no-export" id="st-check"><span class="k">Step 3 of 5</span><h2>Check the ratings</h2><p>Look for missing or odd ratings before you trust the scores.</p></div>
+<section class="panel" aria-labelledby="h-rate">
+<div class="head"><h2 id="h-rate"><span class="step">3</span>Ratings</h2></div>
+<div id="ratings"></div>
+</section>
+<div class="flow-stage no-export" id="st-results"><span class="k">Step 4 of 5</span><h2>Results</h2><p>See which candidates the panel keeps. Send the kept criteria to AHP to weigh them.</p></div>
+<section class="panel" aria-labelledby="h-res">
+<div class="head"><h2 id="h-res"><span class="step">4</span>Results</h2><span class="verdict" id="res-sum"></span></div>
+<div id="results"></div>
+</section>
+<div class="flow-stage no-export" id="st-report"><span class="k">Step 5 of 5</span><h2>Report</h2><p>Save your study, present it, or export the results.</p></div>
+<section class="panel" aria-labelledby="h-rep">
+<div class="head"><h2 id="h-rep"><span class="step">5</span>Save and share</h2></div>
+<div class="actions">
+<div class="grp" role="group" aria-label="Export"><span>Save as</span><button id="ex-xlsx">Excel</button><button id="ex-json">JSON</button><button id="ex-pdf">PDF report</button></div>
+<div class="grp" role="group" aria-label="Panel"><span>Panel</span><button id="ex-form">Rating form (PDF)</button><button id="ex-csv">Delphi CSV</button></div>
+<div class="grp"><button id="im-btn">Open JSON or CSV</button><input type="file" id="im-file" accept=".json,.csv,application/json,text/csv" hidden></div>
+<button id="present">Present</button>
+<span id="expmsg" role="status"></span>
+</div>
+</section>
+</div>
+</main>
+
+<section class="band sheet" aria-labelledby="cs-h">
+<div class="wrap">
+<h2 id="cs-h">Cheatsheet</h2>
+<div class="grid">
+<div class="card"><h3>Five steps</h3><ol><li><b>List</b> candidate criteria (from PESTEL, SWOT, literature)</li><li><b>Panel</b>: choose experts who know the context</li><li><b>Rate</b> each candidate 1–10</li><li><b>Score</b> with fuzzy numbers, keep those ≥ threshold</li><li><b>Repeat</b> a round if there is no consensus, then send the kept items to AHP</li></ol></div>
+<div class="card"><h3>Triangular fuzzy numbers</h3><ul><li>Each expert gives lowest, most likely and highest</li><li><b>l</b> = smallest lowest</li><li><b>m</b> = geometric mean of most likely</li><li><b>u</b> = largest highest</li><li>Score = (l + m + u) ÷ 3, keep if ≥ threshold (often 7)</li></ul></div>
+<div class="card"><h3>Double triangular</h3><ul><li>Each expert gives a conservative and an optimistic value</li><li>Remove values beyond mean ± 2 SD</li><li>No overlap (C<sub>U</sub> ≤ O<sub>L</sub>): G = (C<sub>M</sub> + O<sub>M</sub>) ÷ 2</li><li>Overlap Z = C<sub>U</sub> − O<sub>L</sub> &lt; M = O<sub>M</sub> − C<sub>M</sub>: G = (C<sub>U</sub>·O<sub>M</sub> − O<sub>L</sub>·C<sub>M</sub>) ÷ ((C<sub>U</sub> − C<sub>M</sub>) + (O<sub>M</sub> − O<sub>L</sub>))</li><li>Z ≥ M: no consensus, ask again</li></ul></div>
+<div class="card"><h3>Choosing the threshold</h3><ul><li><b>7</b> on a 1–10 scale is a common default</li><li>Or use the average score of all candidates</li><li>Aim for 4 to 7 criteria: AHP takes at most 7 per group</li><li>Report the threshold and why you chose it</li></ul></div>
+<div class="card"><h3>Common pitfalls</h3><ul><li>Too few experts (aim for at least 5)</li><li>Overlapping candidates (privacy and data safety)</li><li>Experts rating as themselves, not their role</li><li>Lowering the threshold to keep a favourite</li><li>Ignoring a split panel: it is a finding</li></ul></div>
+<div class="card"><h3>References</h3><p>Ishikawa et al. (1993) introduced the Fuzzy Delphi method; the double triangular gray-zone test follows Cheng &amp; Lin (2002) and is common in Taiwanese design research.</p></div>
+</div>
+<p class="note" style="margin-top:16px">Example data is made up for practice: ten candidate criteria for an AI study assistant at YZU, rated by eight imaginary experts.</p>
+</div>
+</section>
+
+<script src="../studio-kit.js"></script>
+  <script src="tool.js"></script>
+<script>
+  // Study flow: Set up → Collect → Check answers → Results → Report
+  StudioKit.flowBar({ mount: document.getElementById('flow'), steps: [
+    {id:'st-setup',label:'Set up',status:function(){var e=document.querySelector('#sum');return e?e.textContent.trim():''}},
+    {id:'st-collect',label:'Collect',status:function(){}},
+    {id:'st-check',label:'Check answers',status:function(){}},
+    {id:'st-results',label:'Results',status:function(){var e=document.querySelector('#res-sum');return e?e.textContent.trim():''}},
+    {id:'st-report',label:'Report',status:function(){}}
+  ] });
+</script>
+
+</body>
+</html>

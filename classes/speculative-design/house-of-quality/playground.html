@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>House of Quality Playground — Speculative Design, Yuan Ze University</title>
+<meta name="description" content="Studio worksheet for the Speculative Design course: map who lives in your 2045 world, what they need, and which features your speculative object will build for them.">
+<link href="../../../assets/img/page0.png" rel="icon">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Source+Sans+3:wght@400;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap">
+  <link rel="stylesheet" href="tool.css">
+</head>
+<body data-mode="playground">
+
+<div class="wrap">
+  <nav class="course-bar no-export" aria-label="Course">
+    <a href="../../speculative-design.html">← Back to Speculative Design</a>
+    <span class="crumb">Fall 2026 · Yuan Ze University · <a href="../../../classes.html">All classes</a></span>
+  </nav>
+  <nav class="tool-tabs no-export" aria-label="House of Quality pages"><a href="playground.html" aria-current="page">Playground<small>learn and test</small></a><a href="questionnaire.html">Questionnaire<small>for respondents</small></a><a href="analysis.html">Analysis<small>your study</small></a></nav>
+
+  <header class="top">
+    <span class="eyebrow">Speculative Design · Playground</span>
+    <h1>Speculative House of Quality</h1>
+    <p class="lead">List who lives in your 2045 world and what they need, then score how strongly each feature of your object serves them. The house shows which features the future will build, and who it leaves out.</p>
+  </header>
+
+  <section class="panel" aria-label="Project details">
+    <div class="fields">
+      <div class="field"><label for="f-project">Project title</label><input type="text" id="f-project" placeholder="e.g. The polite restaurant robot"></div>
+      <div class="field"><label for="f-team">Group name or student ID and name</label><input type="text" id="f-team" placeholder="e.g. Group Signal / 112233_Lin"></div>
+      <div class="field"><label for="f-seed">What if…? (your seed)</label><input type="text" id="f-seed" placeholder="What if restaurants served only rated customers by 2045?"></div>
+    </div>
+  </section>
+
+  <div class="banner learn-only" id="example-banner" hidden>
+    <p><b>Example loaded:</b> the 2045 restaurant robot. Study it, then clear the house to start your own.</p>
+    <button class="btn primary small" id="btn-clear-banner" type="button">Clear for my project</button>
+  </div>
+
+  <section class="panel" aria-label="House of Quality">
+    <div class="toolbar">
+      <h2 style="flex:1;min-width:200px">The house</h2>
+      <button class="btn small no-export learn-only" id="btn-example" type="button">Load example</button>
+      <button class="btn small no-export" id="btn-clear" type="button">Clear for my project</button>
+      <button class="btn small primary no-export" id="btn-copy" type="button">Copy summary</button>
+      <span class="status no-export" id="status" role="status" aria-live="polite"></span>
+    </div>
+    <p class="hint no-export">Click a matrix cell to cycle 0 → 1 → 3 → 9. Shift-click goes back. Click a roof diamond to mark whether two features help or fight each other.</p>
+    <div class="house-scroll"><div class="house" id="house"></div></div>
+    <div class="add-row no-export">
+      <button class="btn small" id="btn-add-need" type="button">+ Add stakeholder</button>
+      <button class="btn small" id="btn-add-feat" type="button">+ Add feature</button>
+    </div>
+    <div class="export no-export">
+      <span class="label">Export</span>
+      <button class="btn small primary" id="btn-present" type="button">Present</button>
+      <button class="btn small" id="btn-png" type="button">Image (PNG)</button>
+      <button class="btn small" id="btn-pdf" type="button">Print / Save as PDF</button>
+      <button class="btn small" id="btn-csv" type="button">Spreadsheet (CSV)</button>
+      <button class="btn small" id="btn-xlsx" type="button">Excel (.xlsx)</button>
+      <button class="btn small" id="btn-json" type="button">Save my work (.json)</button>
+      <label class="btn small" for="file-open" style="display:inline-flex;align-items:center">Open saved work</label>
+      <input type="file" id="file-open" accept=".json,application/json" hidden>
+      <span class="status" id="export-status" role="status" aria-live="polite"></span>
+    </div>
+  </section>
+
+  <p class="mode-note learn-only"><strong>Practising?</strong> This Playground keeps example and test data apart from your study. To collect real answers, use the <a href="questionnaire.html">Questionnaire</a> page for respondents and the <a href="analysis.html">Analysis</a> page for your study.</p>
+
+  <section class="study-only panel no-export" aria-labelledby="h-collect">
+    <div class="toolbar"><h2 id="h-collect" style="flex:1;min-width:200px">Collect ratings: questionnaire and survey</h2></div>
+    <p class="hint">Instead of guessing, ask people. <b>Part A</b> asks stakeholders how important each need is (1 to 5). <b>Part B</b> (optional) asks your team or experts how strongly each feature serves each need (0, 1, 3 or 9). The answers are averaged into the house.</p>
+    <p class="sk-flow"><b>1</b> Set up stakeholders and features above <span>→</span> <b>2</b> Collect answers <span>→</span> <b>3</b> Open the filled CSV here <span>→</span> <b>4</b> The house updates</p>
+    <div id="sv-live"></div>
+    <label style="display:inline-flex;gap:8px;align-items:center;font-size:14px;margin:0 0 12px"><input type="checkbox" id="sv-rel" style="width:18px;height:18px"> Also ask Part B (feature–need relationships) in the on-page questionnaire</label>
+    <p class="hint" style="margin:0">Other ways to collect answers:</p>
+    <div class="sk-survey">
+      <div class="sk-scard"><span class="k">On paper</span><h3>Blank questionnaire</h3><p>Part A: circle 1 to 5 for each need. Part B: circle 0, 1, 3 or 9 for each feature and need.</p><div class="acts"><button class="btn small" id="btn-hq-pdf" type="button">Download PDF</button></div></div>
+      <div class="sk-scard"><span class="k">Spreadsheet</span><h3>Survey CSV</h3><p>One row per respondent, one column per question. Fill it in Excel or Google Sheets and save as CSV.</p><div class="acts"><button class="btn small" id="btn-survey-csv" type="button">Download survey CSV</button></div></div>
+      <div class="sk-scard"><span class="k">Bring answers back</span><h3>Open the filled answers</h3><p>Importance becomes the rounded average of the answers. Each relationship becomes the median answer, snapped to 0, 1, 3 or 9.</p><div class="acts"><label class="btn small primary" for="file-survey" style="display:inline-flex;align-items:center">Open CSV</label><input type="file" id="file-survey" accept=".csv,text/csv" hidden></div></div>
+    </div>
+    <p class="status" id="survey-status" role="status" aria-live="polite"></p>
+    <div id="survey-res"></div>
+  </section>
+
+  <div class="two">
+    <section class="panel" aria-label="What the house shows">
+      <h2>What your house shows</h2>
+      <ul class="insights" id="insights"></ul>
+    </section>
+    <section class="panel" aria-label="Your reading">
+      <h2>Your reading</h2>
+      <div class="field"><label for="f-dark">The darkest feature: performance for the powerful, reverse for the vulnerable</label><textarea id="f-dark" placeholder="Which feature will your artifact show, and why?"></textarea></div>
+      <div class="field"><label for="f-prov">Provocation question for the class</label><textarea id="f-prov" placeholder="Is [trade-off] worth [benefit]?"></textarea></div>
+    </section>
+  </div>
+
+  <div class="two">
+    <section class="panel" aria-label="How to fill it in">
+      <h2>How to fill it in</h2>
+      <ol class="steps">
+        <li><b>Rows:</b> write one need for each stakeholder, including someone vulnerable and the AI system itself.</li>
+        <li><b>Importance:</b> score 1–5 the way the 2045 world would, by how much power they hold.</li>
+        <li><b>Columns:</b> name 3–6 features of your object.</li>
+        <li><b>Matrix:</b> how strongly does each feature serve each need?</li>
+        <li><b>Roof:</b> mark features that support or work against each other.</li>
+        <li><b>Read it:</b> who wins, who gets nothing, and which feature carries your provocation?</li>
+      </ol>
+    </section>
+    <section class="panel" aria-label="Key">
+      <h2>Key</h2>
+      <div class="key">
+        <span class="k acc">●</span><span><b>9</b> strong: the feature is built for this need</span>
+        <span class="k">○</span><span><b>3</b> medium</span>
+        <span class="k">△</span><span><b>1</b> weak</span>
+        <span class="k" style="color:var(--line)">·</span><span><b>0</b> none</span>
+        <span class="k pos">++ / +</span><span>Roof: the two features strengthen each other</span>
+        <span class="k neg">−− / −</span><span>Roof: the two features work against each other</span>
+      </div>
+      <p class="hint">Feature score = Σ (importance × relationship). The “Served?” column adds up relationships only, so it shows how much the design does for each person regardless of their power.</p>
+    </section>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="../studio-kit.js"></script>
+  <script src="tool.js"></script>
+
+<button class="to-top no-export" id="to-top" type="button" aria-label="Back to top"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<script>
+(function () {
+  var b = document.getElementById("to-top");
+  function t() { b.classList.toggle("is-visible", window.scrollY > 400); }
+  window.addEventListener("scroll", t, { passive: true }); t();
+  b.addEventListener("click", function () { window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); });
+})();
+</script>
+</body>
+</html>

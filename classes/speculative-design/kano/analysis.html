@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>Kano Analysis — Speculative Design, Yuan Ze University</title>
+<meta name="description" content="Studio worksheet for the Speculative Design course: ask stakeholders how they feel about each feature of your 2045 object, and see which features are must-be, attractive, or reverse for different people.">
+<link href="../../../assets/img/page0.png" rel="icon">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Source+Sans+3:wght@400;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap">
+  <link rel="stylesheet" href="tool.css">
+</head>
+<body data-mode="analysis">
+<div class="wrap">
+  <nav class="course-bar no-export" aria-label="Course">
+    <a href="../../speculative-design.html">← Back to Speculative Design</a>
+    <span class="crumb">Fall 2026 · Yuan Ze University · <a href="../../../classes.html">All classes</a></span>
+  </nav>
+  <nav class="tool-tabs no-export" aria-label="Kano pages"><a href="playground.html">Playground<small>learn and test</small></a><a href="questionnaire.html">Questionnaire<small>for respondents</small></a><a href="analysis.html" aria-current="page">Analysis<small>your study</small></a></nav>
+
+  <header class="top">
+    <span class="eyebrow">Speculative Design · Analysis · your study</span>
+    <h1>Speculative Kano Analysis</h1>
+    <p class="lead">Your study. Set up the features and stakeholder groups, collect answers with the questionnaire, and read the Kano categories here. To learn or test with the example, use the <a href="playground.html">Playground</a>.</p>
+  </header>
+<nav class="flow-bar no-export" id="flow" aria-label="Study steps"></nav>
+
+  <div class="flow-stage no-export" id="st-setup"><span class="k">Step 1 of 5</span><h2>Set up</h2><p>Name the project, list the features of your object, and add the stakeholder groups who will answer.</p></div>
+
+  <section class="panel" aria-label="Project details">
+    <div class="fields">
+      <div class="field"><label for="f-project">Project title</label><input type="text" id="f-project" placeholder="e.g. The polite restaurant robot"></div>
+      <div class="field"><label for="f-team">Group name or student ID and name</label><input type="text" id="f-team" placeholder="e.g. Group Signal / 112233_Lin"></div>
+      <div class="field"><label for="f-seed">What if…? (your seed)</label><input type="text" id="f-seed" placeholder="What if restaurants served only rated customers by 2045?"></div>
+    </div>
+  </section>
+
+  <div class="banner learn-only" id="example-banner" hidden>
+    <p><b>Example loaded:</b> the 2045 restaurant robot, with 8 classmates playing 4 stakeholder roles. Study it, then clear it to start your own.</p>
+    <button class="btn primary small" id="btn-clear-banner" type="button">Clear for my project</button>
+  </div>
+
+  <section class="panel print-skip" aria-labelledby="h-features">
+    <div class="panel-head"><h2 id="h-features"><span class="step">1a</span>Features</h2><span class="hint">Up to 12. Write each as a benefit the person would notice.</span></div>
+    <div class="feat-list" id="feat-list"></div>
+    <div class="row-actions no-export"><button class="btn small" id="btn-add-feat" type="button">+ Add feature</button></div>
+  </section>
+
+  <section class="panel print-skip" aria-labelledby="h-people">
+    <div class="panel-head"><h2 id="h-people"><span class="step">1b</span>Stakeholder groups and respondents</h2><span class="hint">Classmates answer as their role card, not as themselves.</span></div>
+    <div class="field">
+      <span class="lbl">Stakeholder groups (segments)</span>
+      <div class="seg-list" id="seg-list"></div>
+    </div>
+    <div class="people-list" id="people-list"></div>
+    <div class="row-actions no-export">
+      <button class="btn small" id="btn-add-seg" type="button">+ Add group</button>
+      <button class="btn small" id="btn-add-person" type="button">+ Add respondent</button>
+    </div>
+  </section>
+
+  <p class="mode-note learn-only"><strong>Practising?</strong> This Playground keeps example and test data apart from your study. To collect real answers, use the <a href="questionnaire.html">Questionnaire</a> page for respondents and the <a href="analysis.html">Analysis</a> page for your study.</p>
+
+  <div class="flow-stage no-export" id="st-collect"><span class="k">Step 2 of 5</span><h2>Collect answers</h2><p>Share the questionnaire. Answers arrive on this page by themselves when people answer on this device, or paste the answer codes they send you.</p></div>
+  <section class="study-only panel print-skip no-export" aria-labelledby="h-collect">
+    <div class="panel-head"><h2 id="h-collect"><span class="step">2</span>Collect answers</h2><span class="hint">Set up the features and stakeholder groups (step 1) first.</span></div>
+    <p class="sk-flow"><b>1</b> Choose how people answer <span>→</span> <b>2</b> Collect the answers <span>→</span> <b>3</b> Open the filled CSV here <span>→</span> <b>4</b> Read the results in step 4</p>
+    <div id="sv-live"></div>
+    <p class="hint" style="margin:0">Other ways to collect answers:</p>
+    <div class="sk-survey">
+      <div class="sk-scard"><span class="k">On paper</span><h3>Blank questionnaire</h3><p>Print one per person. Each feature has a “has it” and a “does not have it” row of tick boxes, plus an importance scale.</p><div class="acts"><button class="btn small" data-act="questionnaire" type="button">Download PDF</button></div></div>
+      <div class="sk-scard"><span class="k">Spreadsheet</span><h3>Survey CSV</h3><p>One row per respondent, one column per question. Fill it in Excel or Google Sheets and save as CSV.</p><div class="acts"><button class="btn small" id="btn-survey-csv" type="button">Download survey CSV</button></div></div>
+      <div class="sk-scard"><span class="k">Bring answers back</span><h3>Open the filled answers</h3><p>Open a filled survey CSV. New respondents are added to step 1b and their answers fill step 3.</p><div class="acts"><label class="btn small primary" for="file-csv" style="display:inline-flex;align-items:center">Open CSV</label></div></div>
+    </div>
+    <p class="status" id="survey-status" role="status" aria-live="polite"></p>
+  </section>
+
+  <div class="flow-stage no-export" id="st-check"><span class="k">Step 3 of 5</span><h2>Check the answers</h2><p>Step through each respondent. Fill any gaps or remove answers that are clearly not serious.</p></div>
+  <section class="panel print-skip" aria-labelledby="h-answers">
+    <div class="panel-head"><h2 id="h-answers"><span class="step">3</span>Answers</h2><span class="progress" id="progress"></span></div>
+    <div class="answer-bar no-export">
+      <label class="lbl" for="sel-person">Respondent</label>
+      <select id="sel-person"></select>
+      <button class="btn small" id="btn-prev" type="button">← Previous</button>
+      <button class="btn small" id="btn-next" type="button">Next →</button>
+    </div>
+    <p class="hint">Functional: “How do you feel if the object <b>has</b> this feature?” Dysfunctional: “How do you feel if it does <b>not</b> have it?” Importance: 1 (not important) to 10 (very important).</p>
+    <div class="tbl-scroll"><table class="ans" id="ans-table"></table></div>
+    <details class="no-export">
+      <summary>Bring in answers from a spreadsheet (CSV)</summary>
+      <div style="display:flex;flex-direction:column;gap:10px;padding-top:10px">
+        <p class="hint">Use the same columns as the Responses sheet of the Kano workbook: <b>Feature, User, Functional, Dysfunctional, Self-stated Importance</b>, and optionally <b>Segment</b>. Features are matched by code (F1, F2…) or name; new respondents are added. In Excel, choose File › Save As › CSV UTF-8.</p>
+        <p class="hint"><b>Not sure how to start?</b> Download the template. It has one row for every feature and respondent you have set up in steps 1 and 2, with features listed by code (F1, F2…). Fill in the Functional and Dysfunctional columns with one of: <b>I like it, I expect it, I am neutral, I can tolerate it, I dislike it</b>. Importance is a number from 1 to 10. Add more rows for more respondents, and leave out rows nobody answered.</p>
+        <div class="row-actions">
+          <button class="btn small" data-act="questionnaire" type="button">Blank questionnaire (PDF)</button>
+          <button class="btn small" id="btn-csv-template" type="button">Download template (CSV)</button>
+          <label class="btn small" for="file-csv" style="display:inline-flex;align-items:center">Choose CSV file</label>
+          <input type="file" id="file-csv" accept=".csv,text/csv" hidden>
+          <span class="status" id="import-status" role="status" aria-live="polite"></span>
+        </div>
+      </div>
+    </details>
+  </section>
+
+  <div class="flow-stage no-export" id="st-results"><span class="k">Step 4 of 5</span><h2>Results</h2><p>Read the Kano categories, compare the stakeholder groups, and write your reading.</p></div>
+  <section class="panel" aria-labelledby="h-results">
+    <div class="panel-head">
+      <h2 id="h-results"><span class="step">4</span>Results</h2>
+      <div class="row-actions"><label class="lbl" for="sel-filter">Show</label><select id="sel-filter" style="width:auto;min-width:200px"></select></div>
+    </div>
+    <div class="legend" id="legend"></div>
+
+    <div class="sub-head">
+      <h3><span class="step">4a</span>Continuous analysis</h3>
+      <span class="hint">Averages the answer scores, so strong and mild feelings both count</span>
+    </div>
+    <div class="results-grid">
+      <div class="tbl-scroll"><table id="res-table"></table></div>
+      <div class="chart-box">
+        <h3 id="chart-title">Kano map</h3>
+        <div id="chart"></div>
+        <p class="hint">Each bubble is a feature, placed by average dysfunctional (X) and functional (Y) score. Bigger bubbles mean higher self-stated importance. Questionable answers are left out of the averages.</p>
+      </div>
+    </div>
+
+    <div class="sub-head">
+      <h3><span class="step">4b</span>Discrete analysis</h3>
+      <span class="hint">Sorts every answer pair with the Kano table, then counts the categories</span>
+    </div>
+    <div class="results-grid">
+      <div class="tbl-scroll"><table id="disc-table"></table></div>
+      <div class="chart-box">
+        <h3 id="disc-title">Answer mix</h3>
+        <div id="disc-chart"></div>
+        <p class="hint">Each bar is a feature, split by the share of respondents in each category. The outlined part is the most common category. When the two analyses disagree, people are split on that feature.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="h-compare">
+    <div class="panel-head"><h2 id="h-compare">Same feature, different people</h2><span class="hint">Continuous category per stakeholder group</span></div>
+    <div class="tbl-scroll"><table id="cmp-table"></table></div>
+    <ul class="insights" id="insights"></ul>
+  </section>
+
+  <div class="two">
+    <section class="panel" aria-label="Your reading">
+      <h2>Your reading</h2>
+      <div class="field"><label for="f-dark">Which feature is attractive or performance for the powerful, but reverse for the vulnerable?</label><textarea id="f-dark" placeholder="Name the feature and the groups, and what that tells you about your future."></textarea></div>
+      <div class="field"><label for="f-prov">Provocation question for the class</label><textarea id="f-prov" placeholder="Is [trade-off] worth [benefit]?"></textarea></div>
+    </section>
+    <section class="panel" aria-label="Kano rules">
+      <h2>How answers become categories</h2>
+      <div class="tbl-scroll"><table class="rules" id="rules"></table></div>
+      <p class="hint">Rows: functional answer and score. Columns: dysfunctional answer and score. Same rules and scores as the Kano Rules sheet of the workbook.</p>
+    </section>
+  </div>
+
+  <div class="flow-stage no-export" id="st-report"><span class="k">Step 5 of 5</span><h2>Report</h2><p>Save your study, present it, or export the results.</p></div>
+  <section class="panel no-export" aria-label="Save and export">
+    <div class="panel-head"><h2><span class="step">5</span>Save and share</h2></div>
+    <div class="export">
+      <span class="lbl">Export</span>
+      <button class="btn small primary" id="btn-present" type="button">Present</button>
+      <button class="btn small" id="btn-png" type="button">Image (PNG)</button>
+      <button class="btn small" id="btn-pdf" type="button">Print / Save as PDF</button>
+      <button class="btn small" id="btn-csv-res" type="button">Results (CSV)</button>
+      <button class="btn small" id="btn-csv-ans" type="button">Answers (CSV)</button>
+      <button class="btn small" id="btn-xlsx" type="button">Excel (.xlsx)</button>
+      <button class="btn small" data-act="questionnaire" type="button">Blank questionnaire (PDF)</button>
+      <button class="btn small" id="btn-json" type="button">Save my work (.json)</button>
+      <label class="btn small" for="file-open" style="display:inline-flex;align-items:center">Open saved work</label>
+      <input type="file" id="file-open" accept=".json,application/json" hidden>
+      <button class="btn small learn-only" id="btn-example" type="button">Load example</button>
+      <button class="btn small" id="btn-clear" type="button">Clear for my project</button>
+      <span class="status" id="export-status" role="status" aria-live="polite"></span>
+    </div>
+  </section>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="../studio-kit.js"></script>
+  <script src="tool.js"></script>
+<script>
+  // Study flow: Set up → Collect → Check answers → Results → Report
+  StudioKit.flowBar({ mount: document.getElementById('flow'), steps: [
+    {id:'st-setup',label:'Set up',status:function(){var n=document.querySelectorAll('#feat-list .feat-row:has(input)').length;return n?n+' feature'+(n>1?'s':''):''}},
+    {id:'st-collect',label:'Collect',status:function(){var n=document.querySelectorAll('#sel-person option').length;return n?n+' respondent'+(n>1?'s':''):''}},
+    {id:'st-check',label:'Check answers',status:function(){var e=document.querySelector('#progress');return e?e.textContent.trim():''}},
+    {id:'st-results',label:'Results',status:function(){}},
+    {id:'st-report',label:'Report',status:function(){}}
+  ] });
+</script>
+
+<button class="to-top no-export" id="to-top" type="button" aria-label="Back to top"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<script>
+(function () {
+  var b = document.getElementById("to-top");
+  function t() { b.classList.toggle("is-visible", window.scrollY > 400); }
+  window.addEventListener("scroll", t, { passive: true }); t();
+  b.addEventListener("click", function () { window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); });
+})();
+</script>
+</body>
+</html>

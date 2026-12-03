@@ -164,10 +164,35 @@
     '.sk-nav{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:12px}' +
     '.sk-dots{display:flex;gap:8px}.sk-dots i{width:28px;height:4px;border-radius:2px;background:var(--line)}.sk-dots i.on{background:var(--accent)}' +
     '.sk-nav small{color:var(--muted);font-size:13px}.sk-nav .grp{display:flex;gap:8px}' +
-    '@media(max-width:760px){.sk-two{grid-template-columns:minmax(0,1fr)}}';
+    '@media(max-width:760px){.sk-two{grid-template-columns:minmax(0,1fr)}}' +
+    /* survey section cards and dialogs */
+    '.sk-survey{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}' +
+    '.sk-scard{border:1px solid var(--line);border-radius:12px;padding:16px 18px;display:grid;gap:8px;align-content:start;background:var(--sheet)}' +
+    '.sk-scard .k{font-family:var(--mono);font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}' +
+    '.sk-scard h3{margin:0;font-family:var(--display);font-size:17px}' +
+    '.sk-scard p{margin:0;font-size:14px;color:var(--muted);line-height:1.5}' +
+    '.sk-scard .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px;align-items:center}' +
+    '.sk-flow{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:13px;color:var(--muted);margin:0}' +
+    '.sk-flow b{color:var(--ink)}' +
+    '.sk-modal{position:fixed;inset:0;z-index:1100;background:rgba(10,14,18,.45);display:grid;place-items:center;padding:16px}' +
+    '.sk-modal[hidden]{display:none}' +
+    '.sk-mcard{background:var(--sheet);color:var(--ink);border-radius:14px;max-width:780px;width:100%;max-height:calc(100vh - 32px);overflow:auto;padding:24px;display:grid;gap:14px;font-family:var(--body);box-shadow:0 20px 60px rgba(0,0,0,.25)}' +
+    '.sk-mhead{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}' +
+    '.sk-mhead h2{font-family:var(--display);margin:0;font-size:22px}' +
+    '.sk-mmeta,.sk-mnote{color:var(--muted);font-size:13px;margin:0}' +
+    '.sk-mopts{display:flex;flex-wrap:wrap;gap:4px 18px}' +
+    '.sk-mopts label{display:inline-flex;gap:8px;align-items:center;font-size:14px;min-height:36px;cursor:pointer}' +
+    '.sk-mopts input{width:18px;height:18px;accent-color:var(--accent)}' +
+    '.sk-steps{margin:0;padding-left:20px;display:grid;gap:6px;font-size:14px;line-height:1.5}' +
+    '.sk-macts{display:flex;flex-wrap:wrap;gap:10px;align-items:center}' +
+    '.sk-macts a{font-weight:600;color:var(--accent)}' +
+    '.sk-mmsg{font-size:13px;color:var(--muted)}' +
+    '.sk-mcard pre{max-height:260px;overflow:auto;background:var(--paper);border-radius:8px;padding:12px;font:12px/1.5 var(--mono);white-space:pre;margin:8px 0 0}' +
+    '.sk-mcard summary{cursor:pointer;font-weight:600;font-size:14px}';
+  function ensureStyle() { if (!document.getElementById('sk-style')) { var st = document.createElement('style'); st.id = 'sk-style'; st.textContent = css; document.head.appendChild(st); } }
   // opts: {title: () => string, slides: [(ctx) => html], context: () => any, btnClass: 'btn small'}
   function deck(opts) {
-    if (!document.getElementById('sk-style')) { var st = document.createElement('style'); st.id = 'sk-style'; st.textContent = css; document.head.appendChild(st); }
+    ensureStyle();
     var bc = opts.btnClass || 'btn small';
     var el = document.createElement('div');
     el.className = 'sk-deck no-export'; el.hidden = true;
@@ -217,5 +242,355 @@
     }).join('') + '</div>';
   }
 
-  window.StudioKit = { download: download, xlsx: xlsx, pdf: pdf, pager: pager, deck: deck, bars: bars, colL: colL };
+  /* ---------- Questionnaire page: shows only the questionnaire ----------
+     The questions come from a shared link (#take=…) or, on the researcher's own device, from the Analysis page.
+     On-device answers are queued and picked up by the Analysis page; link answers become an answer code. */
+  function questionnairePage(o) {
+    ensureStyle();
+    var tool = o.tool, SPECKEY = 'sd-spec-' + tool, INBOX = 'sd-inbox-' + tool, mount = o.mount;
+    function stored() { try { return JSON.parse(localStorage.getItem(SPECKEY) || 'null'); } catch (e) { return null; } }
+    function waiting() { try { return JSON.parse(localStorage.getItem(INBOX) || '[]').length; } catch (e) { return 0; } }
+    var sv = survey({ tool: tool, btnClass: o.btnClass || '', finishLabel: 'Finish',
+      spec: function () { return stored() || { title: '', sections: [] }; },
+      onClose: card,
+      onAnswers: function (list) {
+        var sp = stored(), keys = sv.keysOf(sp), h = sv.specHash(sp), q = [];
+        try { q = JSON.parse(localStorage.getItem(INBOX) || '[]'); } catch (e) { q = []; }
+        list.forEach(function (r) { q.push('SDS-' + tool + '-' + b64e(JSON.stringify({ h: h, f: r.fields, v: keys.map(function (k) { return r.a[k] == null ? null : r.a[k]; }), t: r.at }))); });
+        try { localStorage.setItem(INBOX, JSON.stringify(q)); } catch (e) { return 'Your browser blocked saving. Please tell the researcher.'; }
+        return 'Your answers are saved on this device. Pass it to the next person, or tap Finish.';
+      } });
+    function card() {
+      if (!mount) return;
+      var sp = stored(), n = waiting();
+      if (!sp || !sp.sections || !sp.sections.length) {
+        mount.innerHTML = '<div class="sk-qcard"><h2>No questionnaire on this device yet</h2>' +
+          '<p><b>Answering a survey?</b> Open the link you were given: it contains the questions.</p>' +
+          '<p><b>Running the study?</b> Set up the items on the <a href="' + escS(o.analysisUrl) + '">Analysis page</a> first. Its questionnaire then appears here on this device, ready to pass around. To reach other devices, use <b>Share a link</b> on the Analysis page.</p></div>';
+        return;
+      }
+      var nq = sv.keysOf(sp).length;
+      mount.innerHTML = '<div class="sk-qcard"><span class="k">Ready on this device</span><h2>' + escS(sp.title) + '</h2>' +
+        '<p>' + nq + ' question' + (nq === 1 ? '' : 's') + ' in ' + sp.sections.length + ' part' + (sp.sections.length === 1 ? '' : 's') + '. Each person answers in turn; answers are saved on this device and appear on the <a href="' + escS(o.analysisUrl) + '">Analysis page</a> of this browser.</p>' +
+        '<div class="acts"><button type="button" class="sk-rbtn pri" data-qp="start">Start the questionnaire</button></div>' +
+        '<p class="sk-qn">' + (n ? n + ' answer' + (n === 1 ? '' : 's') + ' waiting to be picked up by the Analysis page.' : 'No answers waiting.') + ' To collect on other devices, use <b>Share a link</b> on the Analysis page.</p></div>';
+    }
+    if (mount) mount.addEventListener('click', function (e) { if (e.target.closest('[data-qp="start"]')) sv.start(); });
+    window.addEventListener('storage', function (e) { if (e.key === SPECKEY || e.key === INBOX) card(); });
+    card();
+    return sv;
+  }
+
+  /* ---------- Study flow bar: Set up → Collect → Check → Results → Report ----------
+     steps: [{id, label, status: () => string}] — id is the element that starts the stage. */
+  function flowBar(o) {
+    var bar = o.mount; if (!bar) return;
+    bar.innerHTML = o.steps.map(function (st, i) {
+      return '<a href="#' + st.id + '" data-i="' + i + '"><span class="n">' + (i + 1) + '</span><b>' + escS(st.label) + '</b><small></small></a>';
+    }).join('');
+    var links = Array.prototype.slice.call(bar.querySelectorAll('a'));
+    function status() { o.steps.forEach(function (st, i) { var t = ''; try { t = st.status ? st.status() : ''; } catch (e) { } links[i].querySelector('small').textContent = t || ' '; }); }
+    function current() {
+      var top = bar.getBoundingClientRect().bottom + 24, cur = 0;
+      o.steps.forEach(function (st, i) { var el = document.getElementById(st.id); if (el && el.getBoundingClientRect().top <= top) cur = i; });
+      if (window.scrollY > 40 && window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) cur = o.steps.length - 1;
+      links.forEach(function (a, i) { a.classList.toggle('on', i === cur); a.classList.toggle('done', i < cur); if (i === cur) a.setAttribute('aria-current', 'step'); else a.removeAttribute('aria-current'); });
+    }
+    var raf = 0;
+    window.addEventListener('scroll', function () { if (!raf) raf = requestAnimationFrame(function () { raf = 0; current(); }); }, { passive: true });
+    bar.addEventListener('click', function (e) {
+      var a = e.target.closest('a[data-i]'); if (!a) return; e.preventDefault();
+      var el = document.getElementById(o.steps[+a.dataset.i].id); if (!el) return;
+      var y = el.getBoundingClientRect().top + window.scrollY - bar.offsetHeight - 16;
+      window.scrollTo({ top: y, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    });
+    status(); current(); setInterval(status, 1200);
+    return { refresh: function () { status(); current(); } };
+  }
+  // number parsing for survey answers: "9 strong" → 9, "◀ 5" → 5, "" → null
+  function leadNum(x) { var m = String(x == null ? '' : x).match(/-?\d+(\.\d+)?/); return m ? Number(m[0]) : null; }
+
+  /* ---------- On-page questionnaire: answer on this device, or share a link and collect answer codes ---------- */
+  // opts: {tool: 'kano', mount: element, btnClass, spec: () => spec, onAnswers: (list) => message}
+  // spec: {title, intro, fields: [{key, label, type: 'text'|'select', options, required}],
+  //        sections: [{title, help, questions: [{key, label, help, type: 'choice'|'scale'|'pair', options, lo, hi, loLabel, hiLabel, a, b, required}]}]}
+  // Answers: choice → option text, scale → number, pair → slider position −8..8 (negative = left item matters more).
+  var PAIRWORD = { 2: 'equal to moderately', 3: 'moderately', 4: 'moderately to strongly', 5: 'strongly', 6: 'strongly to very strongly', 7: 'very strongly', 8: 'very to extremely', 9: 'extremely' };
+  var surveyCss = '.sk-live{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px 24px;align-items:center;padding:18px 20px;border-radius:12px;background:var(--accent-soft,var(--acc-soft,var(--paper)));border:1px solid var(--accent);margin:0 0 14px}' +
+    '.sk-live .k{font-family:var(--mono,monospace);font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}' +
+    '.sk-live h3{margin:4px 0;font-family:var(--display);font-size:19px}.sk-live p{margin:0;font-size:14px;color:var(--muted);line-height:1.5}' +
+    '.sk-live .acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}.sk-live .n{font-size:13px;color:var(--muted);margin-top:6px}' +
+    '@media(max-width:760px){.sk-live{grid-template-columns:minmax(0,1fr)}.sk-live .acts{justify-content:flex-start}}' +
+    '.sk-run{position:fixed;inset:0;z-index:1200;background:var(--paper);color:var(--ink);overflow:auto;font-family:var(--body)}.sk-run[hidden]{display:none}' +
+    '.sk-rin{max-width:720px;margin:0 auto;padding:clamp(18px,4vw,40px) 16px 130px}' +
+    '.sk-rtop{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:8px;font-size:13px;color:var(--muted)}' +
+    '.sk-rbar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-bottom:26px}.sk-rbar i{display:block;height:100%;background:var(--accent);transition:width .3s}' +
+    '.sk-rin h1{font-family:var(--display);font-size:clamp(26px,5vw,40px);margin:0 0 10px;line-height:1.15}' +
+    '.sk-rin h2{font-family:var(--display);font-size:clamp(20px,3.6vw,28px);margin:0 0 6px;line-height:1.2}' +
+    '.sk-rhelp{color:var(--muted);margin:0 0 20px;white-space:pre-line;line-height:1.6}' +
+    '.sk-q{background:var(--sheet);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:14px}' +
+    '.sk-q.sk-miss{border-color:#B3261E;box-shadow:0 0 0 2px rgba(179,38,30,.15)}' +
+    '.sk-ql{font-weight:600;margin:0 0 10px;line-height:1.45}.sk-qh{color:var(--muted);font-size:14px;margin:-6px 0 10px}' +
+    '.sk-opts{display:flex;flex-wrap:wrap;gap:8px}' +
+    '.sk-run .sk-opt{font:inherit;font-size:15px;min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--sheet);color:var(--ink);cursor:pointer;transform:none;box-shadow:none}' +
+    '.sk-run .sk-opt:hover{border-color:var(--accent);background:var(--sheet);color:var(--ink)}' +
+    '.sk-run .sk-opt[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}' +
+    '.sk-opts.num{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:6px}.sk-opts.num .sk-opt{padding:8px 0;text-align:center;min-width:0}' +
+    '.sk-ends{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted);margin-top:6px}' +
+    '.sk-field{display:grid;gap:6px;margin-bottom:16px}.sk-field label{font-weight:600;font-size:14px}' +
+    '.sk-field input,.sk-field select{font:inherit;font-size:16px;color:var(--ink);background:var(--sheet);border:1px solid var(--line);border-radius:10px;padding:11px 12px;width:100%;box-sizing:border-box}' +
+    '.sk-pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.2fr) minmax(0,1fr);gap:10px;align-items:center}' +
+    '.sk-pair b{font-family:var(--display);overflow-wrap:anywhere}.sk-pair b+input+b{text-align:right}.sk-pair input{width:100%}' +
+    '.sk-pv{margin:8px 0 0;font-size:14px;color:var(--muted)}.sk-pv b{color:var(--ink)}' +
+    '.sk-pticks{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);padding:0 4px}' +
+    '@media(max-width:520px){.sk-pair{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.sk-pair input{grid-column:1/-1;grid-row:2}}' +
+    '.sk-rnav{position:fixed;left:0;right:0;bottom:0;background:var(--sheet);border-top:1px solid var(--line);padding:12px 16px;z-index:1201}' +
+    '.sk-rnav>div{max-width:720px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:10px}' +
+    '.sk-run .sk-rbtn{font:inherit;font-weight:600;font-size:15px;min-height:46px;padding:0 22px;border-radius:999px;border:1px solid var(--line);background:var(--sheet);color:var(--ink);cursor:pointer}' +
+    '.sk-run .sk-rbtn.pri{background:var(--accent);border-color:var(--accent);color:#fff}.sk-run .sk-rbtn:disabled{opacity:.4;cursor:default}' +
+    '.sk-rmsg{color:#B3261E;font-size:14px;min-height:1.3em;margin:0 0 8px}' +
+    '.sk-code{width:100%;box-sizing:border-box;min-height:120px;font:12px/1.45 var(--mono,monospace);word-break:break-all;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--paper);color:var(--ink)}' +
+    '.sk-done{display:grid;gap:14px}.sk-done .acts{display:flex;flex-wrap:wrap;gap:10px}' +
+    '.sk-qcard{background:var(--sheet);border:1px solid var(--line);border-radius:16px;padding:clamp(20px,4vw,32px);display:grid;gap:12px}' +
+    '.sk-qcard .k{font-family:var(--mono,monospace);font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}' +
+    '.sk-qcard h2{margin:0;font-family:var(--display);font-size:clamp(22px,4vw,30px)}.sk-qcard p{margin:0;line-height:1.6}.sk-qcard a{color:var(--accent);font-weight:600}' +
+    '.sk-qcard .acts{display:flex;flex-wrap:wrap;gap:10px}.sk-qn{font-size:14px;color:var(--muted)}' +
+    '.sk-qcard .sk-rbtn{font:inherit;font-weight:600;font-size:16px;min-height:50px;padding:0 26px;border-radius:999px;border:1px solid var(--accent);background:var(--accent);color:#fff;cursor:pointer}';
+  function b64e(str) { var b = new TextEncoder().encode(str), s = ''; for (var i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+  function b64d(str) { str = str.replace(/-/g, '+').replace(/_/g, '/'); while (str.length % 4) str += '='; var bin = atob(str), b = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i); return new TextDecoder().decode(b); }
+  function bytesB64(b) { var s = ''; for (var i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+  function b64Bytes(str) { str = str.replace(/-/g, '+').replace(/_/g, '/'); while (str.length % 4) str += '='; var bin = atob(str), b = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i); return b; }
+  function packLink(obj) {   // shorter links with deflate where the browser supports it
+    var json = JSON.stringify(obj);
+    if (typeof CompressionStream === 'undefined') return Promise.resolve('j' + b64e(json));
+    var cs = new Blob([json]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+    return new Response(cs).arrayBuffer().then(function (ab) { return 'z' + bytesB64(new Uint8Array(ab)); }, function () { return 'j' + b64e(json); });
+  }
+  function unpackLink(s) {
+    if (s.charAt(0) === 'j') return Promise.resolve(JSON.parse(b64d(s.slice(1))));
+    var ds = new Blob([b64Bytes(s.slice(1))]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+    return new Response(ds).text().then(JSON.parse);
+  }
+  function keysOf(spec) { var k = []; spec.sections.forEach(function (s) { s.questions.forEach(function (q) { k.push(q.key); }); }); return k; }
+  function specHash(spec) { var s = keysOf(spec).join('\n'), h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
+  function escS(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function survey(opts) {
+    ensureStyle();
+    if (!document.getElementById('sk-survey-style')) { var st = document.createElement('style'); st.id = 'sk-survey-style'; st.textContent = surveyCss; document.head.appendChild(st); }
+    var bc = opts.btnClass || '', tool = opts.tool;
+    var run = document.createElement('div'); run.className = 'sk-run no-export'; run.hidden = true;
+    run.setAttribute('role', 'dialog'); run.setAttribute('aria-modal', 'true'); run.setAttribute('aria-label', 'Questionnaire');
+    document.body.appendChild(run);
+    var R = null;   // {spec, mode: 'local'|'remote', page, f, a, count}
+    function totalPages() { return R.spec.sections.length + 1; }
+    function qHTML(q) {
+      var v = R.a[q.key], h = '<div class="sk-q" data-q="' + escS(q.key) + '"><p class="sk-ql">' + escS(q.label) + (q.required === false ? ' <span style="font-weight:400;color:var(--muted)">(optional)</span>' : '') + '</p>' + (q.help ? '<p class="sk-qh">' + escS(q.help) + '</p>' : '');
+      if (q.type === 'choice') h += '<div class="sk-opts">' + q.options.map(function (o) { return '<button type="button" class="sk-opt" data-v="' + escS(o) + '" aria-pressed="' + (v === o) + '">' + escS(o) + '</button>'; }).join('') + '</div>';
+      else if (q.type === 'scale') {
+        var n = q.hi - q.lo + 1, nums = []; for (var i = q.lo; i <= q.hi; i++) nums.push(i);
+        h += '<div class="sk-opts num" style="--n:' + Math.min(n, 11) + '">' + nums.map(function (x) { return '<button type="button" class="sk-opt" data-v="' + x + '" aria-pressed="' + (v === x) + '">' + x + '</button>'; }).join('') + '</div>' +
+          (q.loLabel || q.hiLabel ? '<div class="sk-ends"><span>' + escS(q.lo + ' = ' + (q.loLabel || '')) + '</span><span>' + escS(q.hi + ' = ' + (q.hiLabel || '')) + '</span></div>' : '');
+      }
+      else if (q.type === 'pair') {
+        h += '<div class="sk-pair"><b>' + escS(q.a) + '</b><input type="range" min="-8" max="8" step="1" value="' + (v == null ? 0 : v) + '" aria-label="' + escS(q.a + ' versus ' + q.b) + '"><b>' + escS(q.b) + '</b></div>' +
+          '<div class="sk-pticks" aria-hidden="true"><span>9</span><span>7</span><span>5</span><span>3</span><span>1</span><span>3</span><span>5</span><span>7</span><span>9</span></div>' +
+          '<p class="sk-pv">' + pairText(q, v) + '</p><div class="sk-opts" style="margin-top:8px"><button type="button" class="sk-opt" data-eq="1" aria-pressed="' + (v === 0) + '">They matter equally</button></div>';
+      }
+      return h + '</div>';
+    }
+    function pairText(q, v) {
+      if (v == null) return 'Move the slider toward the item that matters more, or choose “They matter equally”.';
+      if (v === 0) return '<b>Equal</b>: both matter the same.';
+      var m = 1 + Math.abs(v); return '<b>' + escS(v < 0 ? q.a : q.b) + '</b> matters ' + PAIRWORD[m] + ' more (' + m + ').';
+    }
+    function findQ(key) { var r = null; R.spec.sections.forEach(function (s) { s.questions.forEach(function (q) { if (q.key === key) r = q; }); }); return r; }
+    function render() {
+      var p = R.page, n = totalPages(), sp = R.spec, h = '';
+      var head = '<div class="sk-rtop"><span>' + escS(sp.title) + '</span>' + (R.mode === 'local' && p <= sp.sections.length ? '<button type="button" class="sk-rbtn" data-r="close" style="min-height:36px;padding:0 14px">Close</button>' : '') + '</div>' +
+        '<div class="sk-rbar"><i style="width:' + (Math.min(p, n) / n * 100).toFixed(1) + '%"></i></div>';
+      var nav = '';
+      if (p === 0) {
+        h = '<h1>' + escS(sp.title) + '</h1><p class="sk-rhelp">' + escS(sp.intro || '') + '</p>' +
+          (sp.fields || []).map(function (f) {
+            var v = R.f[f.key] || '', id = 'skf-' + f.key;
+            return '<div class="sk-field"><label for="' + id + '">' + escS(f.label) + (f.required ? '' : ' <span style="font-weight:400;color:var(--muted)">(optional)</span>') + '</label>' +
+              (f.type === 'select' ? '<select id="' + id + '" data-f="' + f.key + '"><option value="">Choose…</option>' + f.options.map(function (o) { return '<option' + (o === v ? ' selected' : '') + '>' + escS(o) + '</option>'; }).join('') + '</select>'
+                : '<input id="' + id + '" data-f="' + f.key + '" value="' + escS(v) + '" maxlength="60" autocomplete="off">') + '</div>';
+          }).join('') + '<p class="sk-rhelp">' + sp.sections.length + ' part' + (sp.sections.length === 1 ? '' : 's') + ' · ' + keysOf(sp).length + ' questions</p>';
+        nav = '<span></span><button type="button" class="sk-rbtn pri" data-r="next">Start</button>';
+      } else if (p <= sp.sections.length) {
+        var s = sp.sections[p - 1];
+        h = '<p class="sk-rtop" style="margin:0 0 6px">Part ' + p + ' of ' + sp.sections.length + '</p><h2>' + escS(s.title) + '</h2>' + (s.help ? '<p class="sk-rhelp">' + escS(s.help) + '</p>' : '<div style="height:12px"></div>') + s.questions.map(qHTML).join('');
+        nav = '<button type="button" class="sk-rbtn" data-r="back">Back</button><button type="button" class="sk-rbtn pri" data-r="next">' + (p === sp.sections.length ? 'Submit' : 'Next') + '</button>';
+      } else if (R.mode === 'local') {
+        h = '<div class="sk-done"><h1>Thank you!</h1><p class="sk-rhelp">' + escS(R.saved || 'Your answers have been added.') + '</p><p class="sk-rhelp">' + R.count + ' person' + (R.count === 1 ? '' : 's') + ' answered on this device in this session.</p>' +
+          '<div class="acts"><button type="button" class="sk-rbtn pri" data-r="again">Next person</button><button type="button" class="sk-rbtn" data-r="close">' + escS(opts.finishLabel || 'Finish and see the results') + '</button></div></div>';
+      } else {
+        h = '<div class="sk-done"><h1>Thank you!</h1><p class="sk-rhelp">Your answers are <b>not sent automatically</b>. Copy this answer code and send it to the person who shared the questionnaire (chat, email or LMS), or download it as a file.</p>' +
+          '<textarea class="sk-code" readonly>' + escS(R.code) + '</textarea><div class="acts"><button type="button" class="sk-rbtn pri" data-r="copy">Copy answer code</button><button type="button" class="sk-rbtn" data-r="dl">Download as file</button></div><p class="sk-rmsg" style="color:var(--muted)" role="status"></p></div>';
+      }
+      run.innerHTML = '<div class="sk-rin">' + head + '<p class="sk-rmsg" role="alert"></p>' + h + '</div>' + (nav ? '<div class="sk-rnav"><div>' + nav + '</div></div>' : '');
+      run.scrollTop = 0;
+      var first = run.querySelector('[data-f], .sk-opt, input[type=range]'); if (p === 0 && first) first.focus();
+    }
+    function missing() {
+      var p = R.page, miss = [];
+      if (p === 0) (R.spec.fields || []).forEach(function (f) { if (f.required && !String(R.f[f.key] || '').trim()) miss.push('field'); });
+      else R.spec.sections[p - 1].questions.forEach(function (q) { if (q.required !== false && R.a[q.key] == null) { miss.push(q.key); var el = run.querySelector('[data-q="' + (window.CSS && CSS.escape ? CSS.escape(q.key) : q.key) + '"]'); if (el) el.classList.add('sk-miss'); } });
+      return miss;
+    }
+    function codeFor(rec) { return 'SDS-' + tool + '-' + b64e(JSON.stringify({ h: specHash(R.spec), f: rec.f, v: keysOf(R.spec).map(function (k) { return rec.a[k] == null ? null : rec.a[k]; }), t: rec.at })); }
+    function submit() {
+      var rec = { f: R.f, a: R.a, at: new Date().toISOString() };
+      if (R.mode === 'local') { R.saved = opts.onAnswers([{ fields: rec.f, a: rec.a, at: rec.at }]) || ''; R.count += 1; }
+      else R.code = codeFor(rec);
+      R.page += 1; render();
+    }
+    run.addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      var qd = b.closest('[data-q]');
+      if (qd && b.classList.contains('sk-opt')) {
+        var q = findQ(qd.dataset.q);
+        if (b.dataset.eq) { R.a[q.key] = 0; qd.querySelector('input[type=range]').value = 0; }
+        else R.a[q.key] = q.type === 'scale' ? Number(b.dataset.v) : b.dataset.v;
+        qd.classList.remove('sk-miss');
+        qd.querySelectorAll('.sk-opt').forEach(function (o) { o.setAttribute('aria-pressed', String(o === b)); });
+        if (q.type === 'pair') qd.querySelector('.sk-pv').innerHTML = pairText(q, R.a[q.key]);
+        return;
+      }
+      var act = b.dataset.r, msgEl = run.querySelector('.sk-rmsg');
+      if (act === 'next') {
+        if (missing().length) { msgEl.textContent = R.page === 0 ? 'Please fill in the required fields.' : 'Please answer every question on this page.'; return; }
+        if (R.page === R.spec.sections.length) submit(); else { R.page += 1; render(); }
+      }
+      else if (act === 'back') { R.page = Math.max(0, R.page - 1); render(); }
+      else if (act === 'again') { R.f = {}; R.a = {}; R.page = 0; R.saved = ''; render(); }
+      else if (act === 'close') { run.hidden = true; document.body.style.overflow = ''; if (R.mode === 'remote') location.hash = ''; if (opts.onClose) opts.onClose(); }
+      else if (act === 'copy') {
+        var ta = run.querySelector('.sk-code'), m = run.querySelectorAll('.sk-rmsg')[1];
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(R.code).then(function () { m.textContent = 'Copied. Now paste it in a message to the researcher.'; }, function () { ta.select(); m.textContent = 'Select the code and copy it by hand.'; });
+        else { ta.select(); m.textContent = 'Select the code and copy it by hand.'; }
+      }
+      else if (act === 'dl') download(R.code, 'answer-code-' + tool + '.txt', 'text/plain;charset=utf-8');
+    });
+    run.addEventListener('input', function (e) {
+      var t = e.target;
+      if (t.dataset.f) { R.f[t.dataset.f] = t.value; return; }
+      var qd = t.closest('[data-q]'); if (!qd || t.type !== 'range') return;
+      var q = findQ(qd.dataset.q); R.a[q.key] = Number(t.value); qd.classList.remove('sk-miss');
+      qd.querySelector('.sk-pv').innerHTML = pairText(q, R.a[q.key]);
+      qd.querySelector('[data-eq]').setAttribute('aria-pressed', String(R.a[q.key] === 0));
+    });
+    run.addEventListener('change', function (e) { if (e.target.dataset.f) R.f[e.target.dataset.f] = e.target.value; });
+    function start(spec, mode) {
+      R = { spec: spec, mode: mode, page: 0, f: {}, a: {}, count: R && R.mode === 'local' ? R.count : 0 };
+      if (!keysOf(spec).length) { alert('There are no questions yet. Set up the items first.'); return; }
+      run.hidden = false; document.body.style.overflow = 'hidden'; render();
+    }
+    // ----- share link and answer codes -----
+    var modal = document.createElement('div'); modal.className = 'sk-modal no-export'; modal.hidden = true;
+    modal.setAttribute('role', 'dialog'); modal.setAttribute('aria-modal', 'true');
+    document.body.appendChild(modal);
+    function openModal(html) { modal.innerHTML = '<div class="sk-mcard">' + html + '</div>'; modal.hidden = false; document.body.style.overflow = 'hidden'; var f = modal.querySelector('textarea,button'); if (f) f.focus(); }
+    function closeModal() { modal.hidden = true; document.body.style.overflow = ''; }
+    modal.addEventListener('click', function (e) {
+      if (e.target === modal) { closeModal(); return; }
+      var b = e.target.closest('[data-skm]'); if (!b) return;
+      var msg = modal.querySelector('.sk-mmsg');
+      if (b.dataset.skm === 'close') closeModal();
+      else if (b.dataset.skm === 'copylink') {
+        var t = modal.querySelector('textarea').value;
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(function () { msg.textContent = 'Link copied. Share it with your respondents.'; }, function () { modal.querySelector('textarea').select(); msg.textContent = 'Select the link and copy it by hand.'; });
+        else { modal.querySelector('textarea').select(); msg.textContent = 'Select the link and copy it by hand.'; }
+      }
+      else if (b.dataset.skm === 'try') { closeModal(); window.open(modal.querySelector('textarea').value, '_blank', 'noopener'); }
+      else if (b.dataset.skm === 'import') { msg.textContent = importCodes(modal.querySelector('textarea').value); }
+    });
+    modal.addEventListener('change', function (e) {
+      if (e.target.type !== 'file') return;
+      var files = Array.prototype.slice.call(e.target.files || []), ta = modal.querySelector('textarea');
+      Promise.all(files.map(function (f) { return f.text(); })).then(function (txts) { ta.value = (ta.value ? ta.value + '\n' : '') + txts.join('\n'); e.target.value = ''; });
+    });
+    document.addEventListener('keydown', function (e) { if (e.key !== 'Escape') return; if (!modal.hidden) closeModal(); });
+    function shareLink() {
+      var spec = opts.spec(); spec.tool = tool;
+      if (!keysOf(spec).length) { alert('There are no questions yet. Set up the items first.'); return; }
+      packLink(spec).then(function (p) {
+        var url = (opts.questionnaireUrl ? new URL(opts.questionnaireUrl, location.href).href.split('#')[0] : location.href.split('#')[0]) + '#take=' + p;
+        openModal('<div class="sk-mhead"><div><h2>Share the questionnaire</h2><p class="sk-mmeta">' + escS(spec.title) + ' · ' + keysOf(spec).length + ' questions</p></div><button type="button" class="' + bc + '" data-skm="close">Close</button></div>' +
+          '<ol class="sk-steps"><li>Send this link to your respondents (chat, email, LMS or a QR code).</li><li>Each person answers on their own phone or computer. At the end they get an <b>answer code</b>.</li><li>They send the code back to you. Click <b>Paste answer codes</b> on this page to add everyone at once.</li></ol>' +
+          '<textarea class="sk-code" readonly style="min-height:90px">' + escS(url) + '</textarea>' +
+          '<div class="sk-macts"><button type="button" class="' + bc + ' primary" data-skm="copylink">Copy link</button><button type="button" class="' + bc + '" data-skm="try">Try it yourself</button><span class="sk-mmsg" role="status"></span></div>' +
+          '<p class="sk-mnote">The questions travel inside the link, so nothing is stored online. If you change the items later, share a new link: answer codes only match the questionnaire they were made for.</p>');
+      });
+    }
+    function openPaste() {
+      openModal('<div class="sk-mhead"><div><h2>Paste answer codes</h2><p class="sk-mmeta">Codes start with SDS-' + tool + '-. Paste as many as you like, one per line.</p></div><button type="button" class="' + bc + '" data-skm="close">Close</button></div>' +
+        '<textarea class="sk-code" style="min-height:180px" placeholder="SDS-' + tool + '-…"></textarea>' +
+        '<div class="sk-macts"><button type="button" class="' + bc + ' primary" data-skm="import">Add these answers</button><label class="' + bc + '" style="display:inline-flex;align-items:center;cursor:pointer">Or choose code files<input type="file" accept=".txt,text/plain" multiple hidden></label><span class="sk-mmsg" role="status"></span></div>');
+    }
+    function importCodes(text) {
+      var r = parseCodes(text);
+      if (r.list.length && !modal.hidden) modal.querySelector('textarea').value = '';
+      return r.msg;
+    }
+    function parseCodes(text) {
+      var spec = opts.spec(), keys = keysOf(spec), h = specHash(spec), list = [], other = 0, stale = 0, bad = 0, seen = {};
+      var re = /SDS-([a-z]+)-([A-Za-z0-9_-]+)/g, m;
+      while ((m = re.exec(text))) {
+        if (seen[m[2]]) continue; seen[m[2]] = 1;
+        if (m[1] !== tool) { other += 1; continue; }
+        try {
+          var d = JSON.parse(b64d(m[2]));
+          if (d.h !== h || !Array.isArray(d.v) || d.v.length !== keys.length) { stale += 1; continue; }
+          var a = {}; keys.forEach(function (k, i) { if (d.v[i] != null) a[k] = d.v[i]; });
+          list.push({ fields: d.f || {}, a: a, at: d.t });
+        } catch (err) { bad += 1; }
+      }
+      var out = list.length ? (opts.onAnswers(list) || ('Added ' + list.length + ' response' + (list.length === 1 ? '' : 's') + '.')) : 'No usable answer codes found.';
+      if (stale) out += ' ' + stale + ' code' + (stale === 1 ? ' was' : 's were') + ' made for a different version of this questionnaire (the items changed) and skipped.';
+      if (other) out += ' ' + other + ' code' + (other === 1 ? ' belongs' : 's belong') + ' to a different worksheet.';
+      if (bad) out += ' ' + bad + ' code' + (bad === 1 ? ' was' : 's were') + ' damaged (copied only partly?).';
+      return { list: list, msg: out };
+    }
+    // ----- on-device hand-off between the Questionnaire page and the Analysis page (same browser) -----
+    var SPECKEY = 'sd-spec-' + tool, INBOX = 'sd-inbox-' + tool, lastSpec = '';
+    function publish() {
+      if (!opts.publish) return;
+      try { var sp = opts.spec(); sp.tool = tool; var j = JSON.stringify(sp); if (j !== lastSpec) { localStorage.setItem(SPECKEY, j); lastSpec = j; } } catch (e) { }
+    }
+    function drainInbox() {
+      if (!opts.inbox) return;
+      var codes = [];
+      try { codes = JSON.parse(localStorage.getItem(INBOX) || '[]'); } catch (e) { codes = []; }
+      if (!codes.length) return;
+      try { localStorage.removeItem(INBOX); } catch (e) { }
+      var r = parseCodes(codes.join('\n'));
+      if (opts.notify) opts.notify(r.list.length ? 'From the Questionnaire page on this device: ' + r.msg : r.msg);
+    }
+    if (opts.publish) { setTimeout(publish, 50); setInterval(publish, 1500); }
+    if (opts.inbox) {
+      setTimeout(drainInbox, 300);
+      window.addEventListener('storage', function (e) { if (e.key === INBOX && e.newValue) drainInbox(); });
+      window.addEventListener('focus', drainInbox);
+    }
+    if (opts.mount) {
+      opts.mount.innerHTML = '<div class="sk-live"><div><span class="k">On this page · recommended</span><h3>Answer the questionnaire here</h3>' +
+        '<p>Open a clean questionnaire on this device and pass it around: each submission goes straight into the analysis. Or share a link: people answer on their own phones and send back a short answer code.</p></div>' +
+        '<div class="acts"><button type="button" class="' + bc + ' primary" data-sv="start">Start on this device</button>' + (opts.questionnaireUrl ? '<a class="' + bc + '" href="' + escS(opts.questionnaireUrl) + '" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;text-decoration:none">Open the Questionnaire page ↗</a>' : '') + '<button type="button" class="' + bc + '" data-sv="link">Share a link</button><button type="button" class="' + bc + '" data-sv="paste">Paste answer codes</button></div></div>';
+      opts.mount.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-sv]'); if (!b) return;
+        if (b.dataset.sv === 'start') start(opts.spec(), 'local'); else if (b.dataset.sv === 'link') shareLink(); else openPaste();
+      });
+    }
+    // A respondent opening a shared link: show only the questionnaire
+    var hm = (location.hash || '').match(/^#take=([jz][A-Za-z0-9_-]+)/);
+    if (hm) unpackLink(hm[1]).then(function (spec) {
+      if (!spec || spec.tool !== tool || !Array.isArray(spec.sections)) throw new Error('bad');
+      start(spec, 'remote');
+    }).catch(function () { alert('This questionnaire link is damaged. Ask for the link again.'); });
+    return { start: function () { start(opts.spec(), 'local'); }, shareLink: shareLink, openPaste: openPaste, importCodes: importCodes, publish: publish, drainInbox: drainInbox, keysOf: keysOf, specHash: specHash, codeFor: function (rec) { var keep = R; R = { spec: opts.spec() }; var c = codeFor(rec); R = keep; return c; }, run: run };
+  }
+
+  window.StudioKit = { download: download, xlsx: xlsx, pdf: pdf, pager: pager, deck: deck, bars: bars, colL: colL, ensureStyle: ensureStyle, leadNum: leadNum, survey: survey, questionnairePage: questionnairePage, flowBar: flowBar };
 })();

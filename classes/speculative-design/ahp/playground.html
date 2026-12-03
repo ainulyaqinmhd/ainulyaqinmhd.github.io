@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+  <title>AHP Playground — Speculative Design, Yuan Ze University</title>
+  <meta name="description"
+    content="Studio worksheet for the Speculative Design course: build an AHP hierarchy of criteria, sub-criteria and alternatives, collect answers from several respondents, and watch the weights, final ranking and consistency ratios update live. Export to Excel, JSON, PDF or a survey CSV, or present the result.">
+  <link href="../../../assets/img/page0.png" rel="icon">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Poppins:wght@300;400;500;600;700&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="tool.css">
+</head>
+
+<body data-mode="playground">
+  <header class="band top">
+    <div class="wrap">
+      <nav class="course-bar" aria-label="Course">
+        <a href="../../speculative-design.html">← Back to Speculative Design</a>
+        <span class="crumb">Fall 2026 · Yuan Ze University · <a href="../../../classes.html">All classes</a></span>
+      </nav>
+  <nav class="tool-tabs no-export" aria-label="AHP pages"><a href="playground.html" aria-current="page">Playground<small>learn and test</small></a><a href="questionnaire.html">Questionnaire<small>for respondents</small></a><a href="analysis.html">Analysis<small>your study</small></a></nav>
+      <div class="titlebar">
+        <div>
+          <p class="course">Speculative Design · Playground</p>
+          <h1 style="margin-top:10px">AHP Playground</h1>
+        </div>
+        <p class="intro">Mark each pair toward the item that matters more. The weights, the matrix and the consistency
+          ratio are worked out as you go. Start from an example, then rename the items for your own concept.</p>
+      </div>
+      <div class="presets learn-only" id="presets" role="group" aria-label="Examples"></div>
+      <div class="actions">
+        <div class="grp" role="group" aria-label="Export"><span>Save as</span><button id="ex-xlsx">Excel</button><button
+            id="ex-json">JSON</button><button id="ex-pdf">PDF report</button></div>
+        <div class="grp" role="group" aria-label="Survey"><span>Survey</span><button id="ex-q">Blank
+            questionnaire</button><button id="ex-csv">Survey CSV</button>
+        </div>
+        <div class="grp"><button id="im-json">Open JSON or CSV</button><input type="file" id="im-file"
+            accept=".json,.csv,application/json,text/csv" hidden></div>
+        <button id="present">Present</button>
+        <span id="expmsg" role="status"></span>
+      </div>
+    </div>
+  </header>
+
+  <main class="band" style="padding-top:24px">
+    <div class="wrap play">
+      <section class="panel" aria-labelledby="b-h">
+        <h2 id="b-h">1 · Build the hierarchy</h2>
+        <p class="verdict" style="margin-top:6px">Goal at the top, criteria under it, optional sub-criteria under each
+          criterion, and optional alternatives at the bottom.</p>
+        <p class="verdict" style="margin-top:6px">Too many candidate criteria? Screen them first with an expert panel on the
+          <a href="../fuzzy-delphi/playground.html" style="color:var(--acc-ink);font-weight:600">Fuzzy Delphi</a> page, then send the kept ones here.</p>
+        <label class="decision" for="decision">Goal: the decision<input id="decision" maxlength="80"></label>
+        <div id="build"></div>
+      </section>
+      <section class="res">
+        <div class="panel treebox">
+          <div class="headline">
+            <h2>Hierarchy</h2><span class="verdict" id="hline"></span>
+          </div>
+          <div id="tree"></div>
+          <div id="final"></div>
+        </div>
+        <div class="panel">
+          <h3>Consistency of every group</h3>
+          <div id="crall"></div>
+        </div>
+      </section>
+    </div>
+
+    <div class="wrap" style="margin-top:24px">
+      <section class="panel" aria-labelledby="r-h">
+        <div class="headline">
+          <h2 id="r-h">2 · Respondents</h2><span class="verdict">Same hierarchy, one set of answers per person</span>
+        </div>
+        <p class="verdict" style="margin-top:10px">Use this as a survey calculator: add a respondent per person,
+          hand out the blank questionnaire or survey CSV — then open the filled CSV here. Each person gets their own consistency check; the
+          combined result pools everyone.</p>
+        <div id="resp"></div>
+        <p class="mode-note learn-only" style="margin-top:16px"><strong>Practising?</strong> This Playground keeps example and test data apart from your study. To collect real answers, use the <a href="questionnaire.html">Questionnaire</a> page for respondents and the <a href="analysis.html">Analysis</a> page for your study.</p>
+        <div id="sv-live" class="study-only" style="margin-top:18px"></div>
+        <div class="collect study-only" aria-label="Other ways to collect answers">
+          <p class="verdict"><b>Other ways to collect answers:</b> a printed questionnaire or a survey CSV. Collect the answers, then open the filled CSV here. Each row becomes a respondent above.</p>
+          <div class="rtools" style="margin:8px 0 0">
+            <button type="button" data-click="ex-q">Blank questionnaire (PDF)</button>
+            
+            <button type="button" data-click="ex-csv">Survey CSV</button>
+            <button type="button" class="yel" data-click="im-json">Open filled CSV</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="wrap play" style="margin-top:24px">
+      <section class="panel" aria-labelledby="q-h">
+        <h2 id="q-h">3 · Answer the questions</h2>
+        <label class="asbar" for="who">Answering as <select id="who"></select></label>
+        <p class="verdict" style="margin-top:6px">Each group is one matrix. Left of the middle: the left item wins.
+          Right of the middle: the right item wins. Further out: stronger.</p>
+        <div class="progress" id="progress" role="status">
+          <p id="progtext"></p>
+          <div class="t">
+            <div class="f" id="progbar"></div>
+          </div>
+        </div>
+        <div class="gtabs" id="gtabs" role="group" aria-label="Question groups"></div>
+        <div id="ghead" class="ghead"></div>
+        <div id="pairs"></div>
+        <div id="gnext" class="gnext"></div>
+      </section>
+
+      <section class="res stick" aria-live="polite">
+        <div class="panel">
+          <div class="headline">
+            <h2 id="wh">Local weights</h2><span class="verdict" id="topline"></span>
+          </div>
+          <div class="bars" id="bars"></div>
+          <p class="todo-note" id="todonote" hidden></p>
+        </div>
+        <div class="panel">
+          <h3>Consistency ratio of this group</h3>
+          <div class="cr" style="margin-top:8px">
+            <div class="crnum" id="crnum"></div>
+            <div>
+              <div class="gauge" aria-hidden="true"><i id="needle"></i></div>
+              <div class="gl"><span>0</span><span>0.10 limit</span><span>0.30+</span></div>
+              <p id="crtext" style="margin-top:6px;font-size:14px"></p>
+            </div>
+          </div>
+          <div class="hint" id="hint" hidden></div>
+        </div>
+        <div class="panel">
+          <h3>The matrix</h3>
+          <div class="scroll" style="margin-top:6px">
+            <table class="mx" id="mx"></table>
+          </div>
+          <div class="legend"><span style="--c:var(--sheet)">Bold: your answers</span><span>Hatched: 1 ÷ the
+              answer</span><span style="--c:var(--tint)">Grey: always 1</span></div>
+          <details>
+            <summary>Show the math</summary>
+            <div class="scroll">
+              <table class="math" id="math"></table>
+            </div>
+            <div class="sums" id="sums"></div>
+          </details>
+        </div>
+        <div class="panel">
+          <h3 class="learn-only">Challenges for this group</h3>
+          <div class="goals learn-only" id="goals"></div>
+          <div class="tools"><button class="yel" id="copy">Copy results</button><button id="reset">Clear all
+              answers</button><span class="verdict" id="copied" role="status"></span></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <section class="band sheet" aria-labelledby="cs-h">
+    <div class="wrap">
+      <h2 id="cs-h">Cheatsheet</h2>
+      <div class="grid">
+        <div class="card">
+          <h3>Six steps</h3>
+          <ol>
+            <li><b>Goal</b>: the decision in one line</li>
+            <li><b>Hierarchy</b>: criteria, sub-criteria, alternatives</li>
+            <li><b>Pairwise</b>: compare siblings on 1–9</li>
+            <li><b>Weights</b>: geometric mean, then normalize</li>
+            <li><b>Consistency</b>: accept if CR ≤ 0.10</li>
+            <li><b>Synthesize</b>: multiply down, add across</li>
+          </ol>
+        </div>
+        <div class="card">
+          <h3>Saaty’s 1–9 scale</h3>
+          <table class="ref">
+            <tr>
+              <th>Value</th>
+              <th>Meaning</th>
+            </tr>
+            <tr>
+              <td>1</td>
+              <td>Equal</td>
+            </tr>
+            <tr>
+              <td>3</td>
+              <td>Moderate</td>
+            </tr>
+            <tr>
+              <td>5</td>
+              <td>Strong</td>
+            </tr>
+            <tr>
+              <td>7</td>
+              <td>Very strong</td>
+            </tr>
+            <tr>
+              <td>9</td>
+              <td>Extreme</td>
+            </tr>
+            <tr>
+              <td>2, 4, 6, 8</td>
+              <td>In between</td>
+            </tr>
+          </table>
+          <p class="note">Right item wins → enter the reciprocal: 1/3, 1/5…</p>
+        </div>
+        <div class="card">
+          <h3>Formulas</h3>
+          <div style="display:grid;gap:8px;font-size:14px;color:var(--ink2)">
+            <p><span class="fm">Questions</span> = n(n − 1) ÷ 2</p>
+            <p><span class="fm">Weight</span> = n-th root of row product ÷ sum of roots</p>
+            <p><span class="fm">λmax</span> = average of (A·w)ᵢ ÷ wᵢ</p>
+            <p><span class="fm">CI</span> = (λmax − n) ÷ (n − 1)</p>
+            <p><span class="fm">CR</span> = CI ÷ RI, accept if ≤ 0.10</p>
+            <p><span class="fm">Global</span> = parent weight × local weight</p>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Random index (RI)</h3>
+          <table class="ref">
+            <tr>
+              <th>n</th>
+              <td>3</td>
+              <td>4</td>
+              <td>5</td>
+              <td>6</td>
+            </tr>
+            <tr>
+              <th>RI</th>
+              <td>0.58</td>
+              <td>0.90</td>
+              <td>1.12</td>
+              <td>1.24</td>
+            </tr>
+            <tr>
+              <th>n</th>
+              <td>7</td>
+              <td>8</td>
+              <td>9</td>
+              <td>10</td>
+            </tr>
+            <tr>
+              <th>RI</th>
+              <td>1.32</td>
+              <td>1.41</td>
+              <td>1.45</td>
+              <td>1.49</td>
+            </tr>
+          </table>
+          <p class="note">For n = 1 or 2, RI = 0 and CR is always 0.</p>
+        </div>
+        <div class="card">
+          <h3>Combine judges</h3>
+          <ul>
+            <li>Check each person’s CR first</li>
+            <li>Use the <b>geometric</b> mean of answers, pair by pair</li>
+            <li>9 and 1/9 → geometric mean 1 (a tie), simple average 4.56</li>
+          </ul>
+          <p class="note">Forman &amp; Peniwati (1998)</p>
+        </div>
+        <div class="card">
+          <h3>Before AHP: Fuzzy Delphi</h3>
+          <ul>
+            <li>Long list from PESTEL or SWOT? Let experts rate each candidate 1–10 first</li>
+            <li>Keep candidates scoring ≥ the threshold (often 7)</li>
+            <li>Send the kept ones here as criteria</li>
+          </ul>
+          <p class="note"><a href="../fuzzy-delphi/playground.html" style="color:var(--acc-ink)">Open the Fuzzy Delphi page →</a></p>
+        </div>
+        <div class="card">
+          <h3>Common pitfalls</h3>
+          <ul>
+            <li>More than about 7 items in one group</li>
+            <li>Overlapping criteria (price and affordability)</li>
+            <li>Comparing across branches, not siblings</li>
+            <li>Editing someone’s answers to fix CR</li>
+            <li>Rank reversal when you add an option</li>
+            <li>Treating weights as truth</li>
+          </ul>
+        </div>
+        <div class="card" style="grid-column:1/-1">
+          <h3>Speculative moves</h3>
+          <ul>
+            <li><b>Personas as judges</b>: fill the matrix as a role card, then again as the opposite role. Try the two
+              robot presets above.</li>
+            <li><b>Futures as alternatives</b>: compare possible futures, not only features.</li>
+            <li><b>Inconsistency as data</b>: a high CR can mean a contested value. Ask why before you discard it.</li>
+            <li><b>Flip the weights</b>: let the least powerful voice judge. What wins now?</li>
+          </ul>
+        </div>
+      </div>
+      <p class="note" style="margin-top:16px">Weights use the geometric mean method from the workshop deck; Saaty’s
+        eigenvector method gives nearly the same numbers for consistent matrices. Robot presets are illustrative
+        judgments written for the workshop.</p>
+      <p class="note"><a href="../../speculative-design.html">← Back to Speculative Design</a></p>
+    </div>
+  </section>
+
+  <div class="deck" id="deck" hidden role="dialog" aria-modal="true" aria-labelledby="deck-title">
+    <div class="deck-top">
+      <h2 id="deck-title"></h2>
+      <p id="deck-step"></p>
+    </div>
+    <div class="stage" id="stage"></div>
+    <div class="deck-nav">
+      <div class="dots" id="dots"></div><small>Arrow keys to move · Esc to close</small>
+      <div class="grp"><button id="d-prev">Previous</button><button id="d-next">Next</button><button
+          id="d-close">Close</button></div>
+    </div>
+  </div>
+  <script src="../studio-kit.js"></script>
+  <script src="tool.js"></script>
+</body>
+
+</html>
