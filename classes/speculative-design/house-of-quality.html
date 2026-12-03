@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
 <title>Speculative House of Quality — Speculative Design, Yuan Ze University</title>
 <meta name="description" content="Studio worksheet for the Speculative Design course: map who lives in your 2045 world, what they need, and which features your speculative object will build for them.">
 <link href="../../assets/img/page0.png" rel="icon">
@@ -12,6 +13,7 @@
 <style>
 /* Layout: a drafting sheet. Header form, then the house (roof over a fixed-width grid), then key + auto insights. */
 :root {
+  color-scheme: light;
   --paper: #EEF1F0;
   --sheet: #FBFCFB;
   --ink: #17212B;
@@ -34,18 +36,6 @@
   --imp-w: 96px;
   --fw: 120px;
   --served-w: 140px;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --paper: #10171C; --sheet: #172129; --ink: #E6ECEE; --muted: #9DABB4; --line: #34434E; --grid: #233039;
-    --accent: #6FB9D4; --accent-soft: #1C3540; --roof: #1A2A32; --crit: #F28B67; --crit-soft: #3B2219;
-    --warn: #E4B65B; --warn-soft: #352B16; --good: #7FC68D; --good-soft: #1B3321; color-scheme: dark;
-  }
-}
-:root[data-theme="dark"] {
-  --paper: #10171C; --sheet: #172129; --ink: #E6ECEE; --muted: #9DABB4; --line: #34434E; --grid: #233039;
-  --accent: #6FB9D4; --accent-soft: #1C3540; --roof: #1A2A32; --crit: #F28B67; --crit-soft: #3B2219;
-  --warn: #E4B65B; --warn-soft: #352B16; --good: #7FC68D; --good-soft: #1B3321; color-scheme: dark;
 }
 * { box-sizing: border-box; }
 body {

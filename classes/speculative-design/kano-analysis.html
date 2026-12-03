@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
 <title>Speculative Kano Analysis — Speculative Design, Yuan Ze University</title>
 <meta name="description" content="Studio worksheet for the Speculative Design course: ask stakeholders how they feel about each feature of your 2045 object, and see which features are must-be, attractive, or reverse for different people.">
 <link href="../../assets/img/page0.png" rel="icon">
@@ -12,6 +13,7 @@
 <style>
 /* Layout: one drafting sheet in four numbered steps (features, people, answers, results), same look as the House of Quality worksheet. */
 :root {
+  color-scheme: light;
   --paper: #EEF1F0; --sheet: #FBFCFB; --ink: #17212B; --muted: #55626D; --line: #C3CCCF; --grid: #E2E7E7;
   --accent: #1F6F8B; --accent-soft: #DCECF1;
   --cat-m: #17212B; --cat-p: #2F6FB0; --cat-a: #C2531F; --cat-i: #7D8A94; --cat-r: #7B4F96; --cat-q: #A7B0B6;
@@ -20,22 +22,6 @@
   --display: 'Archivo', 'Arial Narrow', Arial, sans-serif;
   --body: 'Source Sans 3', 'Segoe UI', Arial, sans-serif;
   --mono: 'IBM Plex Mono', 'Courier New', monospace;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --paper: #10171C; --sheet: #172129; --ink: #E6ECEE; --muted: #9DABB4; --line: #34434E; --grid: #233039;
-    --accent: #6FB9D4; --accent-soft: #1C3540;
-    --cat-m: #E6ECEE; --cat-p: #7FB2E8; --cat-a: #F0935F; --cat-i: #8F9DA7; --cat-r: #C49BDC; --cat-q: #5D6A73;
-    --zone-m: #222D35; --zone-p: #1B2C3D; --zone-a: #3A2519; --zone-i: #1C262D; --zone-r: #2C2236; --zone-q: #151D23;
-    --crit: #F28B67; --crit-soft: #3B2219; --warn: #E4B65B; --warn-soft: #352B16; --good: #7FC68D; --good-soft: #1B3321; color-scheme: dark;
-  }
-}
-:root[data-theme="dark"] {
-  --paper: #10171C; --sheet: #172129; --ink: #E6ECEE; --muted: #9DABB4; --line: #34434E; --grid: #233039;
-  --accent: #6FB9D4; --accent-soft: #1C3540;
-  --cat-m: #E6ECEE; --cat-p: #7FB2E8; --cat-a: #F0935F; --cat-i: #8F9DA7; --cat-r: #C49BDC; --cat-q: #5D6A73;
-  --zone-m: #222D35; --zone-p: #1B2C3D; --zone-a: #3A2519; --zone-i: #1C262D; --zone-r: #2C2236; --zone-q: #151D23;
-  --crit: #F28B67; --crit-soft: #3B2219; --warn: #E4B65B; --warn-soft: #352B16; --good: #7FC68D; --good-soft: #1B3321; color-scheme: dark;
 }
 * { box-sizing: border-box; }
 body {
