@@ -428,14 +428,18 @@ void loop() {
 
 <section id="s4">
 <h2><span class="n">4</span>Live mode (optional) <span class="zh">即時模式（選用）</span></h2>
-<p class="lead2">Call the AI from this page instead of copying. Your key stays in this tab and is never saved. Works when the page is opened from GitHub Pages or a downloaded file; some preview windows block network calls.<br><span class="zh">直接從本頁呼叫 AI。金鑰只留在此分頁，不會儲存。</span></p>
+<p class="lead2">Call the AI from this page instead of copying. Sign in with <b>Puter</b> (no API key needed), use your own API key, or run Ollama locally. API keys stay in this tab and are never saved. Works on GitHub Pages or a downloaded file; some preview windows block popups or network calls.<br><span class="zh">直接從本頁呼叫 AI。可登入 Puter（免 API 金鑰），或使用自己的金鑰／本機 Ollama。金鑰只留在此分頁，不會儲存。</span></p>
 <div class="grid2">
 <div class="card">
 <label for="prov">Provider 服務</label>
-<select id="prov"><option value="gemini">Gemini API (free key from Google AI Studio)</option><option value="ollama">Ollama (runs on your laptop)</option><option value="openai">OpenAI-compatible (OpenAI, Groq, LM Studio…)</option></select>
-<div id="f-key"><label for="key">API key <small>金鑰 · aistudio.google.com → Get API key</small></label><input id="key" type="password" autocomplete="off" placeholder="paste key"></div>
+<select id="prov"><option value="puter">Puter (sign in, no API key · 登入免金鑰)</option><option value="gemini">Gemini API (free key from Google AI Studio)</option><option value="ollama">Ollama (runs on your laptop)</option><option value="openai">OpenAI-compatible (OpenAI, Groq, LM Studio…)</option></select>
+<div id="f-puter">
+<p id="puterStatus" style="font-size:14px;color:var(--soft);margin:10px 0 6px">Not signed in yet 尚未登入</p>
+<div class="row" style="margin-top:0"><button id="puterSignIn" type="button">Sign in with Puter 登入 Puter</button><button id="puterSignOut" type="button" class="ghost hidden">Sign out 登出</button></div>
+</div>
+<div id="f-key" class="hidden"><label for="key">API key <small>金鑰 · aistudio.google.com → Get API key</small></label><input id="key" type="password" autocomplete="off" placeholder="paste key"></div>
 <div id="f-url" class="hidden"><label for="url">Base URL</label><input id="url" value="http://localhost:11434"></div>
-<label for="model">Model 模型</label><input id="model" value="gemini-4-hydrogen">
+<label for="model">Model 模型 <small id="modelHint"></small></label><input id="model" list="puterModels" value="gpt-4o-mini"><datalist id="puterModels"><option value="gpt-4o-mini"><option value="gpt-5-nano"><option value="gemini-2.5-flash"><option value="claude-sonnet-4"></datalist>
 <div class="row"><button id="saveLive">Use these settings</button><span class="toast" id="t-live" aria-live="polite"></span></div>
 </div>
 <div class="card" id="provHelp"></div>
@@ -457,6 +461,7 @@ void loop() {
 <footer>IC417 Designing Wearable Technology · Week 14 AIoT · The AI suggests, the device decides. AI 提議，裝置決定。</footer>
 </main>
 
+<script src="https://js.puter.com/v2/" defer></script>
 <script>
 const $ = s => document.querySelector(s);
 const LIM = { steps: 12, level: 100, stepMs: 10000, totalMs: 15000 };
@@ -686,21 +691,87 @@ $("#copyPrompt").onclick = () => copy($("#prompt").textContent, "#t-prompt");
 
 /* ---------- live mode ---------- */
 const HELP = {
+  puter: `<h3>Puter login (no API key 免金鑰)</h3><p>1. Click <b>Sign in with Puter</b> and sign in (or create a free account in the popup — no credit card or API key).<br>2. Pick a model (or leave blank for the default), then click <b>Send live ▶</b> in step 2.</p><p class="zh">點「登入 Puter」即可直接呼叫雲端 AI，不需要申請 API 金鑰。</p><p style="font-size:14px;color:var(--soft)">Prompts still go to cloud models, so send only the band’s summary (<code>S</code>), never personal data. Each student uses their own free Puter account. Make sure popups aren’t blocked.</p>`,
   gemini: `<h3>Gemini API setup</h3><p>1. Go to <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> and sign in with a Google account.<br>2. Click <b>Create API key</b> and copy it.<br>3. Paste it here. The free tier needs no credit card.</p><p class="zh">到 Google AI Studio 建立免費金鑰並貼上。</p><p style="font-size:14px;color:var(--soft)">Free-tier prompts may be used by Google to improve its products: send the summary, never personal data. If the model name is refused, check the model list in AI Studio and type another free one.</p>`,
   ollama: `<h3>Ollama setup (no internet, no key)</h3><p>1. Install from <a href="https://ollama.com" target="_blank" rel="noopener">ollama.com</a>, then run <code>ollama pull gemma3</code> (or <code>llama3.2</code>).<br>2. Let the browser talk to it: quit Ollama, set <code>OLLAMA_ORIGINS=*</code>, start it again.<br>Mac: <code>launchctl setenv OLLAMA_ORIGINS "*"</code><br>Windows: <code>setx OLLAMA_ORIGINS "*"</code></p><p class="zh">資料不離開你的電腦，最保護隱私。</p>`,
-  openai: `<h3>OpenAI-compatible</h3><p>For an API key from OpenAI, Groq or another provider that speaks the OpenAI format, or LM Studio on your laptop (<code>http://localhost:1234/v1</code>). A ChatGPT or Claude chat subscription doesn’t include an API key: use copy and paste instead.</p><p class="zh">聊天訂閱不含 API 金鑰，請改用複製貼上。</p>`
+  openai: `<h3>OpenAI-compatible</h3><p>For an API key from OpenAI, Groq or another provider that speaks the OpenAI format, or LM Studio on your laptop (<code>http://localhost:1234/v1</code>). A ChatGPT or Claude chat subscription doesn’t include an API key: use Puter login or copy and paste instead.</p><p class="zh">聊天訂閱不含 API 金鑰，請改用 Puter 登入或複製貼上。</p>`
 };
-const DEFAULTS = { gemini: ["", "gemini-4-hydrogen"], ollama: ["http://localhost:11434", "gemma3"], openai: ["https://api.openai.com/v1", "gpt-4o-mini"] };
+const DEFAULTS = { puter: ["", "gpt-4o-mini"], gemini: ["", "gemini-4-hydrogen"], ollama: ["http://localhost:11434", "gemma3"], openai: ["https://api.openai.com/v1", "gpt-4o-mini"] };
+function hasPuter() { return typeof window.puter !== "undefined" && window.puter.auth && window.puter.ai; }
+function puterText(res) {
+  if (typeof res === "string") return res;
+  const c = res && res.message ? res.message.content : (res && (res.text || res.content));
+  if (typeof c === "string") return c;
+  if (Array.isArray(c)) return c.map(x => typeof x === "string" ? x : (x && x.text ? x.text : "")).join("");
+  return String(res == null ? "" : res);
+}
+async function refreshPuterStatus(autoActivate) {
+  const st = $("#puterStatus"), inBtn = $("#puterSignIn"), outBtn = $("#puterSignOut");
+  if (!hasPuter()) {
+    st.textContent = "Puter SDK not loaded yet (needs internet / GitHub Pages). 尚未載入 Puter。";
+    inBtn.classList.remove("hidden"); outBtn.classList.add("hidden");
+    return false;
+  }
+  const signed = !!window.puter.auth.isSignedIn();
+  inBtn.classList.toggle("hidden", signed);
+  outBtn.classList.toggle("hidden", !signed);
+  if (signed) {
+    let who = "";
+    try { const u = await window.puter.auth.getUser(); if (u && u.username) who = u.username; } catch (e) {}
+    st.textContent = (who ? `Signed in as ${who}` : "Signed in with Puter") + " · 已登入 ✓";
+    if (autoActivate && $("#prov").value === "puter") {
+      live = { p: "puter", key: "", url: "", model: $("#model").value.trim() };
+      $("#sendLive").disabled = false; $("#sendLive").title = "";
+    }
+    return true;
+  }
+  st.textContent = "Not signed in yet 尚未登入";
+  if (live && live.p === "puter") { live = null; $("#sendLive").disabled = true; $("#sendLive").title = "Set up live mode in step 4 first"; }
+  return false;
+}
+async function signInPuter() {
+  if (!hasPuter()) { flash("#t-live", "Puter failed to load — check network"); return false; }
+  try {
+    await window.puter.auth.signIn();
+    const ok = await refreshPuterStatus(true);
+    if (ok) flash("#t-live", "Signed in ✓ Use Send live in step 2");
+    return ok;
+  } catch (e) {
+    flash("#t-live", "Sign-in cancelled or popup blocked");
+    return false;
+  }
+}
+$("#puterSignIn").onclick = signInPuter;
+$("#puterSignOut").onclick = async () => {
+  if (!hasPuter()) return;
+  try { await window.puter.auth.signOut(); } catch (e) {}
+  await refreshPuterStatus(false);
+  flash("#t-live", "Signed out 已登出");
+};
 function provUI() {
   const p = $("#prov").value;
-  $("#f-key").classList.toggle("hidden", p === "ollama");
-  $("#f-url").classList.toggle("hidden", p === "gemini");
+  $("#f-puter").classList.toggle("hidden", p !== "puter");
+  $("#f-key").classList.toggle("hidden", p === "ollama" || p === "puter");
+  $("#f-url").classList.toggle("hidden", p === "gemini" || p === "puter");
   $("#url").value = DEFAULTS[p][0]; $("#model").value = DEFAULTS[p][1];
+  $("#model").setAttribute("list", p === "puter" ? "puterModels" : "");
+  $("#modelHint").textContent = p === "puter" ? "leave blank for default 可留空使用預設" : "";
   $("#provHelp").innerHTML = HELP[p];
+  if (p === "puter") refreshPuterStatus(true);
 }
 $("#prov").onchange = provUI; provUI();
-$("#saveLive").onclick = () => {
+document.addEventListener("DOMContentLoaded", () => refreshPuterStatus(true));
+window.addEventListener("load", () => refreshPuterStatus(true));
+$("#saveLive").onclick = async () => {
   const p = $("#prov").value;
+  if (p === "puter") {
+    if (!hasPuter()) { flash("#t-live", "Puter failed to load — check network"); return; }
+    if (!window.puter.auth.isSignedIn()) { await signInPuter(); return; }
+    live = { p: "puter", key: "", url: "", model: $("#model").value.trim() };
+    $("#sendLive").disabled = false; $("#sendLive").title = "";
+    flash("#t-live", "Ready ✓ Use Send live in step 2");
+    return;
+  }
   if (p !== "ollama" && !$("#key").value.trim()) { flash("#t-live", "Paste a key first"); return; }
   live = { p, key: $("#key").value.trim(), url: $("#url").value.replace(/\/$/, ""), model: $("#model").value.trim() };
   $("#sendLive").disabled = false; $("#sendLive").title = "";
@@ -708,6 +779,14 @@ $("#saveLive").onclick = () => {
 };
 async function callLLM(prompt) {
   const { p, key, url, model } = live;
+  if (p === "puter") {
+    if (!hasPuter()) throw new Error("Puter.js is not loaded. Open from GitHub Pages with internet access.");
+    if (!window.puter.auth.isSignedIn()) await window.puter.auth.signIn();
+    const res = model ? await window.puter.ai.chat(prompt, { model }) : await window.puter.ai.chat(prompt);
+    const txt = puterText(res);
+    if (!txt.trim()) throw new Error("Empty reply from Puter AI.");
+    return txt;
+  }
   if (p === "gemini") {
     const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
       method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key },
@@ -732,8 +811,10 @@ $("#sendLive").onclick = async () => {
   const b = $("#sendLive"); b.disabled = true; flash("#t-prompt", "Thinking…");
   try { $("#reply").value = await callLLM($("#prompt").textContent); runCheck(); $("#s3").scrollIntoView({ behavior: "smooth" }); flash("#t-prompt", "Reply in step 3 ✓"); }
   catch (e) {
-    const msg = String(e.message || e);
-    $("#out").innerHTML = card("Live call failed 呼叫失敗", `<p class="verdict bad">${esc(msg)}</p><p>${live.p === "ollama" ? "Is Ollama running, and did you set OLLAMA_ORIGINS? " : ""}If this page runs inside a preview window, open it from GitHub Pages instead, or copy the prompt by hand.</p>`);
+    const msg = String((e && (e.message || (e.error && e.error.message))) || (e && typeof e === "object" ? JSON.stringify(e) : e));
+    const tip = live.p === "ollama" ? "Is Ollama running, and did you set OLLAMA_ORIGINS? "
+      : live.p === "puter" ? "Make sure popups aren’t blocked, or leave Model blank to use Puter’s default. " : "";
+    $("#out").innerHTML = card("Live call failed 呼叫失敗", `<p class="verdict bad">${esc(msg)}</p><p>${tip}If this page runs inside a preview window, open it from GitHub Pages instead, or copy the prompt by hand.</p>`);
     $("#s3").scrollIntoView({ behavior: "smooth" });
   } finally { b.disabled = false; }
 };
