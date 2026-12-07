@@ -74,6 +74,14 @@ details{background:var(--panel);border:1px solid var(--line);border-radius:10px;
 summary{cursor:pointer;font:600 17px Lexend,Arial,sans-serif;color:var(--ink)}
 .hidden{display:none}
 .toast{font-size:14px;color:#FFCE3A;min-width:5em}
+.ai-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 14px;background:var(--panel);border:1px solid var(--line);border-left:6px solid var(--hl);border-radius:10px;padding:12px 16px;margin:14px 0 0}
+.ai-bar .status{font-size:15px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.ai-bar .dot-ok,.ai-bar .dot-off{display:inline-block;width:10px;height:10px;border-radius:50%;flex:none}
+.ai-bar .dot-ok{background:var(--ok)}
+.ai-bar .dot-off{background:var(--line)}
+.ai-bar select{width:auto;min-height:38px;padding:4px 10px;font-size:13.5px}
+.ai-bar button{min-height:38px;padding:0 14px;font-size:14px}
+.ai-bar a{font-size:14px;color:var(--soft)}
 footer{padding:24px 0 40px;color:var(--soft);font-size:14px}
 @media(max-width:860px){.top,.grid2{grid-template-columns:minmax(0,1fr)}}
 </style>
@@ -402,7 +410,7 @@ void loop() {
 
 <section id="s2">
 <h2><span class="n">2</span>Pick a job for the AI <span class="zh">選擇 AI 的任務</span></h2>
-<p class="lead2">Each prompt asks for JSON only, so a program can check the answer. Copy it into Gemini (or any AI), or use live mode below.<br><span class="zh">每個提示都要求只回覆 JSON，方便程式檢查。複製到 Gemini 或其他 AI，或使用下方的即時模式。</span></p>
+<p class="lead2">Each prompt asks for JSON only, so a program can check the answer. Sign in with Puter right here and click <b>Send to AI ▶</b> (no API key needed), or copy the prompt into any AI.<br><span class="zh">每個提示都要求只回覆 JSON，方便程式檢查。可直接在這裡登入 Puter 並按「傳送給 AI」（免 API 金鑰），或複製到其他 AI。</span></p>
 <div class="tabs" role="tablist">
 <button role="tab" aria-selected="true" data-job="coach">A · Coach message 教練訊息</button>
 <button role="tab" aria-selected="false" data-job="tune">B · Tune settings 調整設定</button>
@@ -411,8 +419,23 @@ void loop() {
 <div id="opt-coach"><label for="tone">Tone <small>語氣</small></label><select id="tone"><option>warm and encouraging</option><option>short and calm</option><option>playful</option></select></div>
 <div id="opt-tune" class="hidden"><label for="feel">How did the band feel? <small>使用感受</small></label><input id="feel" value="It buzzed too often during my exam, I was focused, not stressed."></div>
 <div id="opt-tacton" class="hidden"><label for="meaning">What should the vibration mean? <small>這個震動代表什麼？</small></label><input id="meaning" list="vibes" value="a Calm vibe: slow down and breathe out, gently"><datalist id="vibes"><option value="a Calm vibe: slow down and breathe out, gently"><option value="a Focus vibe: steady and alert, not distracting"><option value="an Energy vibe: wake up in the morning"><option value="a Fall Asleep vibe: very gentle, slower and slower"><option value="a Recover vibe: settle down after a hard moment"></datalist><p style="font-size:14px;color:var(--soft);margin:4px 0 0">Apollo-style Vibe names for the case study. Pick one or type your own. 案例用的 Vibe 名稱，可自行輸入。</p></div>
+<div class="ai-bar" id="aiBar">
+<div class="status"><span class="dot-off" id="aiDot" aria-hidden="true"></span><span id="aiStat">Live AI: sign in with Puter (no API key 免金鑰)</span></div>
+<div class="row" style="margin:0">
+<select id="quickModel" aria-label="AI model">
+<option value="gpt-4o-mini">gpt-4o-mini</option>
+<option value="gpt-5-nano">gpt-5-nano</option>
+<option value="gemini-2.5-flash">gemini-2.5-flash</option>
+<option value="claude-sonnet-4">claude-sonnet-4</option>
+<option value="">Puter default</option>
+</select>
+<button id="quickSignIn" type="button">Sign in with Puter 登入</button>
+<button id="quickSignOut" type="button" class="ghost hidden">Sign out 登出</button>
+<a href="#s4" id="quickSettings">API / Ollama ▾</a>
+</div>
+</div>
 <div class="codebox">
-<div class="bar"><b>Prompt 提示</b><span class="row" style="margin:0"><span class="toast" id="t-prompt" aria-live="polite"></span><button id="copyPrompt">Copy prompt</button><button id="sendLive" class="ghost" style="color:#EDEDED;border-color:#6B6B6B" disabled title="Set up live mode in step 4 first">Send live ▶</button></span></div>
+<div class="bar"><b>Prompt 提示</b><span class="row" style="margin:0"><span class="toast" id="t-prompt" aria-live="polite"></span><button id="copyPrompt" class="ghost" style="color:#EDEDED;border-color:#6B6B6B">Copy prompt</button><button id="sendLive">Sign in &amp; Send ▶</button></span></div>
 <pre id="prompt"></pre>
 </div>
 </section>
@@ -697,6 +720,8 @@ const HELP = {
   openai: `<h3>OpenAI-compatible</h3><p>For an API key from OpenAI, Groq or another provider that speaks the OpenAI format, or LM Studio on your laptop (<code>http://localhost:1234/v1</code>). A ChatGPT or Claude chat subscription doesn’t include an API key: use Puter login or copy and paste instead.</p><p class="zh">聊天訂閱不含 API 金鑰，請改用 Puter 登入或複製貼上。</p>`
 };
 const DEFAULTS = { puter: ["", "gpt-4o-mini"], gemini: ["", "gemini-4-hydrogen"], ollama: ["http://localhost:11434", "gemma3"], openai: ["https://api.openai.com/v1", "gpt-4o-mini"] };
+const PROV_NAME = { puter: "Puter", gemini: "Gemini API", ollama: "Ollama", openai: "OpenAI-compatible" };
+let puterUser = "";
 function hasPuter() { return typeof window.puter !== "undefined" && window.puter.auth && window.puter.ai; }
 function puterText(res) {
   if (typeof res === "string") return res;
@@ -705,59 +730,118 @@ function puterText(res) {
   if (Array.isArray(c)) return c.map(x => typeof x === "string" ? x : (x && x.text ? x.text : "")).join("");
   return String(res == null ? "" : res);
 }
+function syncLiveUI() {
+  const dot = $("#aiDot"), stat = $("#aiStat"), qm = $("#quickModel"), qIn = $("#quickSignIn"), qOut = $("#quickSignOut"), send = $("#sendLive");
+  const isPuter = !live || live.p === "puter";
+  const signed = hasPuter() && !!window.puter.auth.isSignedIn();
+  qm.classList.toggle("hidden", !isPuter);
+  if (live && live.p !== "puter") {
+    dot.className = "dot-ok";
+    stat.textContent = `Connected: ${PROV_NAME[live.p]} · ${live.model || "default"} · 已連線 ✓`;
+    qIn.classList.remove("hidden"); qIn.textContent = "Use Puter 改用 Puter";
+    qOut.classList.add("hidden");
+    send.textContent = "Send to AI ▶";
+  } else if (signed) {
+    dot.className = "dot-ok";
+    stat.textContent = (puterUser ? `Connected: Puter (${puterUser})` : "Connected: Puter") + " · 已登入 ✓";
+    qIn.classList.add("hidden"); qOut.classList.remove("hidden");
+    send.textContent = "Send to AI ▶";
+  } else {
+    dot.className = "dot-off";
+    stat.textContent = hasPuter()
+      ? "Live AI: sign in with Puter (no API key 免金鑰)"
+      : "Live AI: Puter loads online (or use API / Ollama below)";
+    qIn.classList.remove("hidden"); qIn.textContent = "Sign in with Puter 登入";
+    qOut.classList.add("hidden");
+    send.textContent = "Sign in & Send ▶";
+  }
+}
 async function refreshPuterStatus(autoActivate) {
   const st = $("#puterStatus"), inBtn = $("#puterSignIn"), outBtn = $("#puterSignOut");
   if (!hasPuter()) {
     st.textContent = "Puter SDK not loaded yet (needs internet / GitHub Pages). 尚未載入 Puter。";
     inBtn.classList.remove("hidden"); outBtn.classList.add("hidden");
+    syncLiveUI();
     return false;
   }
   const signed = !!window.puter.auth.isSignedIn();
   inBtn.classList.toggle("hidden", signed);
   outBtn.classList.toggle("hidden", !signed);
   if (signed) {
-    let who = "";
-    try { const u = await window.puter.auth.getUser(); if (u && u.username) who = u.username; } catch (e) {}
-    st.textContent = (who ? `Signed in as ${who}` : "Signed in with Puter") + " · 已登入 ✓";
-    if (autoActivate && $("#prov").value === "puter") {
-      live = { p: "puter", key: "", url: "", model: $("#model").value.trim() };
-      $("#sendLive").disabled = false; $("#sendLive").title = "";
+    try { const u = await window.puter.auth.getUser(); if (u && u.username) puterUser = u.username; } catch (e) {}
+    st.textContent = (puterUser ? `Signed in as ${puterUser}` : "Signed in with Puter") + " · 已登入 ✓";
+    if (autoActivate && (!live || live.p === "puter")) {
+      const m = $("#prov").value === "puter" ? $("#model").value.trim() : $("#quickModel").value;
+      live = { p: "puter", key: "", url: "", model: m };
     }
+    syncLiveUI();
     return true;
   }
+  puterUser = "";
   st.textContent = "Not signed in yet 尚未登入";
-  if (live && live.p === "puter") { live = null; $("#sendLive").disabled = true; $("#sendLive").title = "Set up live mode in step 4 first"; }
+  if (live && live.p === "puter") live = null;
+  syncLiveUI();
   return false;
 }
-async function signInPuter() {
-  if (!hasPuter()) { flash("#t-live", "Puter failed to load — check network"); return false; }
+async function signInPuter(toastSel) {
+  if (!hasPuter()) { flash(toastSel || "#t-live", "Puter needs internet / GitHub Pages"); return false; }
   try {
+    $("#prov").value = "puter"; provUI();
     await window.puter.auth.signIn();
     const ok = await refreshPuterStatus(true);
-    if (ok) flash("#t-live", "Signed in ✓ Use Send live in step 2");
+    if (ok) {
+      live = { p: "puter", key: "", url: "", model: $("#quickModel").value };
+      $("#model").value = live.model;
+      syncLiveUI();
+      flash(toastSel || "#t-live", "Signed in ✓ Ready to send");
+    }
     return ok;
   } catch (e) {
-    flash("#t-live", "Sign-in cancelled or popup blocked");
+    flash(toastSel || "#t-live", "Sign-in cancelled or popup blocked");
     return false;
   }
 }
-$("#puterSignIn").onclick = signInPuter;
-$("#puterSignOut").onclick = async () => {
+async function signOutPuter(toastSel) {
   if (!hasPuter()) return;
   try { await window.puter.auth.signOut(); } catch (e) {}
   await refreshPuterStatus(false);
-  flash("#t-live", "Signed out 已登出");
+  flash(toastSel || "#t-live", "Signed out 已登出");
+}
+$("#puterSignIn").onclick = () => signInPuter("#t-live");
+$("#puterSignOut").onclick = () => signOutPuter("#t-live");
+$("#quickSignIn").onclick = async () => {
+  if (hasPuter() && window.puter.auth.isSignedIn()) {
+    $("#prov").value = "puter"; provUI();
+    live = { p: "puter", key: "", url: "", model: $("#quickModel").value };
+    $("#model").value = live.model;
+    syncLiveUI();
+    flash("#t-prompt", "Using Puter ✓");
+  } else {
+    await signInPuter("#t-prompt");
+  }
 };
+$("#quickSignOut").onclick = () => signOutPuter("#t-prompt");
+$("#quickModel").onchange = () => {
+  const m = $("#quickModel").value;
+  if ($("#prov").value === "puter") $("#model").value = m;
+  if (live && live.p === "puter") live.model = m;
+};
+$("#model").addEventListener("input", () => {
+  if ($("#prov").value !== "puter") return;
+  const v = $("#model").value.trim();
+  if ([...$("#quickModel").options].some(o => o.value === v)) $("#quickModel").value = v;
+  if (live && live.p === "puter") live.model = v;
+});
 function provUI() {
   const p = $("#prov").value;
   $("#f-puter").classList.toggle("hidden", p !== "puter");
   $("#f-key").classList.toggle("hidden", p === "ollama" || p === "puter");
   $("#f-url").classList.toggle("hidden", p === "gemini" || p === "puter");
-  $("#url").value = DEFAULTS[p][0]; $("#model").value = DEFAULTS[p][1];
+  $("#url").value = DEFAULTS[p][0]; $("#model").value = p === "puter" ? $("#quickModel").value : DEFAULTS[p][1];
   $("#model").setAttribute("list", p === "puter" ? "puterModels" : "");
   $("#modelHint").textContent = p === "puter" ? "leave blank for default 可留空使用預設" : "";
   $("#provHelp").innerHTML = HELP[p];
-  if (p === "puter") refreshPuterStatus(true);
+  if (p === "puter") refreshPuterStatus(true); else syncLiveUI();
 }
 $("#prov").onchange = provUI; provUI();
 document.addEventListener("DOMContentLoaded", () => refreshPuterStatus(true));
@@ -766,16 +850,16 @@ $("#saveLive").onclick = async () => {
   const p = $("#prov").value;
   if (p === "puter") {
     if (!hasPuter()) { flash("#t-live", "Puter failed to load — check network"); return; }
-    if (!window.puter.auth.isSignedIn()) { await signInPuter(); return; }
+    if (!window.puter.auth.isSignedIn()) { await signInPuter("#t-live"); return; }
     live = { p: "puter", key: "", url: "", model: $("#model").value.trim() };
-    $("#sendLive").disabled = false; $("#sendLive").title = "";
-    flash("#t-live", "Ready ✓ Use Send live in step 2");
+    syncLiveUI();
+    flash("#t-live", "Ready ✓ Use Send to AI in step 2");
     return;
   }
   if (p !== "ollama" && !$("#key").value.trim()) { flash("#t-live", "Paste a key first"); return; }
   live = { p, key: $("#key").value.trim(), url: $("#url").value.replace(/\/$/, ""), model: $("#model").value.trim() };
-  $("#sendLive").disabled = false; $("#sendLive").title = "";
-  flash("#t-live", "Ready ✓ Use Send live in step 2");
+  syncLiveUI();
+  flash("#t-live", "Ready ✓ Use Send to AI in step 2");
 };
 async function callLLM(prompt) {
   const { p, key, url, model } = live;
@@ -807,13 +891,25 @@ async function callLLM(prompt) {
   return j.choices?.[0]?.message?.content || "";
 }
 $("#sendLive").onclick = async () => {
-  if (!live) return;
-  const b = $("#sendLive"); b.disabled = true; flash("#t-prompt", "Thinking…");
+  const b = $("#sendLive");
+  if (!live) {
+    if (!hasPuter()) {
+      flash("#t-prompt", "Sign in needs internet, or set up API/Ollama in step 4");
+      $("#s4").scrollIntoView({ behavior: "smooth" });
+      return;
+    }
+    b.disabled = true; flash("#t-prompt", "Signing in…");
+    const ok = await signInPuter("#t-prompt");
+    if (!ok) { b.disabled = false; return; }
+  } else {
+    b.disabled = true;
+  }
+  flash("#t-prompt", "Thinking…");
   try { $("#reply").value = await callLLM($("#prompt").textContent); runCheck(); $("#s3").scrollIntoView({ behavior: "smooth" }); flash("#t-prompt", "Reply in step 3 ✓"); }
   catch (e) {
     const msg = String((e && (e.message || (e.error && e.error.message))) || (e && typeof e === "object" ? JSON.stringify(e) : e));
-    const tip = live.p === "ollama" ? "Is Ollama running, and did you set OLLAMA_ORIGINS? "
-      : live.p === "puter" ? "Make sure popups aren’t blocked, or leave Model blank to use Puter’s default. " : "";
+    const tip = live && live.p === "ollama" ? "Is Ollama running, and did you set OLLAMA_ORIGINS? "
+      : live && live.p === "puter" ? "Make sure popups aren’t blocked, or pick Puter default as the model. " : "";
     $("#out").innerHTML = card("Live call failed 呼叫失敗", `<p class="verdict bad">${esc(msg)}</p><p>${tip}If this page runs inside a preview window, open it from GitHub Pages instead, or copy the prompt by hand.</p>`);
     $("#s3").scrollIntoView({ behavior: "smooth" });
   } finally { b.disabled = false; }
