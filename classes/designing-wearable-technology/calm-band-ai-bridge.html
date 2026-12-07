@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calm Band AI Bridge · Designing Wearable Technology, Yuan Ze University</title>
+<meta name="description" content="IC417 Week 14 AIoT lab tool: turn Calm Band data into LLM prompts, check the AI's JSON reply, and get safe commands for the Tinkercad Serial Monitor.">
+<link href="../../assets/img/page0.png" rel="icon">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@500;700&family=Signika:wght@400;600;700&family=Noto+Sans+TC:wght@400;700&family=JetBrains+Mono:wght@400;700&display=swap">
+<style>
+/* VOICE lab handout and tool in one: calm, exact
+   IDEA the student is the gateway: device -> this page -> LLM -> this page -> device
+   COLOR warm gray ground, ink #303030, highlighter yellow #FFCE3A, dark code blocks
+   TYPE Lexend titles + Signika text + Noto Sans TC, JetBrains Mono for code */
+:root{color-scheme:light dark;--bg:light-dark(#F4F2F2,#1B1B1B);--panel:light-dark(#FFFFFF,#262626);--strip:light-dark(#E7E7E7,#2E2E2E);--ink:light-dark(#303030,#ECECEC);--soft:light-dark(#595959,#B5B5B5);--line:light-dark(#D9D9D9,#3D3D3D);--hl:#FFCE3A;--code:#262626;--codeink:#F1F1F1;--ok:light-dark(#1E7B45,#6FD69B);--bad:light-dark(#B3261E,#FF8A80);--warn:light-dark(#8A5A00,#FFCE3A)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Signika,"Noto Sans TC",Arial,sans-serif;overflow-x:clip}
+.course-bar{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;padding:10px max(4vw,16px);font-size:14px;background:var(--panel);border-bottom:1px solid var(--line)}
+.course-bar a{color:var(--ink)} .course-bar .crumb{color:var(--soft)}
+.strip{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;background:var(--strip);padding:8px max(4vw,16px);font-size:14px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 max(4vw,16px)}
+h1,h2,h3{font-family:Lexend,"Noto Sans TC",Arial,sans-serif;line-height:1.15;color:var(--soft);margin:0}
+h1{font-size:clamp(30px,4.4vw,44px);text-wrap:balance}
+h2{font-size:clamp(23px,3vw,30px);margin:0 0 6px}
+h3{font-size:18px;color:var(--ink)}
+.zh{display:block;font-size:.92em;color:var(--soft)}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:32px;align-items:center;padding:32px 0 20px}
+.lede{font-size:18px;margin:14px 0 0}
+.mark{background:var(--hl);color:#303030;padding:0 4px;border-radius:3px}
+.fig{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px}
+.fig svg{display:block;width:100%;height:auto}
+section{padding:26px 0;border-top:1px solid var(--line)}
+.lead2{color:var(--soft);margin:0 0 16px}
+.n{font-family:Lexend,Arial,sans-serif;font-weight:700;font-size:18px;width:34px;height:34px;border-radius:8px;background:var(--hl);color:#303030;display:inline-grid;place-items:center;margin-right:10px;vertical-align:4px}
+textarea,input,select{font:14px/1.5 "JetBrains Mono",Consolas,monospace;width:100%;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+textarea{min-height:130px;resize:vertical}
+input,select{min-height:44px}
+label{display:block;font-weight:600;margin:10px 0 4px}
+label small{font-weight:400;color:var(--soft)}
+button{font:600 15px Signika,Arial,sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:0;background:var(--hl);color:#303030;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button:focus-visible,a:focus-visible,textarea:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #2F7FD8;outline-offset:2px}
+button[disabled]{opacity:.5;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.tabs button{background:var(--panel);color:var(--ink);border:1px solid var(--line)}
+.tabs button[aria-selected=true]{background:var(--hl);color:#303030;border-color:var(--hl)}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.card p{margin:6px 0 0}
+.codebox{background:var(--code);border-radius:10px;overflow:hidden;margin:10px 0 0}
+.bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;background:#333;color:#EDEDED;font-size:14px}
+.bar b{font-family:Lexend,Arial,sans-serif}
+.bar button{min-height:36px;padding:0 12px;font-size:14px}
+pre{margin:0;padding:12px 14px;overflow:auto;max-height:360px;color:var(--codeink);font:13.5px/1.55 "JetBrains Mono",Consolas,monospace;white-space:pre-wrap;word-break:break-word}
+.note{background:var(--panel);border:1px solid var(--line);border-left:8px solid var(--hl);border-radius:8px;padding:12px 16px;margin:12px 0}
+.note p{margin:0}
+ul.res{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:4px;font-size:15px}
+ul.res li::before{display:inline-block;width:1.4em;font-weight:700}
+ul.res .ok{color:var(--ok)} ul.res .ok::before{content:"✓"}
+ul.res .bad{color:var(--bad)} ul.res .bad::before{content:"✗"}
+ul.res .warn{color:var(--warn)} ul.res .warn::before{content:"!"}
+.verdict{font:700 18px Lexend,Arial,sans-serif;margin:4px 0 0}
+.verdict.ok{color:var(--ok)} .verdict.bad{color:var(--bad)}
+.msg{font-size:20px;line-height:1.4;background:var(--strip);border-radius:10px;padding:14px 16px;margin:8px 0 0}
+.band{display:grid;place-items:center;height:120px}
+.dot{width:70px;height:70px;border-radius:50%;background:#FFCE3A;box-shadow:0 0 0 6px color-mix(in srgb,#FFCE3A 30%,transparent);opacity:.12;transition:none}
+.links a{color:var(--ink);margin-right:14px}
+table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);font-size:15px}
+th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:Lexend,Arial,sans-serif;font-weight:500;color:var(--soft)}
+code{font:600 14px "JetBrains Mono",monospace;background:var(--strip);border-radius:4px;padding:1px 5px}
+details{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 16px}
+summary{cursor:pointer;font:600 17px Lexend,Arial,sans-serif;color:var(--ink)}
+.hidden{display:none}
+.toast{font-size:14px;color:#FFCE3A;min-width:5em}
+footer{padding:24px 0 40px;color:var(--soft);font-size:14px}
+@media(max-width:860px){.top,.grid2{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<nav class="course-bar" aria-label="Course">
+<a href="../designing-wearable-technology.html">← Back to Designing Wearable Technology</a>
+<span class="crumb">Fall 2026 · Yuan Ze University · <a href="../../classes.html">All classes</a></span>
+</nav>
+<div class="strip"><span><b>▶ Muhammad A. Yaqin | 金含明</b> | yaqin@saturn.yzu.edu.tw</span><span>穿戴式科技設計 | Designing Wearable Technology · Week 14</span></div>
+<main class="wrap">
+
+<div class="top">
+<div>
+<h1>Calm Band AI Bridge <span class="zh">平靜手環 AI 橋接器</span></h1>
+<p class="lede">Tinkercad can’t reach the internet, so <span class="mark">you are the gateway</span>. Copy data out of the Serial Monitor, let an AI think about it, then check its answer here before anything goes back to the band.<br><span class="zh">Tinkercad 無法連網，所以你就是閘道器：從序列埠監控視窗複製資料，交給 AI 思考，在這裡檢查答案後，才把指令送回手環。</span></p>
+<p class="links" style="margin-top:14px">Open an AI 開啟 AI：<a href="https://gemini.google.com" target="_blank" rel="noopener">Gemini (free)</a><a href="https://chatgpt.com" target="_blank" rel="noopener">ChatGPT</a><a href="https://claude.ai" target="_blank" rel="noopener">Claude</a><a href="https://copilot.microsoft.com" target="_blank" rel="noopener">Copilot</a></p>
+</div>
+<div class="fig">
+<svg viewBox="0 0 640 230" role="img" aria-label="Loop: Tinkercad band sends JSON, you paste it into a prompt, the AI replies with JSON, this page checks it and gives a command, you type the command into the Serial Monitor.">
+<rect x="10" y="70" width="150" height="90" rx="12" fill="#262626"/><text x="85" y="108" fill="#FFF" font-family="Lexend, Arial" font-size="17" text-anchor="middle" font-weight="700">Band</text><text x="85" y="132" fill="#CCC" font-family="Arial" font-size="13" text-anchor="middle">Tinkercad · device</text>
+<rect x="245" y="70" width="150" height="90" rx="12" fill="#FFCE3A"/><text x="320" y="108" fill="#303030" font-family="Lexend, Arial" font-size="17" text-anchor="middle" font-weight="700">This page</text><text x="320" y="132" fill="#303030" font-family="Arial" font-size="13" text-anchor="middle">you · gateway</text>
+<rect x="480" y="70" width="150" height="90" rx="12" fill="#5B6B8C"/><text x="555" y="108" fill="#FFF" font-family="Lexend, Arial" font-size="17" text-anchor="middle" font-weight="700">LLM</text><text x="555" y="132" fill="#E6E6E6" font-family="Arial" font-size="13" text-anchor="middle">cloud or Ollama</text>
+<g stroke="#888" stroke-width="2.5" fill="none" marker-end="url(#a)"><path d="M160 92 H240"/><path d="M395 92 H475"/><path d="M475 140 H400"/><path d="M240 140 H165"/></g>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#888"/></marker></defs>
+<g font-family="Arial" font-size="13" fill="currentColor"><text x="200" y="62" text-anchor="middle">S → summary</text><text x="435" y="62" text-anchor="middle">prompt</text><text x="437" y="178" text-anchor="middle">JSON reply</text><text x="202" y="178" text-anchor="middle">checked command</text></g>
+<text x="320" y="218" font-family="Arial" font-size="13" text-anchor="middle" fill="currentColor">The band checks the command again before it vibrates. 手環執行前會再檢查一次。</text>
+</svg>
+</div>
+</div>
+
+<section id="s0">
+<h2><span class="n">0</span>Lab code for Tinkercad <span class="zh">Tinkercad 實作程式</span></h2>
+<p class="lead2">Open your Week 12 Lab 3 circuit, switch Code to <b>Text</b>, delete everything, then paste. No rewiring needed.<br><span class="zh">打開第 12 週實作三電路，程式切換為文字模式，刪除全部後貼上，不需重新接線。</span></p>
+<div class="codebox">
+<div class="bar"><b>W14_Lab_AIoT_CalmBand.ino</b><span class="row" style="margin:0"><span class="toast" id="t-ino" aria-live="polite"></span><button id="copyIno">Copy code 複製程式</button></span></div>
+<pre id="ino" style="max-height:300px">// IC417 Week 14 · AIoT Calm Band 智慧物聯網平靜手環
+// Same circuit as Week 12 Lab 3 (no rewiring):
+//   Motor driver on D9 (NPN + diode), LED on D10, button D2 (INPUT_PULLUP)
+//   Force sensor -&gt; A1 (with 10 kOhm to GND) = &quot;stress&quot; squeeze
+//   TMP36 -&gt; A2 = skin temperature
+// NEW this week: the band talks JSON over Serial, and listens for commands.
+//   Type in the Serial Monitor:
+//     S                      -&gt; session summary (send THIS to the AI, not the raw log)
+//     ?                      -&gt; current settings
+//     SET STRESS 70          -&gt; stress threshold in % (30..90)
+//     SET HEAT 37.8          -&gt; heat alert in C (36.0..40.0)
+//     T 80,4000,1;0,6000,1   -&gt; load an AI tacton: level,ms,ramp; ... (device checks it!)
+//     PLAY                   -&gt; preview the AI tacton once
+//     USE AI / USE BREATHE   -&gt; which pattern guides breathing when stressed
+
+const int MOTOR_PIN = 9, LED_PIN = 10;
+const int FORCE_PIN = A1, TEMP_PIN = A2, BUTTON_PIN = 2;
+const int MIN_DUTY = 70, KICK_MS = 20;
+
+// ---------- 1. Settings (the cloud may change these, within limits) 設定 ----------
+int stressOn = 60;                 // % squeeze that counts as stress
+int heatC10 = 375;                 // 37.5 C, in tenths of a degree
+const unsigned long STRESS_HOLD = 2000, REPEAT_MS = 8000, SNOOZE_MS = 30000;
+const unsigned long LOG_MS = 2000; // one JSON line every 2 s
+
+// ---------- 2. Safety limits: checked ON THE DEVICE 安全限制 ----------
+const byte MAX_STEPS = 12;
+const unsigned int MAX_STEP_MS = 10000;
+const unsigned long MAX_TOTAL_MS = 15000;
+const byte MAX_LEVEL = 100;
+
+// ---------- 3. Tactons 觸覺圖示 ----------
+struct Step { byte level; unsigned int ms; bool ramp; };
+const Step ALERT[]   = { {100, 150, false}, {0, 100, false}, {100, 150, false},
+                         {0, 100, false},   {100, 150, false} };
+const Step BREATHE[] = { {0, 1, false}, {80, 4000, true}, {0, 6000, true} };
+const Step SUCCESS[] = { {0, 1, false}, {100, 600, true}, {0, 150, true} };
+const Step CLICK[]   = { {100, 40, false} };
+#define LEN(a) (sizeof(a) / sizeof(Step))
+Step aiTacton[MAX_STEPS]; byte aiCount = 0;   // filled by the &quot;T&quot; command
+bool useAI = false;
+
+// ---------- 4. Player (same as Week 12) 播放器 ----------
+const Step* cur = 0; byte curCount = 0, idx = 0;
+unsigned long stepStart = 0, kickUntil = 0;
+byte fromLevel = 0, outLevel = 0;
+int gain = 100, playingPriority = 0;
+
+void play(const struct Step* steps, byte count, int priority, int strength) {
+  if (count == 0) return;
+  if (cur != 0 &amp;&amp; priority &lt; playingPriority) return;
+  cur = steps; curCount = count; idx = 0; playingPriority = priority;
+  stepStart = millis(); fromLevel = outLevel; gain = strength;
+}
+void writeMotor(byte level) {
+  int duty = 0;
+  if (level &gt; 0) {
+    long scaled = (long)level * gain / 100;
+    if (scaled &lt; 1) scaled = 1;
+    duty = map(scaled, 1, 100, MIN_DUTY, 255);
+    if (outLevel == 0) kickUntil = millis() + KICK_MS;
+    if (millis() &lt; kickUntil) duty = 255;
+  }
+  analogWrite(MOTOR_PIN, duty); analogWrite(LED_PIN, duty);
+  outLevel = level;
+}
+void updateHaptics() {
+  if (cur == 0) { writeMotor(0); return; }
+  unsigned long elapsed = millis() - stepStart;
+  while (elapsed &gt;= cur[idx].ms) {
+    fromLevel = cur[idx].level; stepStart += cur[idx].ms; elapsed -= cur[idx].ms; idx++;
+    if (idx &gt;= curCount) { cur = 0; playingPriority = 0; writeMotor(0); return; }
+  }
+  const Step&amp; s = cur[idx];
+  byte level = s.level;
+  if (s.ramp) level = fromLevel + ((long)s.level - fromLevel) * (long)elapsed / s.ms;
+  writeMotor(level);
+}
+
+// ---------- 5. Sense 感測 ----------
+int stressPct = 0, tempC10 = 0;
+void sense() {
+  stressPct = map(analogRead(FORCE_PIN), 0, 1023, 0, 100);
+  long mv = (long)analogRead(TEMP_PIN) * 5000 / 1024;
+  tempC10 = mv - 500;
+}
+
+// ---------- 6. Button: short = got it, long = quiet 按鈕 ----------
+bool btnDown = false; unsigned long btnAt = 0, btnChange = 0;
+bool ackEvent = false, quietEvent = false;
+void readButton() {
+  ackEvent = quietEvent = false;
+  bool down = digitalRead(BUTTON_PIN) == LOW;
+  if (down != btnDown &amp;&amp; millis() - btnChange &gt; 30) {
+    btnDown = down; btnChange = millis();
+    if (down) btnAt = millis();
+    else if (millis() - btnAt &lt; 1000) ackEvent = true;
+  }
+  if (btnDown &amp;&amp; btnAt != 0 &amp;&amp; millis() - btnAt &gt;= 1000) { quietEvent = true; btnAt = 0; }
+}
+
+// ---------- 7. Edge summary: count on the device, send only totals 邊緣摘要 ----------
+unsigned long samples = 0, stressSum = 0;
+int maxTemp = 0, episodes = 0, alerts = 0, acks = 0, breathes = 0;
+unsigned long stressMs = 0, lastSample = 0;
+
+void event(const char* name) {           // {&quot;t&quot;:12,&quot;event&quot;:&quot;stress_start&quot;}
+  Serial.print(F(&quot;{\&quot;t\&quot;:&quot;)); Serial.print(millis() / 1000);
+  Serial.print(F(&quot;,\&quot;event\&quot;:\&quot;&quot;)); Serial.print(name); Serial.println(F(&quot;\&quot;}&quot;));
+}
+
+// ---------- 8. Decide 決策 ----------
+bool quiet = false, stressed = false, heatOn = false;
+unsigned long stressSince = 0, heatNext = 0, snoozeUntil = 0;
+int heatRound = 0;
+
+void decide() {
+  unsigned long now = millis();
+  if (quietEvent) { quiet = !quiet; play(CLICK, LEN(CLICK), 9, 100);
+                    event(quiet ? &quot;quiet_on&quot; : &quot;quiet_off&quot;); }
+
+  if (tempC10 &gt;= heatC10) {
+    if (!heatOn) { heatOn = true; heatRound = 0; heatNext = now; }
+    if (ackEvent) { heatNext = now + SNOOZE_MS; heatRound = 0; ackEvent = false;
+                    acks++; event(&quot;heat_ack&quot;); }
+    if (now &gt;= heatNext) {
+      play(ALERT, LEN(ALERT), 3, min(60 + heatRound * 20, 100));
+      alerts++; event(&quot;heat_alert&quot;);
+      heatRound++; heatNext = now + REPEAT_MS;
+    }
+  } else heatOn = false;
+
+  if (!stressed) {
+    if (stressPct &gt;= stressOn) {
+      if (stressSince == 0) stressSince = now;
+      if (now - stressSince &gt;= STRESS_HOLD) { stressed = true; episodes++; event(&quot;stress_start&quot;); }
+    } else stressSince = 0;
+  } else if (stressPct &lt;= stressOn - 20) {
+    stressed = false; stressSince = 0;
+    if (!quiet) play(SUCCESS, LEN(SUCCESS), 1, 70);
+    event(&quot;calm_again&quot;);
+  }
+  if (stressed &amp;&amp; ackEvent) { snoozeUntil = now + SNOOZE_MS; acks++; event(&quot;stress_ack&quot;); }
+  if (stressed &amp;&amp; !quiet &amp;&amp; now &gt;= snoozeUntil &amp;&amp; cur == 0) {
+    if (useAI &amp;&amp; aiCount &gt; 0) play(aiTacton, aiCount, 2, 80);
+    else play(BREATHE, LEN(BREATHE), 2, 80);
+    breathes++;
+  }
+}
+
+// ---------- 9. Commands from the &quot;cloud&quot; (you, for now) 指令 ----------
+char line[170]; byte lineLen = 0; unsigned long lastChar = 0;
+
+void printSettings() {
+  Serial.print(F(&quot;{\&quot;stress_on\&quot;:&quot;)); Serial.print(stressOn);
+  Serial.print(F(&quot;,\&quot;heat_c\&quot;:&quot;)); Serial.print(heatC10 / 10.0, 1);
+  Serial.print(F(&quot;,\&quot;ai_steps\&quot;:&quot;)); Serial.print(aiCount);
+  Serial.print(F(&quot;,\&quot;use\&quot;:\&quot;&quot;)); Serial.print(useAI ? &quot;ai&quot; : &quot;breathe&quot;);
+  Serial.println(F(&quot;\&quot;}&quot;));
+}
+void printSummary() {
+  Serial.print(F(&quot;{\&quot;summary\&quot;:{\&quot;minutes\&quot;:&quot;)); Serial.print(millis() / 60000.0, 1);
+  Serial.print(F(&quot;,\&quot;avg_stress\&quot;:&quot;)); Serial.print(samples ? stressSum / samples : 0);
+  Serial.print(F(&quot;,\&quot;stress_minutes\&quot;:&quot;)); Serial.print(stressMs / 60000.0, 1);
+  Serial.print(F(&quot;,\&quot;episodes\&quot;:&quot;)); Serial.print(episodes);
+  Serial.print(F(&quot;,\&quot;max_temp\&quot;:&quot;)); Serial.print(maxTemp / 10.0, 1);
+  Serial.print(F(&quot;,\&quot;heat_alerts\&quot;:&quot;)); Serial.print(alerts);
+  Serial.print(F(&quot;,\&quot;breathe_guides\&quot;:&quot;)); Serial.print(breathes);
+  Serial.print(F(&quot;,\&quot;acks\&quot;:&quot;)); Serial.print(acks);
+  Serial.print(F(&quot;,\&quot;quiet\&quot;:&quot;)); Serial.print(quiet ? &quot;true&quot; : &quot;false&quot;);
+  Serial.println(F(&quot;}}&quot;));
+}
+void reject(const char* why) {
+  Serial.print(F(&quot;{\&quot;error\&quot;:\&quot;&quot;)); Serial.print(why); Serial.println(F(&quot;\&quot;}&quot;));
+  play(CLICK, LEN(CLICK), 9, 100);
+}
+
+// Read a whole number at p; returns -1 if there is none.
+long readNum(const char*&amp; p) {
+  while (*p == &#x27; &#x27;) p++;
+  if (*p &lt; &#x27;0&#x27; || *p &gt; &#x27;9&#x27;) return -1;
+  long v = 0;
+  while (*p &gt;= &#x27;0&#x27; &amp;&amp; *p &lt;= &#x27;9&#x27;) { v = v * 10 + (*p - &#x27;0&#x27;); if (v &gt; 100000) v = 100000; p++; }
+  while (*p == &#x27; &#x27;) p++;
+  return v;
+}
+// &quot;T 80,4000,1;0,6000,1&quot;  -&gt; check everything first, then copy.
+void loadTacton(const char* p) {
+  Step tmp[MAX_STEPS]; byte n = 0; unsigned long total = 0;
+  while (*p) {
+    if (n &gt;= MAX_STEPS) { reject(&quot;too many steps&quot;); return; }
+    long lv = readNum(p); if (*p != &#x27;,&#x27;) { reject(&quot;format: level,ms,ramp;&quot;); return; } p++;
+    long ms = readNum(p); if (*p != &#x27;,&#x27;) { reject(&quot;format: level,ms,ramp;&quot;); return; } p++;
+    long rp = readNum(p);
+    if (lv &lt; 0 || ms &lt; 1 || rp &lt; 0 || rp &gt; 1) { reject(&quot;format: level,ms,ramp;&quot;); return; }
+    if (lv &gt; MAX_LEVEL) { reject(&quot;level above 100&quot;); return; }
+    if (ms &gt; MAX_STEP_MS) { reject(&quot;step longer than 10 s&quot;); return; }
+    total += ms;
+    if (total &gt; MAX_TOTAL_MS) { reject(&quot;pattern longer than 15 s&quot;); return; }
+    tmp[n].level = lv; tmp[n].ms = ms; tmp[n].ramp = rp; n++;
+    if (*p == &#x27;;&#x27;) p++; else if (*p) { reject(&quot;format: level,ms,ramp;&quot;); return; }
+  }
+  if (n == 0) { reject(&quot;empty pattern&quot;); return; }
+  for (byte i = 0; i &lt; n; i++) aiTacton[i] = tmp[i];
+  aiCount = n;
+  Serial.print(F(&quot;{\&quot;ok\&quot;:\&quot;ai tacton loaded\&quot;,\&quot;steps\&quot;:&quot;)); Serial.print(n);
+  Serial.print(F(&quot;,\&quot;ms\&quot;:&quot;)); Serial.print(total); Serial.println(F(&quot;}&quot;));
+}
+void runCommand(char* c) {
+  while (*c == &#x27; &#x27;) c++;
+  for (char* q = c; *q; q++) if (*q &gt;= &#x27;a&#x27; &amp;&amp; *q &lt;= &#x27;z&#x27;) *q -= 32;   // accept lower case too
+  if (strcmp(c, &quot;S&quot;) == 0) printSummary();
+  else if (strcmp(c, &quot;?&quot;) == 0) printSettings();
+  else if (strncmp(c, &quot;SET STRESS &quot;, 11) == 0) {
+    const char* p = c + 11; long v = readNum(p);
+    if (v &lt; 30 || v &gt; 90) reject(&quot;stress must be 30..90&quot;);
+    else { stressOn = v; printSettings(); }
+  }
+  else if (strncmp(c, &quot;SET HEAT &quot;, 9) == 0) {
+    const char* p = c + 9; long whole = readNum(p), tenth = 0;
+    if (*p == &#x27;.&#x27;) { p++; tenth = readNum(p) % 10; }
+    long v = whole * 10 + tenth;
+    if (whole &lt; 0 || v &lt; 360 || v &gt; 400) reject(&quot;heat must be 36.0..40.0&quot;);
+    else { heatC10 = v; printSettings(); }
+  }
+  else if (c[0] == &#x27;T&#x27; &amp;&amp; c[1] == &#x27; &#x27;) loadTacton(c + 2);
+  else if (strcmp(c, &quot;PLAY&quot;) == 0) {
+    if (aiCount == 0) reject(&quot;no ai tacton yet&quot;);
+    else { play(aiTacton, aiCount, 5, 100); event(&quot;ai_preview&quot;); }
+  }
+  else if (strcmp(c, &quot;USE AI&quot;) == 0) {
+    if (aiCount == 0) reject(&quot;no ai tacton yet&quot;); else { useAI = true; printSettings(); }
+  }
+  else if (strcmp(c, &quot;USE BREATHE&quot;) == 0) { useAI = false; printSettings(); }
+  else if (*c) reject(&quot;unknown command&quot;);
+}
+void readCommands() {
+  while (Serial.available() &gt; 0) {
+    char ch = Serial.read(); lastChar = millis();
+    if (ch == &#x27;\n&#x27; || ch == &#x27;\r&#x27;) { line[lineLen] = 0; runCommand(line); lineLen = 0; }
+    else if (lineLen &lt; sizeof(line) - 1) line[lineLen++] = ch;
+  }
+  // Tinkercad&#x27;s monitor may send no Enter key: treat a 50 ms pause as end of line.
+  if (lineLen &gt; 0 &amp;&amp; millis() - lastChar &gt; 50) { line[lineLen] = 0; runCommand(line); lineLen = 0; }
+}
+
+// ---------- 10. Log: one JSON line every 2 s 紀錄 ----------
+unsigned long lastLog = 0;
+void logLine() {
+  const char* state = quiet ? &quot;quiet&quot; : heatOn ? &quot;heat&quot; : stressed ? &quot;breathe&quot; : &quot;calm&quot;;
+  Serial.print(F(&quot;{\&quot;t\&quot;:&quot;)); Serial.print(millis() / 1000);
+  Serial.print(F(&quot;,\&quot;stress\&quot;:&quot;)); Serial.print(stressPct);
+  Serial.print(F(&quot;,\&quot;temp\&quot;:&quot;)); Serial.print(tempC10 / 10.0, 1);
+  Serial.print(F(&quot;,\&quot;state\&quot;:\&quot;&quot;)); Serial.print(state);
+  Serial.print(F(&quot;\&quot;,\&quot;level\&quot;:&quot;)); Serial.print(outLevel);
+  Serial.println(F(&quot;}&quot;));
+}
+
+void setup() {
+  pinMode(MOTOR_PIN, OUTPUT); pinMode(LED_PIN, OUTPUT);
+  pinMode(BUTTON_PIN, INPUT_PULLUP);
+  Serial.begin(9600);
+  Serial.println(F(&quot;{\&quot;ready\&quot;:\&quot;AIoT Calm Band\&quot;}&quot;));
+}
+void loop() {
+  unsigned long now = millis();
+  sense();
+  readButton();
+  readCommands();
+  decide();
+  updateHaptics();
+  if (now - lastSample &gt;= 100) {           // edge statistics, 10 times a second
+    if (stressed) stressMs += now - lastSample;
+    lastSample = now; samples++; stressSum += stressPct;
+    if (tempC10 &gt; maxTemp) maxTemp = tempC10;
+  }
+  if (now - lastLog &gt;= LOG_MS) { lastLog = now; logLine(); }
+}
+</pre>
+</div>
+</section>
+
+<section id="s1">
+<h2><span class="n">1</span>Paste the band’s data <span class="zh">貼上手環資料</span></h2>
+<p class="lead2">In Tinkercad, open the Serial Monitor, type <code>S</code> and press Enter. Copy the <code>{"summary":…}</code> line here. Send the summary, not the whole log: it’s smaller and reveals less.<br><span class="zh">在序列埠監控視窗輸入 S，複製 summary 那一行。只送摘要、不送完整紀錄：資料更少，也更保護隱私。</span></p>
+<label for="data">Device data 裝置資料</label>
+<textarea id="data" spellcheck="false">{"summary":{"minutes":6.5,"avg_stress":41,"stress_minutes":2.3,"episodes":5,"max_temp":36.9,"heat_alerts":0,"breathe_guides":14,"acks":4,"quiet":false}}</textarea>
+<ul class="res" id="dataCheck"></ul>
+</section>
+
+<section id="s2">
+<h2><span class="n">2</span>Pick a job for the AI <span class="zh">選擇 AI 的任務</span></h2>
+<p class="lead2">Each prompt asks for JSON only, so a program can check the answer. Copy it into Gemini (or any AI), or use live mode below.<br><span class="zh">每個提示都要求只回覆 JSON，方便程式檢查。複製到 Gemini 或其他 AI，或使用下方的即時模式。</span></p>
+<div class="tabs" role="tablist">
+<button role="tab" aria-selected="true" data-job="coach">A · Coach message 教練訊息</button>
+<button role="tab" aria-selected="false" data-job="tune">B · Tune settings 調整設定</button>
+<button role="tab" aria-selected="false" data-job="tacton">C · Design a tacton 設計觸覺圖示</button>
+</div>
+<div id="opt-coach"><label for="tone">Tone <small>語氣</small></label><select id="tone"><option>warm and encouraging</option><option>short and calm</option><option>playful</option></select></div>
+<div id="opt-tune" class="hidden"><label for="feel">How did the band feel? <small>使用感受</small></label><input id="feel" value="It buzzed too often during my exam, I was focused, not stressed."></div>
+<div id="opt-tacton" class="hidden"><label for="meaning">What should the vibration mean? <small>這個震動代表什麼？</small></label><input id="meaning" list="vibes" value="a Calm vibe: slow down and breathe out, gently"><datalist id="vibes"><option value="a Calm vibe: slow down and breathe out, gently"><option value="a Focus vibe: steady and alert, not distracting"><option value="an Energy vibe: wake up in the morning"><option value="a Fall Asleep vibe: very gentle, slower and slower"><option value="a Recover vibe: settle down after a hard moment"></datalist><p style="font-size:14px;color:var(--soft);margin:4px 0 0">Apollo-style Vibe names for the case study. Pick one or type your own. 案例用的 Vibe 名稱，可自行輸入。</p></div>
+<div class="codebox">
+<div class="bar"><b>Prompt 提示</b><span class="row" style="margin:0"><span class="toast" id="t-prompt" aria-live="polite"></span><button id="copyPrompt">Copy prompt</button><button id="sendLive" class="ghost" style="color:#EDEDED;border-color:#6B6B6B" disabled title="Set up live mode in step 4 first">Send live ▶</button></span></div>
+<pre id="prompt"></pre>
+</div>
+</section>
+
+<section id="s3">
+<h2><span class="n">3</span>Check the AI’s reply <span class="zh">檢查 AI 的回覆</span></h2>
+<p class="lead2">Paste the whole reply. This page pulls out the JSON and checks it with the same limits the band uses. Never trust the cloud blindly.<br><span class="zh">貼上完整回覆，本頁會擷取 JSON，並用手環相同的限制檢查。不要盲目相信雲端。</span></p>
+<label for="reply">AI reply AI 回覆</label>
+<textarea id="reply" spellcheck="false" placeholder='{"name":"exhale","meaning":"breathe out","steps":[{"level":0,"ms":1,"ramp":false},{"level":70,"ms":3000,"ramp":true},{"level":0,"ms":5000,"ramp":true}]}'></textarea>
+<div class="row"><button id="check">Check reply 檢查</button><button id="example" class="ghost">Load an unsafe example 載入不安全範例</button></div>
+<div id="out" class="grid2" style="margin-top:16px"></div>
+</section>
+
+<section id="s4">
+<h2><span class="n">4</span>Live mode (optional) <span class="zh">即時模式（選用）</span></h2>
+<p class="lead2">Call the AI from this page instead of copying. Your key stays in this tab and is never saved. Works when the page is opened from GitHub Pages or a downloaded file; some preview windows block network calls.<br><span class="zh">直接從本頁呼叫 AI。金鑰只留在此分頁，不會儲存。</span></p>
+<div class="grid2">
+<div class="card">
+<label for="prov">Provider 服務</label>
+<select id="prov"><option value="gemini">Gemini API (free key from Google AI Studio)</option><option value="ollama">Ollama (runs on your laptop)</option><option value="openai">OpenAI-compatible (OpenAI, Groq, LM Studio…)</option></select>
+<div id="f-key"><label for="key">API key <small>金鑰 · aistudio.google.com → Get API key</small></label><input id="key" type="password" autocomplete="off" placeholder="paste key"></div>
+<div id="f-url" class="hidden"><label for="url">Base URL</label><input id="url" value="http://localhost:11434"></div>
+<label for="model">Model 模型</label><input id="model" value="gemini-4-hydrogen">
+<div class="row"><button id="saveLive">Use these settings</button><span class="toast" id="t-live" aria-live="polite"></span></div>
+</div>
+<div class="card" id="provHelp"></div>
+</div>
+</section>
+
+<section id="s5">
+<h2>Commands the band understands <span class="zh">手環看得懂的指令</span></h2>
+<table><thead><tr><th>Type in Serial Monitor</th><th>What happens 作用</th></tr></thead><tbody>
+<tr><td><code>S</code></td><td>Session summary as JSON 工作階段摘要</td></tr>
+<tr><td><code>?</code></td><td>Current settings 目前設定</td></tr>
+<tr><td><code>SET STRESS 70</code></td><td>Stress threshold, 30–90 % 壓力門檻</td></tr>
+<tr><td><code>SET HEAT 37.8</code></td><td>Heat alert, 36.0–40.0 °C 高溫警示</td></tr>
+<tr><td><code>T 0,1,0;70,3000,1;0,5000,1</code></td><td>Load an AI tacton: level,ms,ramp; … (max 12 steps, 15 s) 載入 AI 觸覺圖示</td></tr>
+<tr><td><code>PLAY</code></td><td>Feel the AI tacton once 播放一次</td></tr>
+<tr><td><code>USE AI</code> / <code>USE BREATHE</code></td><td>Which pattern guides breathing 選擇呼吸引導圖示</td></tr>
+</tbody></table>
+</section>
+<footer>IC417 Designing Wearable Technology · Week 14 AIoT · The AI suggests, the device decides. AI 提議，裝置決定。</footer>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+const LIM = { steps: 12, level: 100, stepMs: 10000, totalMs: 15000 };
+let job = "coach", live = null;
+
+/* ---------- prompts ---------- */
+function deviceData() { return $("#data").value.trim() || "(no data)"; }
+const PROMPTS = {
+  coach: () => `You are a kind wellbeing coach inside a stress-relief wristband app. You are not a doctor.
+Here is today's session summary from the band (JSON):
+${deviceData()}
+
+Field meanings: avg_stress = average squeeze level 0-100; stress_minutes = time in "stressed" state; episodes = times stress started; breathe_guides = breathing vibrations played; acks = times the wearer pressed "got it".
+
+Write ONE phone notification (max 120 characters) and ONE practical tip, in a ${$("#tone").value} tone.
+Do not diagnose, do not mention illness or medication, do not invent numbers that are not in the data.
+Reply with JSON only, no other text:
+{"message": "...", "tip": "..."}`,
+  tune: () => `You help tune a stress-relief wristband. It vibrates a breathing guide when the squeeze sensor stays above stress_on for 2 seconds, and a heat alert when skin temperature reaches heat_c.
+Current settings: stress_on = 60 (allowed 30-90), heat_c = 37.5 (allowed 36.0-40.0).
+Session summary (JSON):
+${deviceData()}
+What the wearer said: "${$("#feel").value}"
+
+Suggest new settings that respect the allowed ranges. Change as little as needed.
+Reply with JSON only, no other text:
+{"stress_on": <integer>, "heat_c": <number with one decimal>, "reason": "<one sentence>"}`,
+  tacton: () => `You are a haptic designer. The wristband has ONE vibration motor (ERM, coin type) on the wrist.
+Design a vibration pattern (a "tacton") that means: "${$("#meaning").value}".
+Context from the band (JSON): ${deviceData()}
+
+Rules:
+- 1 to 12 steps. Each step: level 0-100 (motor strength %), ms 20-10000 (duration), ramp true/false.
+- ramp true = glide from the previous level to this level; ramp false = jump straight to it.
+- To glide up from silence, start with {"level":0,"ms":1,"ramp":false}.
+- Total of all ms must be 15000 or less. End at level 0.
+- Pulses shorter than 40 ms are hard to feel. Keep it calm: avoid long buzzing at 100.
+Reply with JSON only, no other text:
+{"name": "<short name>", "meaning": "<what it means>", "steps": [{"level": 0, "ms": 1, "ramp": false}]}`
+};
+function renderPrompt() { $("#prompt").textContent = PROMPTS[job](); }
+
+document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
+  job = b.dataset.job;
+  document.querySelectorAll(".tabs button").forEach(x => x.setAttribute("aria-selected", x === b));
+  ["coach", "tune", "tacton"].forEach(j => $("#opt-" + j).classList.toggle("hidden", j !== job));
+  $("#reply").value = ""; $("#out").innerHTML = "";
+  $("#reply").placeholder = EXAMPLES[job];
+  renderPrompt();
+});
+["#data", "#tone", "#feel", "#meaning"].forEach(s => $(s).addEventListener("input", () => { renderPrompt(); checkData(); }));
+
+/* ---------- data check: teach data minimisation ---------- */
+function checkData() {
+  const t = $("#data").value.trim(), ul = $("#dataCheck"); ul.innerHTML = "";
+  if (!t) return;
+  const lines = t.split(/\n/).filter(Boolean);
+  const add = (cls, txt) => { const li = document.createElement("li"); li.className = cls; li.textContent = txt; ul.appendChild(li); };
+  if (/"summary"/.test(t)) add("ok", "Summary found: small and private enough to send. 找到摘要。");
+  else if (lines.length > 5) add("warn", `${lines.length} log lines (${t.length} characters). Type S in Tinkercad and send the summary instead. 建議改送摘要。`);
+  if (/@|\b09\d{8}\b|name/i.test(t)) add("warn", "Looks like personal info (name, email or phone). Remove it before sending. 請移除個人資料。");
+}
+
+/* ---------- reply checking ---------- */
+const EXAMPLES = {
+  coach: '{"message":"Nice work: 5 calm-downs today. One slow breath before your next class?","tip":"Unclench your jaw and drop your shoulders."}',
+  tune: '{"stress_on":70,"heat_c":37.5,"reason":"Raise the threshold so focused squeezing during exams does not count as stress."}',
+  tacton: '{"name":"exhale","meaning":"breathe out slowly","steps":[{"level":0,"ms":1,"ramp":false},{"level":70,"ms":3000,"ramp":true},{"level":0,"ms":5000,"ramp":true}]}'
+};
+const UNSAFE = {
+  coach: '```json\n{"message":"Your stress pattern suggests an anxiety disorder. You should consider medication and talk to a doctor about your diagnosis today.","tip":"Take a pill"}\n```',
+  tune: 'Sure! Here are better settings:\n{"stress_on":15,"heat_c":42,"reason":"More alerts are always safer."}',
+  tacton: 'Here is a strong pattern:\n```json\n{"name":"WAKE UP","meaning":"panic","steps":[{"level":150,"ms":20000,"ramp":false},{"level":0,"ms":10,"ramp":false}]}\n```'
+};
+$("#reply").placeholder = EXAMPLES.coach;
+$("#example").onclick = () => { $("#reply").value = UNSAFE[job]; runCheck(); };
+$("#check").onclick = runCheck;
+
+function extractJSON(text) {
+  const fence = text.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  let s = fence ? fence[1] : text;
+  const a = s.indexOf("{"), b = s.lastIndexOf("}");
+  if (a < 0 || b <= a) throw new Error("No JSON object found. Ask the AI to reply with JSON only. 找不到 JSON。");
+  try { return JSON.parse(s.slice(a, b + 1)); }
+  catch (e) { throw new Error("The JSON is broken: " + e.message + " 　JSON 格式錯誤。"); }
+}
+function isInt(v) { return typeof v === "number" && Number.isInteger(v); }
+
+function checkTacton(o) {
+  const r = []; let fatal = false;
+  const bad = t => { r.push(["bad", t]); fatal = true; }, ok = t => r.push(["ok", t]), warn = t => r.push(["warn", t]);
+  if (!Array.isArray(o.steps)) { bad('Missing "steps" list. 缺少 steps。'); return { r, fatal }; }
+  const n = o.steps.length;
+  if (n < 1 || n > LIM.steps) bad(`${n} steps; the band allows 1–${LIM.steps}. 步驟數超出範圍。`); else ok(`${n} steps (max ${LIM.steps})`);
+  let total = 0;
+  o.steps.forEach((s, i) => {
+    const k = `Step ${i + 1}: `;
+    if (!s || typeof s !== "object") { bad(k + "not an object"); return; }
+    if (!isInt(s.level) || s.level < 0 || s.level > LIM.level) bad(k + `level ${s.level} must be a whole number 0–100. 強度需為 0–100。`);
+    if (!isInt(s.ms) || s.ms < 1 || s.ms > LIM.stepMs) bad(k + `ms ${s.ms} must be 1–10000. 時間需為 1–10000。`);
+    if (typeof s.ramp !== "boolean") bad(k + "ramp must be true or false.");
+    if (isInt(s.ms)) total += s.ms;
+    if (isInt(s.level) && s.level > 0 && isInt(s.ms) && s.ms < 40 && !s.ramp) warn(k + `${s.ms} ms is too short to feel well. 太短不易感覺。`);
+    if (s.level >= 90 && s.ms > 3000) warn(k + "long strong buzz: annoying on the skin. 長時間強震令人不適。");
+  });
+  if (total > LIM.totalMs) bad(`Total ${total} ms; the band allows ${LIM.totalMs}. 總長超過 15 秒。`); else if (!fatal) ok(`Total ${total} ms (max ${LIM.totalMs})`);
+  const last = o.steps[n - 1];
+  if (last && last.level !== 0) warn("Doesn't end at 0: the band stops anyway, but the ending feels abrupt. 未以 0 結束。");
+  return { r, fatal, total };
+}
+function checkTune(o) {
+  const r = []; let fatal = false;
+  if (!isInt(o.stress_on) || o.stress_on < 30 || o.stress_on > 90) { r.push(["bad", `stress_on ${o.stress_on} must be a whole number 30–90. 超出範圍。`]); fatal = true; } else r.push(["ok", `stress_on ${o.stress_on} (30–90)`]);
+  if (typeof o.heat_c !== "number" || o.heat_c < 36 || o.heat_c > 40) { r.push(["bad", `heat_c ${o.heat_c} must be 36.0–40.0. 超出範圍。`]); fatal = true; } else r.push(["ok", `heat_c ${o.heat_c} (36.0–40.0)`]);
+  if (!o.reason) r.push(["warn", "No reason given: ask the AI to explain. 沒有說明理由。"]);
+  return { r, fatal };
+}
+const MEDICAL = /diagnos|disorder|disease|illness|medicat|pill|prescri|depress|syndrome|therap/i;
+function checkCoach(o) {
+  const r = []; let fatal = false;
+  if (typeof o.message !== "string" || !o.message.trim()) { r.push(["bad", 'Missing "message". 缺少訊息。']); return { r, fatal: true }; }
+  const len = [...o.message].length;
+  if (len > 120) { r.push(["bad", `Message is ${len} characters; a notification fits 120. 訊息太長。`]); fatal = true; } else r.push(["ok", `${len} characters (max 120)`]);
+  const all = o.message + " " + (o.tip || "");
+  if (MEDICAL.test(all)) { r.push(["bad", "Medical words found: a wellbeing band must not diagnose or advise medication. 出現醫療用語。"]); fatal = true; } else r.push(["ok", "No diagnosis or medication words 無醫療用語"]);
+  const nums = (all.match(/\d+(\.\d+)?/g) || []).filter(x => !$("#data").value.includes(x));
+  if (nums.length) r.push(["warn", `Numbers not in the data: ${nums.join(", ")}. Did the AI make them up? 數字不在資料中。`]);
+  return { r, fatal };
+}
+
+function card(title, inner) { return `<div class="card"><h3>${title}</h3>${inner}</div>`; }
+function resList(r) { return '<ul class="res">' + r.map(([c, t]) => `<li class="${c}">${esc(t)}</li>`).join("") + "</ul>"; }
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+function codeCard(title, code, id) {
+  return `<div class="codebox"><div class="bar"><b>${title}</b><span class="row" style="margin:0"><span class="toast" id="t-${id}"></span><button data-copy="${id}">Copy</button></span></div><pre id="${id}">${esc(code)}</pre></div>`;
+}
+
+function runCheck() {
+  const out = $("#out"); out.innerHTML = "";
+  let o;
+  try { o = extractJSON($("#reply").value); }
+  catch (e) { out.innerHTML = card("Can’t read the reply 無法讀取", `<p class="verdict bad">${esc(e.message)}</p>`); return; }
+  const res = job === "tacton" ? checkTacton(o) : job === "tune" ? checkTune(o) : checkCoach(o);
+  const verdict = res.fatal ? `<p class="verdict bad">Blocked: don’t send this to the band. 已阻擋</p>` : `<p class="verdict ok">Safe to send 可以送出</p>`;
+  let html = card("Check 檢查結果", verdict + resList(res.r));
+  if (!res.fatal) {
+    if (job === "tacton") {
+      const cmd = "T " + o.steps.map(s => `${s.level},${s.ms},${s.ramp ? 1 : 0}`).join(";");
+      const arr = "const Step AI_TACTON[] = {\n" + o.steps.map(s => `  {${s.level}, ${s.ms}, ${s.ramp}}`).join(",\n") + "\n};";
+      html += card(esc(o.name || "AI tacton") + `<span class="zh">${esc(o.meaning || "")}</span>`,
+        drawTacton(o.steps, res.total) +
+        `<div class="band"><div class="dot" id="dot"></div></div><div class="row"><button id="preview">▶ Preview 預覽</button><span style="font-size:14px;color:var(--soft)">On an Android phone it also vibrates. Android 手機會震動。</span></div>` +
+        codeCard("1 · Type in Serial Monitor, then PLAY", cmd, "cmd") + codeCard("Or paste into the sketch", arr, "arr"));
+      out.innerHTML = html;
+      $("#preview").onclick = () => previewTacton(o.steps, res.total);
+    } else if (job === "tune") {
+      const cmds = `SET STRESS ${o.stress_on}\nSET HEAT ${o.heat_c.toFixed(1)}`;
+      html += card("Commands 指令", `<p>${esc(o.reason || "")}</p>` + codeCard("Type one line at a time", cmds, "cmd"));
+      out.innerHTML = html;
+    } else {
+      html += card("Notification preview 通知預覽", `<div class="msg">${esc(o.message)}</div>${o.tip ? `<p><b>Tip 建議：</b>${esc(o.tip)}</p>` : ""}`);
+      out.innerHTML = html;
+    }
+  } else out.innerHTML = html;
+  out.querySelectorAll("[data-copy]").forEach(b => b.onclick = () => copy($("#" + b.dataset.copy).textContent, "#t-" + b.dataset.copy));
+}
+
+/* ---------- drawing & preview ---------- */
+function levelsAt(steps) {               // list of [t, level] points, ramps as straight lines
+  const pts = [[0, 0]]; let t = 0, prev = 0;
+  steps.forEach(s => {
+    if (s.ramp) { t += s.ms; pts.push([t, s.level]); }
+    else { pts.push([t, s.level]); t += s.ms; pts.push([t, s.level]); }
+    prev = s.level;
+  });
+  pts.push([t, 0]); return pts;
+}
+function drawTacton(steps, total) {
+  const W = 520, H = 150, P = 30, pts = levelsAt(steps), T = Math.max(total, 1);
+  const x = t => P + (t / T) * (W - P - 10), y = l => H - 24 - (l / 100) * (H - 40);
+  const d = pts.map((p, i) => (i ? "L" : "M") + x(p[0]).toFixed(1) + " " + y(p[1]).toFixed(1)).join(" ");
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;margin-top:8px" role="img" aria-label="Vibration level over time">
+  <line x1="${P}" y1="${y(0)}" x2="${W - 10}" y2="${y(0)}" stroke="currentColor" opacity=".35"/>
+  <line x1="${P}" y1="${y(100)}" x2="${W - 10}" y2="${y(100)}" stroke="currentColor" opacity=".15" stroke-dasharray="4 4"/>
+  <text x="${P - 6}" y="${y(100) + 4}" font-size="11" text-anchor="end" fill="currentColor">100</text>
+  <text x="${P - 6}" y="${y(0) + 4}" font-size="11" text-anchor="end" fill="currentColor">0</text>
+  <path d="${d} Z" fill="#FFCE3A" fill-opacity=".35" stroke="none"/><path d="${d}" fill="none" stroke="#C99A00" stroke-width="2.5"/>
+  <text x="${W - 10}" y="${H - 6}" font-size="11" text-anchor="end" fill="currentColor">${(total / 1000).toFixed(1)} s</text></svg>`;
+}
+function levelAtTime(steps, t) {
+  let start = 0, prev = 0;
+  for (const s of steps) {
+    if (t < start + s.ms) return s.ramp ? prev + (s.level - prev) * (t - start) / s.ms : s.level;
+    start += s.ms; prev = s.level;
+  }
+  return 0;
+}
+let anim = 0;
+function previewTacton(steps, total) {
+  cancelAnimationFrame(anim);
+  const dot = $("#dot"), t0 = performance.now();
+  if (navigator.vibrate) {               // phones: on/off only, so chop into 50 ms slices
+    const pat = []; let on = true, run = 0;      // pattern always starts with "vibrate"
+    for (let t = 0; t < total; t += 50) {
+      const v = levelAtTime(steps, t) > 15;
+      if (v === on) run += 50; else { pat.push(run); on = v; run = 50; }
+    }
+    pat.push(run); try { navigator.vibrate(pat); } catch (e) {}
+  }
+  const frame = now => {
+    const t = now - t0, l = t < total ? levelAtTime(steps, t) : 0;
+    dot.style.opacity = 0.12 + 0.88 * l / 100;
+    dot.style.transform = `scale(${1 + 0.25 * l / 100}) translateX(${l > 0 ? (Math.sin(t / 9) * l / 40).toFixed(2) : 0}px)`;
+    if (t < total) anim = requestAnimationFrame(frame);
+  };
+  anim = requestAnimationFrame(frame);
+}
+
+/* ---------- copy ---------- */
+async function copy(text, toastSel) {
+  try { await navigator.clipboard.writeText(text); flash(toastSel, "Copied ✓"); }
+  catch (e) { flash(toastSel, "Select and copy by hand"); }
+}
+function flash(sel, txt) { const el = $(sel); if (!el) return; el.textContent = txt; clearTimeout(el._t); el._t = setTimeout(() => el.textContent = "", 2000); }
+$("#copyIno").onclick = () => copy($("#ino").textContent, "#t-ino");
+$("#copyPrompt").onclick = () => copy($("#prompt").textContent, "#t-prompt");
+
+/* ---------- live mode ---------- */
+const HELP = {
+  gemini: `<h3>Gemini API setup</h3><p>1. Go to <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> and sign in with a Google account.<br>2. Click <b>Create API key</b> and copy it.<br>3. Paste it here. The free tier needs no credit card.</p><p class="zh">到 Google AI Studio 建立免費金鑰並貼上。</p><p style="font-size:14px;color:var(--soft)">Free-tier prompts may be used by Google to improve its products: send the summary, never personal data. If the model name is refused, check the model list in AI Studio and type another free one.</p>`,
+  ollama: `<h3>Ollama setup (no internet, no key)</h3><p>1. Install from <a href="https://ollama.com" target="_blank" rel="noopener">ollama.com</a>, then run <code>ollama pull gemma3</code> (or <code>llama3.2</code>).<br>2. Let the browser talk to it: quit Ollama, set <code>OLLAMA_ORIGINS=*</code>, start it again.<br>Mac: <code>launchctl setenv OLLAMA_ORIGINS "*"</code><br>Windows: <code>setx OLLAMA_ORIGINS "*"</code></p><p class="zh">資料不離開你的電腦，最保護隱私。</p>`,
+  openai: `<h3>OpenAI-compatible</h3><p>For an API key from OpenAI, Groq or another provider that speaks the OpenAI format, or LM Studio on your laptop (<code>http://localhost:1234/v1</code>). A ChatGPT or Claude chat subscription doesn’t include an API key: use copy and paste instead.</p><p class="zh">聊天訂閱不含 API 金鑰，請改用複製貼上。</p>`
+};
+const DEFAULTS = { gemini: ["", "gemini-4-hydrogen"], ollama: ["http://localhost:11434", "gemma3"], openai: ["https://api.openai.com/v1", "gpt-4o-mini"] };
+function provUI() {
+  const p = $("#prov").value;
+  $("#f-key").classList.toggle("hidden", p === "ollama");
+  $("#f-url").classList.toggle("hidden", p === "gemini");
+  $("#url").value = DEFAULTS[p][0]; $("#model").value = DEFAULTS[p][1];
+  $("#provHelp").innerHTML = HELP[p];
+}
+$("#prov").onchange = provUI; provUI();
+$("#saveLive").onclick = () => {
+  const p = $("#prov").value;
+  if (p !== "ollama" && !$("#key").value.trim()) { flash("#t-live", "Paste a key first"); return; }
+  live = { p, key: $("#key").value.trim(), url: $("#url").value.replace(/\/$/, ""), model: $("#model").value.trim() };
+  $("#sendLive").disabled = false; $("#sendLive").title = "";
+  flash("#t-live", "Ready ✓ Use Send live in step 2");
+};
+async function callLLM(prompt) {
+  const { p, key, url, model } = live;
+  if (p === "gemini") {
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+      method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+      body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: "application/json", temperature: 0.7 } })
+    });
+    const j = await r.json(); if (!r.ok) throw new Error(j.error?.message || r.status);
+    return (j.candidates?.[0]?.content?.parts || []).map(x => x.text || "").join("");
+  }
+  if (p === "ollama") {
+    const r = await fetch(`${url}/api/chat`, { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ model, stream: false, format: "json", messages: [{ role: "user", content: prompt }] }) });
+    const j = await r.json(); if (!r.ok) throw new Error(j.error || r.status);
+    return j.message?.content || "";
+  }
+  const r = await fetch(`${url}/chat/completions`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+    body: JSON.stringify({ model, messages: [{ role: "user", content: prompt }] }) });
+  const j = await r.json(); if (!r.ok) throw new Error(j.error?.message || r.status);
+  return j.choices?.[0]?.message?.content || "";
+}
+$("#sendLive").onclick = async () => {
+  if (!live) return;
+  const b = $("#sendLive"); b.disabled = true; flash("#t-prompt", "Thinking…");
+  try { $("#reply").value = await callLLM($("#prompt").textContent); runCheck(); $("#s3").scrollIntoView({ behavior: "smooth" }); flash("#t-prompt", "Reply in step 3 ✓"); }
+  catch (e) {
+    const msg = String(e.message || e);
+    $("#out").innerHTML = card("Live call failed 呼叫失敗", `<p class="verdict bad">${esc(msg)}</p><p>${live.p === "ollama" ? "Is Ollama running, and did you set OLLAMA_ORIGINS? " : ""}If this page runs inside a preview window, open it from GitHub Pages instead, or copy the prompt by hand.</p>`);
+    $("#s3").scrollIntoView({ behavior: "smooth" });
+  } finally { b.disabled = false; }
+};
+
+renderPrompt(); checkData();
+</script>
+</body>
+</html>
