@@ -4,134 +4,387 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Calm Band AI Bridge · Designing Wearable Technology, Yuan Ze University</title>
-<meta name="description" content="IC417 Week 14 AIoT lab tool: turn Calm Band data into LLM prompts, check the AI's JSON reply, and get safe commands for the Tinkercad Serial Monitor.">
+<meta name="description" content="IC417 Week 14 lab tool, organized by the four cycles of the class: band data, coach and tune, AI-designed vibration, and the case report.">
 <link href="../../assets/img/page0.png" rel="icon">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@500;700&family=Signika:wght@400;600;700&family=Noto+Sans+TC:wght@400;700&family=JetBrains+Mono:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:ital,wght@0,400;0,600;1,400&family=Noto+Sans+TC:wght@400;700&family=IBM+Plex+Mono:wght@400;600&display=swap">
 <style>
-/* VOICE lab handout and tool in one: calm, exact
-   IDEA the student is the gateway: device -> this page -> LLM -> this page -> device
-   COLOR warm gray ground, ink #303030, highlighter yellow #FFCE3A, dark code blocks
-   TYPE Lexend titles + Signika text + Noto Sans TC, JetBrains Mono for code */
-:root{color-scheme:light dark;--bg:light-dark(#F4F2F2,#1B1B1B);--panel:light-dark(#FFFFFF,#262626);--strip:light-dark(#E7E7E7,#2E2E2E);--ink:light-dark(#303030,#ECECEC);--soft:light-dark(#595959,#B5B5B5);--line:light-dark(#D9D9D9,#3D3D3D);--hl:#FFCE3A;--code:#262626;--codeink:#F1F1F1;--ok:light-dark(#1E7B45,#6FD69B);--bad:light-dark(#B3261E,#FF8A80);--warn:light-dark(#8A5A00,#FFCE3A)}
+/* Design read: lab tool for bilingual undergraduate design students, same lab-notebook look as the Week 14 slides.
+   Dials: ENERGY 1 / RHYTHM 2 / MOTION 1.
+   Paper #F6F4EE + ink #22252A + ruled lines: matches the deck so the page feels like the handout for the slides.
+   Yellow #FFCE3A is the course colour, used as a highlighter on the current cycle, the step numbers and the main button.
+   Barlow Condensed headings fit the technical topic; Barlow body is legible on laptops; IBM Plex Mono for code and commands.
+   Identity motif: the four cycle tabs carry the same names and steps as the slides' "Try it" banners. */
+:root{color-scheme:light;--paper:#F6F4EE;--ink:#22252A;--soft:#55585E;--rule:#CFCBC0;--hl:#FFCE3A;--white:#FFFFFF;--code:#22252A;--ok:#1E6B3A;--bad:#A3241C;--warn:#7A5200}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Signika,"Noto Sans TC",Arial,sans-serif;overflow-x:clip}
-.course-bar{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;padding:10px max(4vw,16px);font-size:14px;background:var(--panel);border-bottom:1px solid var(--line)}
-.course-bar a{color:var(--ink)} .course-bar .crumb{color:var(--soft)}
-.strip{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;background:var(--strip);padding:8px max(4vw,16px);font-size:14px}
-.wrap{max-width:1180px;margin:0 auto;padding:0 max(4vw,16px)}
-h1,h2,h3{font-family:Lexend,"Noto Sans TC",Arial,sans-serif;line-height:1.15;color:var(--soft);margin:0}
-h1{font-size:clamp(30px,4.4vw,44px);text-wrap:balance}
-h2{font-size:clamp(23px,3vw,30px);margin:0 0 6px}
-h3{font-size:18px;color:var(--ink)}
-.zh{display:block;font-size:.92em;color:var(--soft)}
-.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:32px;align-items:center;padding:32px 0 20px}
-.lede{font-size:18px;margin:14px 0 0}
-.mark{background:var(--hl);color:#303030;padding:0 4px;border-radius:3px}
-.fig{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px}
-.fig svg{display:block;width:100%;height:auto}
-section{padding:26px 0;border-top:1px solid var(--line)}
-.lead2{color:var(--soft);margin:0 0 16px}
-.n{font-family:Lexend,Arial,sans-serif;font-weight:700;font-size:18px;width:34px;height:34px;border-radius:8px;background:var(--hl);color:#303030;display:inline-grid;place-items:center;margin-right:10px;vertical-align:4px}
-textarea,input,select{font:14px/1.5 "JetBrains Mono",Consolas,monospace;width:100%;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
-textarea{min-height:130px;resize:vertical}
-input,select{min-height:44px}
-label{display:block;font-weight:600;margin:10px 0 4px}
-label small{font-weight:400;color:var(--soft)}
-button{font:600 15px Signika,Arial,sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:0;background:var(--hl);color:#303030;cursor:pointer}
-button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
-button:focus-visible,a:focus-visible,textarea:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #2F7FD8;outline-offset:2px}
-button[disabled]{opacity:.5;cursor:not-allowed}
-.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
-.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
-.tabs button{background:var(--panel);color:var(--ink);border:1px solid var(--line)}
-.tabs button[aria-selected=true]{background:var(--hl);color:#303030;border-color:var(--hl)}
-.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
-.card p{margin:6px 0 0}
-.codebox{background:var(--code);border-radius:10px;overflow:hidden;margin:10px 0 0}
-.bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;background:#333;color:#EDEDED;font-size:14px}
-.bar b{font-family:Lexend,Arial,sans-serif}
-.bar button{min-height:36px;padding:0 12px;font-size:14px}
-pre{margin:0;padding:12px 14px;overflow:auto;max-height:360px;color:var(--codeink);font:13.5px/1.55 "JetBrains Mono",Consolas,monospace;white-space:pre-wrap;word-break:break-word}
-.note{background:var(--panel);border:1px solid var(--line);border-left:8px solid var(--hl);border-radius:8px;padding:12px 16px;margin:12px 0}
-.note p{margin:0}
-ul.res{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:4px;font-size:15px}
-ul.res li::before{display:inline-block;width:1.4em;font-weight:700}
-ul.res .ok{color:var(--ok)} ul.res .ok::before{content:"✓"}
-ul.res .bad{color:var(--bad)} ul.res .bad::before{content:"✗"}
-ul.res .warn{color:var(--warn)} ul.res .warn::before{content:"!"}
-.verdict{font:700 18px Lexend,Arial,sans-serif;margin:4px 0 0}
-.verdict.ok{color:var(--ok)} .verdict.bad{color:var(--bad)}
-.msg{font-size:20px;line-height:1.4;background:var(--strip);border-radius:10px;padding:14px 16px;margin:8px 0 0}
-.band{display:grid;place-items:center;height:120px}
-.dot{width:70px;height:70px;border-radius:50%;background:#FFCE3A;box-shadow:0 0 0 6px color-mix(in srgb,#FFCE3A 30%,transparent);opacity:.12;transition:none}
-.links a{color:var(--ink);margin-right:14px}
-table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);font-size:15px}
-th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:top}
-th{font-family:Lexend,Arial,sans-serif;font-weight:500;color:var(--soft)}
-code{font:600 14px "JetBrains Mono",monospace;background:var(--strip);border-radius:4px;padding:1px 5px}
-details{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 16px}
-summary{cursor:pointer;font:600 17px Lexend,Arial,sans-serif;color:var(--ink)}
-.hidden{display:none}
-.toast{font-size:14px;color:#FFCE3A;min-width:5em}
-.ai-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 14px;background:var(--panel);border:1px solid var(--line);border-left:6px solid var(--hl);border-radius:10px;padding:12px 16px;margin:14px 0 0}
-.ai-bar .status{font-size:15px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
-.ai-bar .dot-ok,.ai-bar .dot-off{display:inline-block;width:10px;height:10px;border-radius:50%;flex:none}
-.ai-bar .dot-ok{background:var(--ok)}
-.ai-bar .dot-off{background:var(--line)}
-.ai-bar select{width:auto;min-height:38px;padding:4px 10px;font-size:13.5px}
-.ai-bar button{min-height:38px;padding:0 14px;font-size:14px}
-.ai-bar a{font-size:14px;color:var(--soft)}
-footer{padding:24px 0 40px;color:var(--soft);font-size:14px}
-@media(max-width:860px){.top,.grid2{grid-template-columns:minmax(0,1fr)}}
+html{scroll-padding-top:80px}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.55 Barlow,"Noto Sans TC",Arial,sans-serif;overflow-x:clip}
+a{color:var(--ink)}
+.wrap{max-width:1120px;margin:0 auto;padding:0 max(4vw,16px)}
+h1,h2,h3{font-family:"Barlow Condensed","Noto Sans TC","Arial Narrow",Arial,sans-serif;font-weight:600;line-height:1.1;margin:0}
+h1{font-size:clamp(34px,5vw,48px)}
+h2{font-size:clamp(26px,3.4vw,34px)}
+h3{font-size:22px}
+.zh{display:block;color:var(--soft);font-size:.92em}
+.mark{background:linear-gradient(transparent 55%,var(--hl) 55%);padding:0 3px}
+code,.mono{font-family:"IBM Plex Mono",Consolas,monospace;font-size:.92em}
+code{background:#ECE9E1;padding:1px 5px;border-radius:2px}
+button,a,summary,select,label[for],[role=tab]{cursor:pointer}
+button[disabled]{cursor:not-allowed;opacity:.5}
+:focus-visible{outline:3px solid #2E6FD8;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<nav class="course-bar" aria-label="Course">
-<a href="../designing-wearable-technology.html">← Back to Designing Wearable Technology</a>
-<span class="crumb">Fall 2026 · Yuan Ze University · <a href="../../classes.html">All classes</a></span>
-</nav>
-<div class="strip"><span><b>▶ Muhammad A. Yaqin | 金含明</b> | yaqin@saturn.yzu.edu.tw</span><span>穿戴式科技設計 | Designing Wearable Technology · Week 14</span></div>
-<main class="wrap">
 
-<div class="top">
+<style>
+.course-bar{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;padding:10px max(4vw,16px);font-size:15px;border-bottom:1px solid var(--rule)}
+.course-bar span{color:var(--soft)}
+.top{padding:28px 0 8px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;align-items:center}
+.top p{margin:10px 0 0;font-size:18px}
+.loop{background:var(--white);border:1px solid var(--rule);padding:10px}
+.loop svg{display:block;width:100%;height:auto}
+@media(max-width:820px){.top{grid-template-columns:minmax(0,1fr)}}
+</style>
+<header>
+<nav class="course-bar" aria-label="Course">
+<a href="../designing-wearable-technology.html">← Designing Wearable Technology</a>
+<span>Muhammad A. Yaqin · 金含明 · Week 14 · AIoT</span>
+</nav>
+<div class="wrap top">
 <div>
 <h1>Calm Band AI Bridge <span class="zh">平靜手環 AI 橋接器</span></h1>
-<p class="lede">Tinkercad can’t reach the internet, so <span class="mark">you are the gateway</span>. Copy data out of the Serial Monitor, let an AI think about it, then check its answer here before anything goes back to the band.<br><span class="zh">Tinkercad 無法連網，所以你就是閘道器：從序列埠監控視窗複製資料，交給 AI 思考，在這裡檢查答案後，才把指令送回手環。</span></p>
-<p class="links" style="margin-top:14px">Open an AI 開啟 AI：<a href="https://gemini.google.com" target="_blank" rel="noopener">Gemini (free)</a><a href="https://chatgpt.com" target="_blank" rel="noopener">ChatGPT</a><a href="https://claude.ai" target="_blank" rel="noopener">Claude</a><a href="https://copilot.microsoft.com" target="_blank" rel="noopener">Copilot</a></p>
+<p>Tinkercad can’t reach the internet, so <span class="mark">you are the bridge</span>. Work through the cycles in the same order as the slides.<span class="zh">Tinkercad 無法連網，所以由你擔任橋接。請依照投影片的循環順序操作。</span></p>
 </div>
-<div class="fig">
-<svg viewBox="0 0 640 230" role="img" aria-label="Loop: Tinkercad band sends JSON, you paste it into a prompt, the AI replies with JSON, this page checks it and gives a command, you type the command into the Serial Monitor.">
-<rect x="10" y="70" width="150" height="90" rx="12" fill="#262626"/><text x="85" y="108" fill="#FFF" font-family="Lexend, Arial" font-size="17" text-anchor="middle" font-weight="700">Band</text><text x="85" y="132" fill="#CCC" font-family="Arial" font-size="13" text-anchor="middle">Tinkercad · device</text>
-<rect x="245" y="70" width="150" height="90" rx="12" fill="#FFCE3A"/><text x="320" y="108" fill="#303030" font-family="Lexend, Arial" font-size="17" text-anchor="middle" font-weight="700">This page</text><text x="320" y="132" fill="#303030" font-family="Arial" font-size="13" text-anchor="middle">you · gateway</text>
-<rect x="480" y="70" width="150" height="90" rx="12" fill="#5B6B8C"/><text x="555" y="108" fill="#FFF" font-family="Lexend, Arial" font-size="17" text-anchor="middle" font-weight="700">LLM</text><text x="555" y="132" fill="#E6E6E6" font-family="Arial" font-size="13" text-anchor="middle">cloud or Ollama</text>
-<g stroke="#888" stroke-width="2.5" fill="none" marker-end="url(#a)"><path d="M160 92 H240"/><path d="M395 92 H475"/><path d="M475 140 H400"/><path d="M240 140 H165"/></g>
-<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#888"/></marker></defs>
-<g font-family="Arial" font-size="13" fill="currentColor"><text x="200" y="62" text-anchor="middle">S → summary</text><text x="435" y="62" text-anchor="middle">prompt</text><text x="437" y="178" text-anchor="middle">JSON reply</text><text x="202" y="178" text-anchor="middle">checked command</text></g>
-<text x="320" y="218" font-family="Arial" font-size="13" text-anchor="middle" fill="currentColor">The band checks the command again before it vibrates. 手環執行前會再檢查一次。</text>
+<div class="loop">
+<svg viewBox="0 0 600 180" role="img" aria-label="Loop: the Tinkercad band sends a summary to this page, you send a prompt to the AI, the AI replies, and this page gives a checked command back to the band.">
+<rect x="10" y="50" width="150" height="80" fill="#22252A"/><text x="85" y="86" fill="#fff" font-family="Barlow Condensed,Arial" font-size="22" font-weight="700" text-anchor="middle">Band</text><text x="85" y="110" fill="#ddd" font-family="Barlow,Arial" font-size="14" text-anchor="middle">Tinkercad</text>
+<rect x="225" y="50" width="150" height="80" fill="#FFCE3A"/><text x="300" y="86" fill="#22252A" font-family="Barlow Condensed,Arial" font-size="22" font-weight="700" text-anchor="middle">This page</text><text x="300" y="110" fill="#22252A" font-family="Barlow,Arial" font-size="14" text-anchor="middle">you check</text>
+<rect x="440" y="50" width="150" height="80" fill="#5B6B8C"/><text x="515" y="86" fill="#fff" font-family="Barlow Condensed,Arial" font-size="22" font-weight="700" text-anchor="middle">AI</text><text x="515" y="110" fill="#eee" font-family="Barlow,Arial" font-size="14" text-anchor="middle">Puter, Gemini or other</text>
+<g stroke="#55585E" stroke-width="2.5"><line x1="162" y1="72" x2="218" y2="72"/><line x1="377" y1="72" x2="433" y2="72"/><line x1="438" y1="110" x2="382" y2="110"/><line x1="223" y1="110" x2="167" y2="110"/></g>
+<g fill="#55585E"><polygon points="222,72 212,66 212,78"/><polygon points="437,72 427,66 427,78"/><polygon points="378,110 388,104 388,116"/><polygon points="163,110 173,104 173,116"/></g>
+<g font-family="Barlow,Arial" font-size="14" fill="#22252A" text-anchor="middle"><text x="190" y="40">summary</text><text x="405" y="40">prompt</text><text x="405" y="150">reply</text><text x="190" y="150">command</text></g>
 </svg>
 </div>
 </div>
+</header>
 
-<section id="s0">
-<h2><span class="n">0</span>Lab code for Tinkercad <span class="zh">Tinkercad 實作程式</span></h2>
-<p class="lead2">Open your Week 12 Lab 3 circuit, switch Code to <b>Text</b>, delete everything, then paste. No rewiring needed.<br><span class="zh">打開第 12 週實作三電路，程式切換為文字模式，刪除全部後貼上，不需重新接線。</span></p>
-<div class="codebox">
-<div class="bar"><b>W14_Lab_AIoT_CalmBand.ino</b><span class="row" style="margin:0"><span class="toast" id="t-ino" aria-live="polite"></span><button id="copyIno">Copy code 複製程式</button></span></div>
-<pre id="ino" style="max-height:300px">// IC417 Week 14 · AIoT Calm Band 智慧物聯網平靜手環
+<style>
+.tabsbar{position:sticky;top:0;z-index:5;background:var(--paper);border-bottom:3px solid var(--ink);margin-top:14px}
+.tabs{display:flex;gap:0;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:none;min-height:56px;padding:8px 18px;border:0;background:transparent;color:var(--soft);font:600 19px "Barlow Condensed",Arial,sans-serif;text-align:left;line-height:1.1;border-bottom:5px solid transparent}
+.tab small{display:block;font:400 13px Barlow,"Noto Sans TC",sans-serif}
+.tab:hover{color:var(--ink);background:#EDEAE2}
+.tab[aria-selected=true]{color:var(--ink);border-bottom-color:var(--hl)}
+.tab:active{background:#E3DFD5}
+</style>
+<nav class="tabsbar" aria-label="Cycles">
+<div class="wrap tabs" role="tablist">
+<button class="tab" role="tab" id="tab-1" aria-controls="cycle-1" data-c="1">Cycle 1 · Data<small>資料 · Try it 1</small></button>
+<button class="tab" role="tab" id="tab-2" aria-controls="cycle-2" data-c="2">Cycle 2 · Coach &amp; tune<small>教練與調整 · Try it 2</small></button>
+<button class="tab" role="tab" id="tab-3" aria-controls="cycle-3" data-c="3">Cycle 3 · AI Vibe<small>AI 震動 · Try it 3</small></button>
+<button class="tab" role="tab" id="tab-4" aria-controls="cycle-4" data-c="4">Cycle 4 · Case report<small>案例報告 · Try it 4</small></button>
+<button class="tab" role="tab" id="tab-6" aria-controls="cycle-6" data-c="6">Report · PDF<small>匯出報告</small></button>
+<button class="tab" role="tab" id="tab-5" aria-controls="cycle-5" data-c="5">Help<small>設定與指令</small></button>
+</div>
+</nav>
+
+<style>
+main{padding:26px 0 40px}
+.panel[hidden]{display:none}
+.intro{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:baseline;margin-bottom:18px}
+.intro p{margin:0;color:var(--soft)}
+.step{display:grid;grid-template-columns:52px minmax(0,1fr);gap:14px;padding:18px 0;border-top:1px solid var(--rule)}
+.step:first-of-type{border-top:2px solid var(--ink)}
+.n{font:700 30px/1 "Barlow Condensed",Arial,sans-serif;text-align:center;background:linear-gradient(transparent 55%,var(--hl) 55%);height:34px}
+.step h3{margin-bottom:4px}
+.step p{margin:4px 0}
+.see{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;padding:14px 0;border-top:2px solid var(--ink);border-bottom:2px solid var(--ink);margin-top:10px}
+.see b{font:600 20px "Barlow Condensed",Arial,sans-serif}
+.see p{margin:0}
+label{display:block;font-weight:600;margin:12px 0 4px}
+label small{font-weight:400;color:var(--soft)}
+textarea,input,select{width:100%;font:15px/1.5 "IBM Plex Mono",Consolas,monospace;color:var(--ink);background:var(--white);border:1px solid #A9A496;border-radius:2px;padding:10px 12px}
+input,select{min-height:44px}
+textarea{min-height:120px;resize:vertical}
+select{font-family:Barlow,"Noto Sans TC",sans-serif;font-size:16px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px}
+.btn{display:inline-flex;align-items:center;text-decoration:none;min-height:44px;padding:0 18px;border:2px solid var(--ink);border-radius:2px;background:var(--hl);color:var(--ink);font:600 17px Barlow,"Noto Sans TC",sans-serif}
+.btn:hover{background:#F2BD1D}
+.btn:active{transform:translateY(1px)}
+.btn.line{background:var(--white)}
+.btn.line:hover{background:#EDEAE2}
+.toast{font-size:15px;color:var(--soft);min-width:4em}
+.codebox{margin-top:10px;background:var(--code);color:#F2F0EA}
+.codebar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid #444}
+.codebar b{font:600 17px "Barlow Condensed",Arial,sans-serif}
+.codebar .btn{min-height:38px;font-size:15px;padding:0 14px}
+.codebar .toast{color:#D8D4C8}
+pre{margin:0;padding:12px 14px;max-height:320px;overflow:auto;font:14px/1.55 "IBM Plex Mono",Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.empty{padding:14px 16px;background:#ECE9E1;border-left:6px solid var(--ink)}
+.empty p{margin:0}
+.aibar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 14px;background:var(--white);border:1px solid var(--rule);border-left:6px solid var(--hl);padding:12px 16px;margin:14px 0 4px}
+.aibar .st{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:15px}
+.aibar .dot-ok,.aibar .dot-off{display:inline-block;width:10px;height:10px;border-radius:50%;flex:none}
+.aibar .dot-ok{background:var(--ok)}.aibar .dot-off{background:var(--rule)}
+.aibar select{width:auto;min-height:38px;padding:4px 10px;font-size:14px}
+.aibar .btn{min-height:38px;font-size:15px;padding:0 14px}
+.aibar a{font-size:14px;color:var(--soft)}
+.res{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:4px}
+.res li{padding-left:1.6em;text-indent:-1.6em}
+.res .ok{color:var(--ok)} .res .ok::before{content:"✓ ";font-weight:700}
+.res .bad{color:var(--bad)} .res .bad::before{content:"✗ ";font-weight:700}
+.res .warn{color:var(--warn)} .res .warn::before{content:"! ";font-weight:700}
+.verdict{font:700 22px "Barlow Condensed",Arial,sans-serif;margin:6px 0 0}
+.verdict.ok{color:var(--ok)} .verdict.bad{color:var(--bad)}
+.result{margin-top:14px;display:grid;gap:14px}
+.box{background:var(--white);border:1px solid var(--rule);padding:14px 16px}
+.msg{font-size:20px;line-height:1.4;background:#ECE9E1;padding:12px 14px;margin-top:8px}
+.plot svg{display:block;width:100%;height:auto}
+.dotwrap{display:flex;align-items:center;gap:16px;margin-top:8px}
+.dot{width:56px;height:56px;border-radius:50%;background:var(--hl);border:2px solid var(--ink);opacity:.15;flex:none}
+.sub{margin:26px 0 6px;padding-top:10px}
+table{width:100%;border-collapse:collapse;font-size:16px;background:var(--white)}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font:600 18px "Barlow Condensed",Arial,sans-serif;border-bottom:3px solid var(--ink)}
+.scroll{overflow-x:auto}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+.canvas td textarea{min-height:64px;font-size:14px}
+@media(max-width:720px){.two{grid-template-columns:minmax(0,1fr)}.step{grid-template-columns:40px minmax(0,1fr)}.n{font-size:26px}
+ .stack thead{display:none}.stack tr{display:grid;padding:8px 0}.stack td{display:block;border:0;padding:4px 0}.stack td::before{content:attr(data-l);display:block;font-weight:600;color:var(--soft);font-size:14px}}
+footer{border-top:1px solid var(--rule);padding:18px 0 34px;color:var(--soft);font-size:15px}
+.shot{position:relative}.shot img{display:block;height:90px;width:auto;border:1px solid var(--rule)}
+.shot button{position:absolute;top:2px;right:2px;min-height:28px;padding:0 8px;font-size:14px}
+.res a{margin-left:6px}
+/* the report itself: on screen as a preview, on paper as the PDF */
+.rep{background:#fff;color:#111;border:1px solid var(--rule);padding:28px 32px;margin-top:20px;font:15px/1.5 Barlow,"Noto Sans TC",Arial,sans-serif}
+.rep h1{font-size:28px;margin:0 0 4px}.rep h2{font-size:21px;margin:22px 0 8px;padding-bottom:4px;border-bottom:2px solid #111}.rep h3{font-size:17px;margin:14px 0 4px}
+.rep p{margin:4px 0}.rep .meta{color:#444}.rep .mono{font-family:"IBM Plex Mono",Consolas,monospace;font-size:12.5px;background:#F2F0EA;padding:6px 8px;white-space:pre-wrap;overflow-wrap:anywhere}
+.rep table{width:100%;border-collapse:collapse;font-size:13.5px;background:#fff}.rep th,.rep td{border:1px solid #BBB;padding:5px 7px;text-align:left;vertical-align:top}
+.rep th{font:600 14px "Barlow Condensed",Arial,sans-serif;background:#EFEDE6}
+.rep .miss{color:#8A1C14;font-style:italic}.rep .msg{font-size:16px;background:#F2F0EA;margin:4px 0}
+.rep .plot svg{max-width:420px}.rep img{max-width:48%;height:auto;border:1px solid #BBB;margin:4px 6px 0 0}
+.rep h2,.rep h3{break-after:avoid}.rep .plot,.rep img,.rep tr,.rep .mono,.rep .msg{break-inside:avoid}.rep .res{font-size:13.5px}
+#printRoot{display:none}
+@media print{
+ @page{size:A4;margin:14mm}
+ body{background:#fff}
+ body>*:not(#printRoot){display:none!important}
+ #printRoot{display:block}
+ #printRoot .rep{border:0;padding:0;margin:0}
+}
+</style>
+<main class="wrap">
+
+<!-- ================= CYCLE 1 ================= -->
+<section class="panel" id="cycle-1" role="tabpanel" aria-labelledby="tab-1">
+<div class="intro"><h2>Cycle 1 · Make the band talk JSON</h2><p>About 20 min. 約 20 分鐘</p></div>
+
+<div class="step"><div class="n">1</div><div>
+<h3>Open your Week 12 Lab 3 circuit <span class="zh">打開第 12 週實作三的電路</span></h3>
+<p>No rewiring. Motor driver on D9, LED on D10, button on D2, force sensor on A1, TMP36 on A2.<span class="zh">不需重新接線。</span></p>
+</div></div>
+
+<div class="step"><div class="n">2</div><div>
+<h3>Replace all the code <span class="zh">取代全部程式碼</span></h3>
+<p>In Tinkercad: Code → Text, delete everything, then paste this.<span class="zh">在 Tinkercad 切換到文字模式，刪除全部後貼上。</span></p>
+<div class="codebox"><div class="codebar"><b>W14_Lab_AIoT_CalmBand.ino</b><span class="row" style="margin:0"><span class="toast" id="t-ino" aria-live="polite"></span><button class="btn" id="copyIno">Copy code 複製程式</button></span></div>
+<pre id="ino"></pre></div>
+</div></div>
+
+<div class="step"><div class="n">3</div><div>
+<h3>Start the simulation and open the Serial Monitor <span class="zh">開始模擬並打開序列埠監控視窗</span></h3>
+<p>A line like <code>{"t":2,"stress":0,"temp":33.0,"state":"calm","level":0}</code> appears every 2 seconds.<span class="zh">每 2 秒出現一行 JSON。</span></p>
+</div></div>
+
+<div class="step"><div class="n">4</div><div>
+<h3>Squeeze, heat, then type <code>S</code> <span class="zh">按壓、加熱，再輸入 S</span></h3>
+<p>Squeeze the force sensor for 3 s, move the TMP36 above 37.5 °C, then type <code>S</code> in the Serial Monitor and press Enter. Copy the <code>{"summary":…}</code> line and paste it here.<span class="zh">按壓 3 秒、把 TMP36 調到 37.5 °C 以上，輸入 S，把 summary 那一行貼到這裡。</span></p>
+<label for="data">Your summary line <small>你的摘要（Cycle 2 和 3 都會用到）</small></label>
+<textarea id="data" spellcheck="false" placeholder='{"summary":{"minutes":6.5,"avg_stress":41, ...}}'></textarea>
+<div class="row"><button class="btn line" id="sample">Use sample data 使用範例資料</button><span class="toast" id="t-data" aria-live="polite"></span></div>
+<ul class="res" id="dataCheck" aria-live="polite"></ul>
+</div></div>
+
+<div class="see"><b>You should see</b><p>A JSON line every 2 s, event lines such as <code>stress_start</code> and <code>heat_alert</code>, then one summary line.<span class="zh">每 2 秒一行 JSON、事件行，最後一行摘要。</span></p></div>
+<div class="row"><a class="btn" href="#cycle-2" data-go="2">Next: Cycle 2 → 下一步</a></div>
+</section>
+
+<!-- ================= CYCLE 2 ================= -->
+<section class="panel" id="cycle-2" role="tabpanel" aria-labelledby="tab-2" hidden>
+<div class="intro"><h2>Cycle 2 · Ask the AI to coach and tune</h2><p>About 20 min. 約 20 分鐘</p></div>
+<div class="needData"></div>
+<div class="aibar" data-aibar></div>
+
+<h3 class="sub">Job A · Coach message <span class="zh">任務 A：教練訊息</span></h3>
+<div id="job-coach"></div>
+
+<h3 class="sub">Job B · Tune the settings <span class="zh">任務 B：調整設定</span></h3>
+<div id="job-tune"></div>
+
+<div class="see"><b>You should see</b><p>A notification preview, then the band printing <code>{"stress_on":70,…}</code> after your SET lines and <code>?</code>.<span class="zh">通知預覽，以及手環印出新的設定。</span></p></div>
+<div class="row"><a class="btn" href="#cycle-3" data-go="3">Next: Cycle 3 → 下一步</a></div>
+</section>
+
+<!-- ================= CYCLE 3 ================= -->
+<section class="panel" id="cycle-3" role="tabpanel" aria-labelledby="tab-3" hidden>
+<div class="intro"><h2>Cycle 3 · Let the AI design a Vibe</h2><p>About 20 min. 約 20 分鐘</p></div>
+<div class="needData"></div>
+<div class="aibar" data-aibar></div>
+<div id="job-tacton"></div>
+<div class="see"><b>You should see</b><p><code>{"ok":"ai tacton loaded"}</code>, the LED following the drawing, and stress now playing the AI pattern.<span class="zh">手環回覆已載入，LED 跟著圖形變化，壓力時播放 AI 圖示。</span></p></div>
+<div class="row"><a class="btn" href="#cycle-4" data-go="4">Next: Cycle 4 → 下一步</a></div>
+</section>
+
+<!-- ================= CYCLE 4 ================= -->
+<section class="panel" id="cycle-4" role="tabpanel" aria-labelledby="tab-4" hidden>
+<div class="intro"><h2>Cycle 4 · Write the case report for the CEO</h2><p>About 25 min, in teams. 約 25 分鐘，分組</p></div>
+
+<div class="step"><div class="n">1</div><div>
+<h3>Teardown: fill the Apollo column <span class="zh">拆解：填寫 Apollo 欄</span></h3>
+<p>Use public sources only. Mark every guess with <b>?</b> and say what evidence would prove it.<span class="zh">只用公開資料；每個推測標上 ? 並說明可驗證的證據。</span></p>
+<div class="scroll"><table class="canvas stack" id="canvas">
+<thead><tr><th style="width:22%">Question 問題</th><th>Apollo Neuro</th><th>Our rebuild 我們的重建</th></tr></thead>
+<tbody></tbody></table></div>
+</div></div>
+
+<div class="step"><div class="n">2</div><div>
+<h3>Compare <span class="zh">比較</span></h3>
+<div class="two">
+<div><label for="betterUs">One way our rebuild is better <small>重建版較好的一點</small></label><textarea id="betterUs"></textarea></div>
+<div><label for="betterApollo">One way Apollo is better <small>Apollo 較好的一點</small></label><textarea id="betterApollo"></textarea></div>
+</div>
+<label for="claims">Claims check: one Apollo number, its source, and what it really measured <small>宣稱檢查：一個數字、來源與實際測量內容</small></label>
+<textarea id="claims" placeholder="e.g. 46 more minutes of sleep: Apollo + Oura data, preprint, measured before Stay Asleep existed"></textarea>
+</div></div>
+
+<div class="step"><div class="n">3</div><div>
+<h3>Decide: if the subscription ends, what stays on the band? <span class="zh">決定：訂閱結束時，手環保留什麼？</span></h3>
+<label for="keep">Keep on the device <small>留在裝置上的功能</small></label><textarea id="keep"></textarea>
+</div></div>
+
+<div class="step"><div class="n">4</div><div>
+<h3>Recommend in one sentence <span class="zh">用一句話建議</span></h3>
+<label for="rec">Build it, change it, or drop it, and why <small>做、修改或放棄，以及原因</small></label>
+<textarea id="rec" style="min-height:70px"></textarea>
+
+</div></div>
+
+<div class="see"><b>You should see</b><p>One canvas with two columns, one comparison, and a one-sentence recommendation.<span class="zh">一張雙欄畫布、一項比較、一句建議。</span></p></div>
+<div class="row"><a class="btn" href="#cycle-6" data-go="6">Next: export the report → 匯出報告</a></div>
+</section>
+
+<!-- ================= REPORT ================= -->
+<section class="panel" id="cycle-6" role="tabpanel" aria-labelledby="tab-6" hidden>
+<div class="intro"><h2>Report · Export your team’s PDF</h2><p>After all four cycles. 完成四個循環後</p></div>
+
+<div class="step"><div class="n">1</div><div>
+<h3>Your team <span class="zh">團隊資料</span></h3>
+<div class="two">
+<div><label for="team">Team name <small>組名</small></label><input id="team" autocomplete="off"></div>
+<div><label for="tinkercad">Tinkercad share link <small>Tinkercad 分享連結</small></label><input id="tinkercad" type="url" placeholder="https://www.tinkercad.com/things/..." autocomplete="off"></div>
+</div>
+<label for="members">Members and student IDs, one per line <small>組員姓名與學號，一行一位</small></label><textarea id="members" style="min-height:90px"></textarea>
+</div></div>
+
+<div class="step"><div class="n">2</div><div>
+<h3>Proof from the band <span class="zh">手環的證據</span></h3>
+<label for="bandSet">Band reply after your SET lines and <code>?</code> (Cycle 2) <small>輸入 ? 後手環的回覆</small></label>
+<textarea id="bandSet" spellcheck="false" placeholder='{"stress_on":70,"heat_c":37.8,"ai_steps":0,"use":"breathe"}'></textarea>
+<label for="bandErr">Band reply to an unsafe command, e.g. <code>T 100,60000,0</code> (Cycle 3 task 3) <small>手環拒絕不安全指令的回覆</small></label>
+<textarea id="bandErr" spellcheck="false" placeholder='{"error":"step longer than 10 s"}'></textarea>
+<label for="shots">Screenshots of the Serial Monitor (up to 2 images) <small>序列埠截圖（最多 2 張）</small></label>
+<input id="shots" type="file" accept="image/png,image/jpeg,image/webp" multiple>
+<div class="row" id="shotList"></div>
+</div></div>
+
+<div class="step"><div class="n">3</div><div>
+<h3>Judge your AI Vibe <span class="zh">評估你的 AI 震動</span></h3>
+<div class="two">
+<div><label for="rating">Your rating <small>評分</small></label><select id="rating"><option value="">Choose 1 to 5</option><option value="1">1 · doesn’t match the meaning</option><option value="2">2</option><option value="3">3 · OK</option><option value="4">4</option><option value="5">5 · clearly means it</option></select></div>
+<div><label for="rules">Does it follow the Week 12 haptic rules? Why? <small>符合第 12 週觸覺原則嗎？</small></label><textarea id="rules"></textarea></div>
+</div>
+</div></div>
+
+<div class="step"><div class="n">4</div><div>
+<h3>Check that every part is done <span class="zh">確認每個部分都完成</span></h3>
+<ul class="res" id="todo"></ul>
+</div></div>
+
+<div class="step"><div class="n">5</div><div>
+<h3>Export <span class="zh">匯出</span></h3>
+<div class="row"><button class="btn" id="exportPdf">Export PDF 匯出 PDF</button><button class="btn line" id="previewReport">Preview report 預覽</button><button class="btn line" id="copyReport">Copy as text 複製文字</button><span class="toast" id="t-report" aria-live="polite"></span></div>
+<p style="color:var(--soft);font-size:15px">In the print window, choose <b>Save as PDF</b> as the destination. If nothing opens, you are in a preview window that blocks printing: open the page from the course website, or press Ctrl+P (⌘P on Mac). 在列印視窗選擇「另存為 PDF」。</p>
+<p style="color:var(--soft);font-size:15px">File name: <code>IC417_W14_[TeamName].pdf</code>. Nothing is uploaded; your answers stay in this browser. 資料不會上傳。</p>
+</div></div>
+<div id="reportView"></div>
+</section>
+
+<!-- ================= HELP ================= -->
+<section class="panel" id="cycle-5" role="tabpanel" aria-labelledby="tab-5" hidden>
+<div class="intro"><h2>Help · Commands, live mode, problems</h2></div>
+
+<h3 class="sub">Commands the band understands <span class="zh">手環看得懂的指令</span></h3>
+<div class="scroll"><table class="stack"><thead><tr><th style="width:36%">Type in Serial Monitor</th><th>What happens 作用</th><th style="width:14%">Cycle</th></tr></thead><tbody>
+<tr><td data-l="Type"><code>S</code></td><td data-l="What happens">Session summary as JSON 工作階段摘要</td><td data-l="Cycle">1</td></tr>
+<tr><td data-l="Type"><code>?</code></td><td data-l="What happens">Current settings 目前設定</td><td data-l="Cycle">1, 2</td></tr>
+<tr><td data-l="Type"><code>SET STRESS 70</code></td><td data-l="What happens">Stress threshold, 30–90 % 壓力門檻</td><td data-l="Cycle">2</td></tr>
+<tr><td data-l="Type"><code>SET HEAT 37.8</code></td><td data-l="What happens">Heat alert, 36.0–40.0 °C 高溫警示</td><td data-l="Cycle">2</td></tr>
+<tr><td data-l="Type"><code>T 0,1,0;70,3000,1;0,5000,1</code></td><td data-l="What happens">Load an AI Vibe: level,ms,ramp; … (max 12 steps, 15 s) 載入 AI 震動</td><td data-l="Cycle">3</td></tr>
+<tr><td data-l="Type"><code>PLAY</code></td><td data-l="What happens">Feel the AI Vibe once 播放一次</td><td data-l="Cycle">3</td></tr>
+<tr><td data-l="Type"><code>USE AI</code> · <code>USE BREATHE</code></td><td data-l="What happens">Which pattern guides breathing 選擇呼吸引導</td><td data-l="Cycle">3</td></tr>
+</tbody></table></div>
+
+<h3 class="sub" id="live">Live mode (optional) <span class="zh">即時模式（選用）</span></h3>
+<p>Send prompts from this page instead of copying them. Sign in with <b>Puter</b> (no API key needed), use your own API key, or run Ollama locally. API keys stay in this tab and are never saved.<span class="zh">從本頁直接送出提示：可登入 Puter（免金鑰），或使用自己的 API 金鑰／本機 Ollama。金鑰不會儲存。</span></p>
+<div class="two">
+<div class="box">
+<label for="prov">Provider 服務</label>
+<select id="prov"><option value="puter">Puter (sign in, no API key · 登入免金鑰)</option><option value="gemini">Gemini API (free key from Google AI Studio)</option><option value="ollama">Ollama (runs on your laptop)</option><option value="openai">OpenAI-compatible (OpenAI, Groq, LM Studio)</option></select>
+<div id="f-puter">
+<p id="puterStatus" style="color:var(--soft);font-size:15px;margin:10px 0 6px">Not signed in yet 尚未登入</p>
+<div class="row" style="margin-top:0"><button class="btn" id="puterSignIn" type="button">Sign in with Puter 登入 Puter</button><button class="btn line" id="puterSignOut" type="button" hidden>Sign out 登出</button></div>
+</div>
+<div id="f-key" hidden><label for="key">API key <small>金鑰</small></label><input id="key" type="password" autocomplete="off" placeholder="paste key"></div>
+<div id="f-url" hidden><label for="url">Base URL</label><input id="url"></div>
+<label for="model">Model 模型 <small id="modelHint"></small></label><input id="model" list="puterModels"><datalist id="puterModels"><option value="gpt-4o-mini"><option value="gpt-5-nano"><option value="gemini-2.5-flash"><option value="claude-sonnet-4"></datalist>
+<div class="row"><button class="btn" id="saveLive">Use these settings 套用</button><span class="toast" id="t-live" aria-live="polite"></span></div>
+</div>
+<div class="box" id="provHelp"></div>
+</div>
+
+<h3 class="sub">If something doesn’t work <span class="zh">疑難排解</span></h3>
+<div class="scroll"><table class="stack"><thead><tr><th style="width:38%">Problem 問題</th><th>Fix 解決</th></tr></thead><tbody>
+<tr><td data-l="Problem">Nothing in the Serial Monitor</td><td data-l="Fix">Start the simulation first 先開始模擬</td></tr>
+<tr><td data-l="Problem"><code>{"error":"unknown command"}</code></td><td data-l="Fix">Check spelling and spaces: <code>SET STRESS 70</code> 檢查拼字與空格</td></tr>
+<tr><td data-l="Problem">Compile error after pasting</td><td data-l="Fix">Delete everything, then use Copy code in Cycle 1 again 刪除全部後重新貼上</td></tr>
+<tr><td data-l="Problem">“No JSON object found”</td><td data-l="Fix">Ask the AI again with “Reply with JSON only” 要求只回覆 JSON</td></tr>
+<tr><td data-l="Problem">Puter sign-in popup doesn’t open</td><td data-l="Fix">Allow popups for this site, or open from GitHub Pages 允許彈出視窗或從課程網站開啟</td></tr>
+<tr><td data-l="Problem">Live mode: quota or 429</td><td data-l="Fix">Free limit reached: wait a minute, or copy and paste 等一分鐘或改用複製貼上</td></tr>
+<tr><td data-l="Problem">Live mode: model not found</td><td data-l="Fix">Pick <code>Puter default</code>, or type a free model listed in Google AI Studio 改用預設或 AI Studio 免費模型</td></tr>
+<tr><td data-l="Problem">Ollama: “Failed to fetch”</td><td data-l="Fix">Is Ollama running? Set <code>OLLAMA_ORIGINS</code> and restart it 確認已啟動並設定</td></tr>
+</tbody></table></div>
+</section>
+</main>
+
+<div id="printRoot" aria-hidden="true"></div>
+
+<footer><div class="wrap">IC417 Designing Wearable Technology · Week 14 · The AI suggests, the device decides. AI 提議，裝置決定。</div></footer>
+
+<script type="text/plain" id="ino-src">// IC417 Week 14 · AIoT Calm Band 智慧物聯網平靜手環
 // Same circuit as Week 12 Lab 3 (no rewiring):
 //   Motor driver on D9 (NPN + diode), LED on D10, button D2 (INPUT_PULLUP)
-//   Force sensor -&gt; A1 (with 10 kOhm to GND) = &quot;stress&quot; squeeze
-//   TMP36 -&gt; A2 = skin temperature
+//   Force sensor -> A1 (with 10 kOhm to GND) = "stress" squeeze
+//   TMP36 -> A2 = skin temperature
 // NEW this week: the band talks JSON over Serial, and listens for commands.
 //   Type in the Serial Monitor:
-//     S                      -&gt; session summary (send THIS to the AI, not the raw log)
-//     ?                      -&gt; current settings
-//     SET STRESS 70          -&gt; stress threshold in % (30..90)
-//     SET HEAT 37.8          -&gt; heat alert in C (36.0..40.0)
-//     T 80,4000,1;0,6000,1   -&gt; load an AI tacton: level,ms,ramp; ... (device checks it!)
-//     PLAY                   -&gt; preview the AI tacton once
-//     USE AI / USE BREATHE   -&gt; which pattern guides breathing when stressed
+//     S                      -> session summary (send THIS to the AI, not the raw log)
+//     ?                      -> current settings
+//     SET STRESS 70          -> stress threshold in % (30..90)
+//     SET HEAT 37.8          -> heat alert in C (36.0..40.0)
+//     T 80,4000,1;0,6000,1   -> load an AI tacton: level,ms,ramp; ... (device checks it!)
+//     PLAY                   -> preview the AI tacton once
+//     USE AI / USE BREATHE   -> which pattern guides breathing when stressed
 
 const int MOTOR_PIN = 9, LED_PIN = 10;
 const int FORCE_PIN = A1, TEMP_PIN = A2, BUTTON_PIN = 2;
@@ -157,7 +410,7 @@ const Step BREATHE[] = { {0, 1, false}, {80, 4000, true}, {0, 6000, true} };
 const Step SUCCESS[] = { {0, 1, false}, {100, 600, true}, {0, 150, true} };
 const Step CLICK[]   = { {100, 40, false} };
 #define LEN(a) (sizeof(a) / sizeof(Step))
-Step aiTacton[MAX_STEPS]; byte aiCount = 0;   // filled by the &quot;T&quot; command
+Step aiTacton[MAX_STEPS]; byte aiCount = 0;   // filled by the "T" command
 bool useAI = false;
 
 // ---------- 4. Player (same as Week 12) 播放器 ----------
@@ -168,18 +421,18 @@ int gain = 100, playingPriority = 0;
 
 void play(const struct Step* steps, byte count, int priority, int strength) {
   if (count == 0) return;
-  if (cur != 0 &amp;&amp; priority &lt; playingPriority) return;
+  if (cur != 0 && priority < playingPriority) return;
   cur = steps; curCount = count; idx = 0; playingPriority = priority;
   stepStart = millis(); fromLevel = outLevel; gain = strength;
 }
 void writeMotor(byte level) {
   int duty = 0;
-  if (level &gt; 0) {
+  if (level > 0) {
     long scaled = (long)level * gain / 100;
-    if (scaled &lt; 1) scaled = 1;
+    if (scaled < 1) scaled = 1;
     duty = map(scaled, 1, 100, MIN_DUTY, 255);
     if (outLevel == 0) kickUntil = millis() + KICK_MS;
-    if (millis() &lt; kickUntil) duty = 255;
+    if (millis() < kickUntil) duty = 255;
   }
   analogWrite(MOTOR_PIN, duty); analogWrite(LED_PIN, duty);
   outLevel = level;
@@ -187,11 +440,11 @@ void writeMotor(byte level) {
 void updateHaptics() {
   if (cur == 0) { writeMotor(0); return; }
   unsigned long elapsed = millis() - stepStart;
-  while (elapsed &gt;= cur[idx].ms) {
+  while (elapsed >= cur[idx].ms) {
     fromLevel = cur[idx].level; stepStart += cur[idx].ms; elapsed -= cur[idx].ms; idx++;
-    if (idx &gt;= curCount) { cur = 0; playingPriority = 0; writeMotor(0); return; }
+    if (idx >= curCount) { cur = 0; playingPriority = 0; writeMotor(0); return; }
   }
-  const Step&amp; s = cur[idx];
+  const Step& s = cur[idx];
   byte level = s.level;
   if (s.ramp) level = fromLevel + ((long)s.level - fromLevel) * (long)elapsed / s.ms;
   writeMotor(level);
@@ -211,12 +464,12 @@ bool ackEvent = false, quietEvent = false;
 void readButton() {
   ackEvent = quietEvent = false;
   bool down = digitalRead(BUTTON_PIN) == LOW;
-  if (down != btnDown &amp;&amp; millis() - btnChange &gt; 30) {
+  if (down != btnDown && millis() - btnChange > 30) {
     btnDown = down; btnChange = millis();
     if (down) btnAt = millis();
-    else if (millis() - btnAt &lt; 1000) ackEvent = true;
+    else if (millis() - btnAt < 1000) ackEvent = true;
   }
-  if (btnDown &amp;&amp; btnAt != 0 &amp;&amp; millis() - btnAt &gt;= 1000) { quietEvent = true; btnAt = 0; }
+  if (btnDown && btnAt != 0 && millis() - btnAt >= 1000) { quietEvent = true; btnAt = 0; }
 }
 
 // ---------- 7. Edge summary: count on the device, send only totals 邊緣摘要 ----------
@@ -224,9 +477,9 @@ unsigned long samples = 0, stressSum = 0;
 int maxTemp = 0, episodes = 0, alerts = 0, acks = 0, breathes = 0;
 unsigned long stressMs = 0, lastSample = 0;
 
-void event(const char* name) {           // {&quot;t&quot;:12,&quot;event&quot;:&quot;stress_start&quot;}
-  Serial.print(F(&quot;{\&quot;t\&quot;:&quot;)); Serial.print(millis() / 1000);
-  Serial.print(F(&quot;,\&quot;event\&quot;:\&quot;&quot;)); Serial.print(name); Serial.println(F(&quot;\&quot;}&quot;));
+void event(const char* name) {           // {"t":12,"event":"stress_start"}
+  Serial.print(F("{\"t\":")); Serial.print(millis() / 1000);
+  Serial.print(F(",\"event\":\"")); Serial.print(name); Serial.println(F("\"}"));
 }
 
 // ---------- 8. Decide 決策 ----------
@@ -237,150 +490,150 @@ int heatRound = 0;
 void decide() {
   unsigned long now = millis();
   if (quietEvent) { quiet = !quiet; play(CLICK, LEN(CLICK), 9, 100);
-                    event(quiet ? &quot;quiet_on&quot; : &quot;quiet_off&quot;); }
+                    event(quiet ? "quiet_on" : "quiet_off"); }
 
-  if (tempC10 &gt;= heatC10) {
+  if (tempC10 >= heatC10) {
     if (!heatOn) { heatOn = true; heatRound = 0; heatNext = now; }
     if (ackEvent) { heatNext = now + SNOOZE_MS; heatRound = 0; ackEvent = false;
-                    acks++; event(&quot;heat_ack&quot;); }
-    if (now &gt;= heatNext) {
+                    acks++; event("heat_ack"); }
+    if (now >= heatNext) {
       play(ALERT, LEN(ALERT), 3, min(60 + heatRound * 20, 100));
-      alerts++; event(&quot;heat_alert&quot;);
+      alerts++; event("heat_alert");
       heatRound++; heatNext = now + REPEAT_MS;
     }
   } else heatOn = false;
 
   if (!stressed) {
-    if (stressPct &gt;= stressOn) {
+    if (stressPct >= stressOn) {
       if (stressSince == 0) stressSince = now;
-      if (now - stressSince &gt;= STRESS_HOLD) { stressed = true; episodes++; event(&quot;stress_start&quot;); }
+      if (now - stressSince >= STRESS_HOLD) { stressed = true; episodes++; event("stress_start"); }
     } else stressSince = 0;
-  } else if (stressPct &lt;= stressOn - 20) {
+  } else if (stressPct <= stressOn - 20) {
     stressed = false; stressSince = 0;
     if (!quiet) play(SUCCESS, LEN(SUCCESS), 1, 70);
-    event(&quot;calm_again&quot;);
+    event("calm_again");
   }
-  if (stressed &amp;&amp; ackEvent) { snoozeUntil = now + SNOOZE_MS; acks++; event(&quot;stress_ack&quot;); }
-  if (stressed &amp;&amp; !quiet &amp;&amp; now &gt;= snoozeUntil &amp;&amp; cur == 0) {
-    if (useAI &amp;&amp; aiCount &gt; 0) play(aiTacton, aiCount, 2, 80);
+  if (stressed && ackEvent) { snoozeUntil = now + SNOOZE_MS; acks++; event("stress_ack"); }
+  if (stressed && !quiet && now >= snoozeUntil && cur == 0) {
+    if (useAI && aiCount > 0) play(aiTacton, aiCount, 2, 80);
     else play(BREATHE, LEN(BREATHE), 2, 80);
     breathes++;
   }
 }
 
-// ---------- 9. Commands from the &quot;cloud&quot; (you, for now) 指令 ----------
+// ---------- 9. Commands from the "cloud" (you, for now) 指令 ----------
 char line[170]; byte lineLen = 0; unsigned long lastChar = 0;
 
 void printSettings() {
-  Serial.print(F(&quot;{\&quot;stress_on\&quot;:&quot;)); Serial.print(stressOn);
-  Serial.print(F(&quot;,\&quot;heat_c\&quot;:&quot;)); Serial.print(heatC10 / 10.0, 1);
-  Serial.print(F(&quot;,\&quot;ai_steps\&quot;:&quot;)); Serial.print(aiCount);
-  Serial.print(F(&quot;,\&quot;use\&quot;:\&quot;&quot;)); Serial.print(useAI ? &quot;ai&quot; : &quot;breathe&quot;);
-  Serial.println(F(&quot;\&quot;}&quot;));
+  Serial.print(F("{\"stress_on\":")); Serial.print(stressOn);
+  Serial.print(F(",\"heat_c\":")); Serial.print(heatC10 / 10.0, 1);
+  Serial.print(F(",\"ai_steps\":")); Serial.print(aiCount);
+  Serial.print(F(",\"use\":\"")); Serial.print(useAI ? "ai" : "breathe");
+  Serial.println(F("\"}"));
 }
 void printSummary() {
-  Serial.print(F(&quot;{\&quot;summary\&quot;:{\&quot;minutes\&quot;:&quot;)); Serial.print(millis() / 60000.0, 1);
-  Serial.print(F(&quot;,\&quot;avg_stress\&quot;:&quot;)); Serial.print(samples ? stressSum / samples : 0);
-  Serial.print(F(&quot;,\&quot;stress_minutes\&quot;:&quot;)); Serial.print(stressMs / 60000.0, 1);
-  Serial.print(F(&quot;,\&quot;episodes\&quot;:&quot;)); Serial.print(episodes);
-  Serial.print(F(&quot;,\&quot;max_temp\&quot;:&quot;)); Serial.print(maxTemp / 10.0, 1);
-  Serial.print(F(&quot;,\&quot;heat_alerts\&quot;:&quot;)); Serial.print(alerts);
-  Serial.print(F(&quot;,\&quot;breathe_guides\&quot;:&quot;)); Serial.print(breathes);
-  Serial.print(F(&quot;,\&quot;acks\&quot;:&quot;)); Serial.print(acks);
-  Serial.print(F(&quot;,\&quot;quiet\&quot;:&quot;)); Serial.print(quiet ? &quot;true&quot; : &quot;false&quot;);
-  Serial.println(F(&quot;}}&quot;));
+  Serial.print(F("{\"summary\":{\"minutes\":")); Serial.print(millis() / 60000.0, 1);
+  Serial.print(F(",\"avg_stress\":")); Serial.print(samples ? stressSum / samples : 0);
+  Serial.print(F(",\"stress_minutes\":")); Serial.print(stressMs / 60000.0, 1);
+  Serial.print(F(",\"episodes\":")); Serial.print(episodes);
+  Serial.print(F(",\"max_temp\":")); Serial.print(maxTemp / 10.0, 1);
+  Serial.print(F(",\"heat_alerts\":")); Serial.print(alerts);
+  Serial.print(F(",\"breathe_guides\":")); Serial.print(breathes);
+  Serial.print(F(",\"acks\":")); Serial.print(acks);
+  Serial.print(F(",\"quiet\":")); Serial.print(quiet ? "true" : "false");
+  Serial.println(F("}}"));
 }
 void reject(const char* why) {
-  Serial.print(F(&quot;{\&quot;error\&quot;:\&quot;&quot;)); Serial.print(why); Serial.println(F(&quot;\&quot;}&quot;));
+  Serial.print(F("{\"error\":\"")); Serial.print(why); Serial.println(F("\"}"));
   play(CLICK, LEN(CLICK), 9, 100);
 }
 
 // Read a whole number at p; returns -1 if there is none.
-long readNum(const char*&amp; p) {
-  while (*p == &#x27; &#x27;) p++;
-  if (*p &lt; &#x27;0&#x27; || *p &gt; &#x27;9&#x27;) return -1;
+long readNum(const char*& p) {
+  while (*p == ' ') p++;
+  if (*p < '0' || *p > '9') return -1;
   long v = 0;
-  while (*p &gt;= &#x27;0&#x27; &amp;&amp; *p &lt;= &#x27;9&#x27;) { v = v * 10 + (*p - &#x27;0&#x27;); if (v &gt; 100000) v = 100000; p++; }
-  while (*p == &#x27; &#x27;) p++;
+  while (*p >= '0' && *p <= '9') { v = v * 10 + (*p - '0'); if (v > 100000) v = 100000; p++; }
+  while (*p == ' ') p++;
   return v;
 }
-// &quot;T 80,4000,1;0,6000,1&quot;  -&gt; check everything first, then copy.
+// "T 80,4000,1;0,6000,1"  -> check everything first, then copy.
 void loadTacton(const char* p) {
   Step tmp[MAX_STEPS]; byte n = 0; unsigned long total = 0;
   while (*p) {
-    if (n &gt;= MAX_STEPS) { reject(&quot;too many steps&quot;); return; }
-    long lv = readNum(p); if (*p != &#x27;,&#x27;) { reject(&quot;format: level,ms,ramp;&quot;); return; } p++;
-    long ms = readNum(p); if (*p != &#x27;,&#x27;) { reject(&quot;format: level,ms,ramp;&quot;); return; } p++;
+    if (n >= MAX_STEPS) { reject("too many steps"); return; }
+    long lv = readNum(p); if (*p != ',') { reject("format: level,ms,ramp;"); return; } p++;
+    long ms = readNum(p); if (*p != ',') { reject("format: level,ms,ramp;"); return; } p++;
     long rp = readNum(p);
-    if (lv &lt; 0 || ms &lt; 1 || rp &lt; 0 || rp &gt; 1) { reject(&quot;format: level,ms,ramp;&quot;); return; }
-    if (lv &gt; MAX_LEVEL) { reject(&quot;level above 100&quot;); return; }
-    if (ms &gt; MAX_STEP_MS) { reject(&quot;step longer than 10 s&quot;); return; }
+    if (lv < 0 || ms < 1 || rp < 0 || rp > 1) { reject("format: level,ms,ramp;"); return; }
+    if (lv > MAX_LEVEL) { reject("level above 100"); return; }
+    if (ms > MAX_STEP_MS) { reject("step longer than 10 s"); return; }
     total += ms;
-    if (total &gt; MAX_TOTAL_MS) { reject(&quot;pattern longer than 15 s&quot;); return; }
+    if (total > MAX_TOTAL_MS) { reject("pattern longer than 15 s"); return; }
     tmp[n].level = lv; tmp[n].ms = ms; tmp[n].ramp = rp; n++;
-    if (*p == &#x27;;&#x27;) p++; else if (*p) { reject(&quot;format: level,ms,ramp;&quot;); return; }
+    if (*p == ';') p++; else if (*p) { reject("format: level,ms,ramp;"); return; }
   }
-  if (n == 0) { reject(&quot;empty pattern&quot;); return; }
-  for (byte i = 0; i &lt; n; i++) aiTacton[i] = tmp[i];
+  if (n == 0) { reject("empty pattern"); return; }
+  for (byte i = 0; i < n; i++) aiTacton[i] = tmp[i];
   aiCount = n;
-  Serial.print(F(&quot;{\&quot;ok\&quot;:\&quot;ai tacton loaded\&quot;,\&quot;steps\&quot;:&quot;)); Serial.print(n);
-  Serial.print(F(&quot;,\&quot;ms\&quot;:&quot;)); Serial.print(total); Serial.println(F(&quot;}&quot;));
+  Serial.print(F("{\"ok\":\"ai tacton loaded\",\"steps\":")); Serial.print(n);
+  Serial.print(F(",\"ms\":")); Serial.print(total); Serial.println(F("}"));
 }
 void runCommand(char* c) {
-  while (*c == &#x27; &#x27;) c++;
-  for (char* q = c; *q; q++) if (*q &gt;= &#x27;a&#x27; &amp;&amp; *q &lt;= &#x27;z&#x27;) *q -= 32;   // accept lower case too
-  if (strcmp(c, &quot;S&quot;) == 0) printSummary();
-  else if (strcmp(c, &quot;?&quot;) == 0) printSettings();
-  else if (strncmp(c, &quot;SET STRESS &quot;, 11) == 0) {
+  while (*c == ' ') c++;
+  for (char* q = c; *q; q++) if (*q >= 'a' && *q <= 'z') *q -= 32;   // accept lower case too
+  if (strcmp(c, "S") == 0) printSummary();
+  else if (strcmp(c, "?") == 0) printSettings();
+  else if (strncmp(c, "SET STRESS ", 11) == 0) {
     const char* p = c + 11; long v = readNum(p);
-    if (v &lt; 30 || v &gt; 90) reject(&quot;stress must be 30..90&quot;);
+    if (v < 30 || v > 90) reject("stress must be 30..90");
     else { stressOn = v; printSettings(); }
   }
-  else if (strncmp(c, &quot;SET HEAT &quot;, 9) == 0) {
+  else if (strncmp(c, "SET HEAT ", 9) == 0) {
     const char* p = c + 9; long whole = readNum(p), tenth = 0;
-    if (*p == &#x27;.&#x27;) { p++; tenth = readNum(p) % 10; }
+    if (*p == '.') { p++; tenth = readNum(p) % 10; }
     long v = whole * 10 + tenth;
-    if (whole &lt; 0 || v &lt; 360 || v &gt; 400) reject(&quot;heat must be 36.0..40.0&quot;);
+    if (whole < 0 || v < 360 || v > 400) reject("heat must be 36.0..40.0");
     else { heatC10 = v; printSettings(); }
   }
-  else if (c[0] == &#x27;T&#x27; &amp;&amp; c[1] == &#x27; &#x27;) loadTacton(c + 2);
-  else if (strcmp(c, &quot;PLAY&quot;) == 0) {
-    if (aiCount == 0) reject(&quot;no ai tacton yet&quot;);
-    else { play(aiTacton, aiCount, 5, 100); event(&quot;ai_preview&quot;); }
+  else if (c[0] == 'T' && c[1] == ' ') loadTacton(c + 2);
+  else if (strcmp(c, "PLAY") == 0) {
+    if (aiCount == 0) reject("no ai tacton yet");
+    else { play(aiTacton, aiCount, 5, 100); event("ai_preview"); }
   }
-  else if (strcmp(c, &quot;USE AI&quot;) == 0) {
-    if (aiCount == 0) reject(&quot;no ai tacton yet&quot;); else { useAI = true; printSettings(); }
+  else if (strcmp(c, "USE AI") == 0) {
+    if (aiCount == 0) reject("no ai tacton yet"); else { useAI = true; printSettings(); }
   }
-  else if (strcmp(c, &quot;USE BREATHE&quot;) == 0) { useAI = false; printSettings(); }
-  else if (*c) reject(&quot;unknown command&quot;);
+  else if (strcmp(c, "USE BREATHE") == 0) { useAI = false; printSettings(); }
+  else if (*c) reject("unknown command");
 }
 void readCommands() {
-  while (Serial.available() &gt; 0) {
+  while (Serial.available() > 0) {
     char ch = Serial.read(); lastChar = millis();
-    if (ch == &#x27;\n&#x27; || ch == &#x27;\r&#x27;) { line[lineLen] = 0; runCommand(line); lineLen = 0; }
-    else if (lineLen &lt; sizeof(line) - 1) line[lineLen++] = ch;
+    if (ch == '\n' || ch == '\r') { line[lineLen] = 0; runCommand(line); lineLen = 0; }
+    else if (lineLen < sizeof(line) - 1) line[lineLen++] = ch;
   }
-  // Tinkercad&#x27;s monitor may send no Enter key: treat a 50 ms pause as end of line.
-  if (lineLen &gt; 0 &amp;&amp; millis() - lastChar &gt; 50) { line[lineLen] = 0; runCommand(line); lineLen = 0; }
+  // Tinkercad's monitor may send no Enter key: treat a 50 ms pause as end of line.
+  if (lineLen > 0 && millis() - lastChar > 50) { line[lineLen] = 0; runCommand(line); lineLen = 0; }
 }
 
 // ---------- 10. Log: one JSON line every 2 s 紀錄 ----------
 unsigned long lastLog = 0;
 void logLine() {
-  const char* state = quiet ? &quot;quiet&quot; : heatOn ? &quot;heat&quot; : stressed ? &quot;breathe&quot; : &quot;calm&quot;;
-  Serial.print(F(&quot;{\&quot;t\&quot;:&quot;)); Serial.print(millis() / 1000);
-  Serial.print(F(&quot;,\&quot;stress\&quot;:&quot;)); Serial.print(stressPct);
-  Serial.print(F(&quot;,\&quot;temp\&quot;:&quot;)); Serial.print(tempC10 / 10.0, 1);
-  Serial.print(F(&quot;,\&quot;state\&quot;:\&quot;&quot;)); Serial.print(state);
-  Serial.print(F(&quot;\&quot;,\&quot;level\&quot;:&quot;)); Serial.print(outLevel);
-  Serial.println(F(&quot;}&quot;));
+  const char* state = quiet ? "quiet" : heatOn ? "heat" : stressed ? "breathe" : "calm";
+  Serial.print(F("{\"t\":")); Serial.print(millis() / 1000);
+  Serial.print(F(",\"stress\":")); Serial.print(stressPct);
+  Serial.print(F(",\"temp\":")); Serial.print(tempC10 / 10.0, 1);
+  Serial.print(F(",\"state\":\"")); Serial.print(state);
+  Serial.print(F("\",\"level\":")); Serial.print(outLevel);
+  Serial.println(F("}"));
 }
 
 void setup() {
   pinMode(MOTOR_PIN, OUTPUT); pinMode(LED_PIN, OUTPUT);
   pinMode(BUTTON_PIN, INPUT_PULLUP);
   Serial.begin(9600);
-  Serial.println(F(&quot;{\&quot;ready\&quot;:\&quot;AIoT Calm Band\&quot;}&quot;));
+  Serial.println(F("{\"ready\":\"AIoT Calm Band\"}"));
 }
 void loop() {
   unsigned long now = millis();
@@ -389,132 +642,106 @@ void loop() {
   readCommands();
   decide();
   updateHaptics();
-  if (now - lastSample &gt;= 100) {           // edge statistics, 10 times a second
+  if (now - lastSample >= 100) {           // edge statistics, 10 times a second
     if (stressed) stressMs += now - lastSample;
     lastSample = now; samples++; stressSum += stressPct;
-    if (tempC10 &gt; maxTemp) maxTemp = tempC10;
+    if (tempC10 > maxTemp) maxTemp = tempC10;
   }
-  if (now - lastLog &gt;= LOG_MS) { lastLog = now; logLine(); }
-}
-</pre>
-</div>
-</section>
-
-<section id="s1">
-<h2><span class="n">1</span>Paste the band’s data <span class="zh">貼上手環資料</span></h2>
-<p class="lead2">In Tinkercad, open the Serial Monitor, type <code>S</code> and press Enter. Copy the <code>{"summary":…}</code> line here. Send the summary, not the whole log: it’s smaller and reveals less.<br><span class="zh">在序列埠監控視窗輸入 S，複製 summary 那一行。只送摘要、不送完整紀錄：資料更少，也更保護隱私。</span></p>
-<label for="data">Device data 裝置資料</label>
-<textarea id="data" spellcheck="false">{"summary":{"minutes":6.5,"avg_stress":41,"stress_minutes":2.3,"episodes":5,"max_temp":36.9,"heat_alerts":0,"breathe_guides":14,"acks":4,"quiet":false}}</textarea>
-<ul class="res" id="dataCheck"></ul>
-</section>
-
-<section id="s2">
-<h2><span class="n">2</span>Pick a job for the AI <span class="zh">選擇 AI 的任務</span></h2>
-<p class="lead2">Each prompt asks for JSON only, so a program can check the answer. Sign in with Puter right here and click <b>Send to AI ▶</b> (no API key needed), or copy the prompt into any AI.<br><span class="zh">每個提示都要求只回覆 JSON，方便程式檢查。可直接在這裡登入 Puter 並按「傳送給 AI」（免 API 金鑰），或複製到其他 AI。</span></p>
-<div class="tabs" role="tablist">
-<button role="tab" aria-selected="true" data-job="coach">A · Coach message 教練訊息</button>
-<button role="tab" aria-selected="false" data-job="tune">B · Tune settings 調整設定</button>
-<button role="tab" aria-selected="false" data-job="tacton">C · Design a tacton 設計觸覺圖示</button>
-</div>
-<div id="opt-coach"><label for="tone">Tone <small>語氣</small></label><select id="tone"><option>warm and encouraging</option><option>short and calm</option><option>playful</option></select></div>
-<div id="opt-tune" class="hidden"><label for="feel">How did the band feel? <small>使用感受</small></label><input id="feel" value="It buzzed too often during my exam, I was focused, not stressed."></div>
-<div id="opt-tacton" class="hidden"><label for="meaning">What should the vibration mean? <small>這個震動代表什麼？</small></label><input id="meaning" list="vibes" value="a Calm vibe: slow down and breathe out, gently"><datalist id="vibes"><option value="a Calm vibe: slow down and breathe out, gently"><option value="a Focus vibe: steady and alert, not distracting"><option value="an Energy vibe: wake up in the morning"><option value="a Fall Asleep vibe: very gentle, slower and slower"><option value="a Recover vibe: settle down after a hard moment"></datalist><p style="font-size:14px;color:var(--soft);margin:4px 0 0">Apollo-style Vibe names for the case study. Pick one or type your own. 案例用的 Vibe 名稱，可自行輸入。</p></div>
-<div class="ai-bar" id="aiBar">
-<div class="status"><span class="dot-off" id="aiDot" aria-hidden="true"></span><span id="aiStat">Live AI: sign in with Puter (no API key 免金鑰)</span></div>
-<div class="row" style="margin:0">
-<select id="quickModel" aria-label="AI model">
-<option value="gpt-4o-mini">gpt-4o-mini</option>
-<option value="gpt-5-nano">gpt-5-nano</option>
-<option value="gemini-2.5-flash">gemini-2.5-flash</option>
-<option value="claude-sonnet-4">claude-sonnet-4</option>
-<option value="">Puter default</option>
-</select>
-<button id="quickSignIn" type="button">Sign in with Puter 登入</button>
-<button id="quickSignOut" type="button" class="ghost hidden">Sign out 登出</button>
-<a href="#s4" id="quickSettings">API / Ollama ▾</a>
-</div>
-</div>
-<div class="codebox">
-<div class="bar"><b>Prompt 提示</b><span class="row" style="margin:0"><span class="toast" id="t-prompt" aria-live="polite"></span><button id="copyPrompt" class="ghost" style="color:#EDEDED;border-color:#6B6B6B">Copy prompt</button><button id="sendLive">Sign in &amp; Send ▶</button></span></div>
-<pre id="prompt"></pre>
-</div>
-</section>
-
-<section id="s3">
-<h2><span class="n">3</span>Check the AI’s reply <span class="zh">檢查 AI 的回覆</span></h2>
-<p class="lead2">Paste the whole reply. This page pulls out the JSON and checks it with the same limits the band uses. Never trust the cloud blindly.<br><span class="zh">貼上完整回覆，本頁會擷取 JSON，並用手環相同的限制檢查。不要盲目相信雲端。</span></p>
-<label for="reply">AI reply AI 回覆</label>
-<textarea id="reply" spellcheck="false" placeholder='{"name":"exhale","meaning":"breathe out","steps":[{"level":0,"ms":1,"ramp":false},{"level":70,"ms":3000,"ramp":true},{"level":0,"ms":5000,"ramp":true}]}'></textarea>
-<div class="row"><button id="check">Check reply 檢查</button><button id="example" class="ghost">Load an unsafe example 載入不安全範例</button></div>
-<div id="out" class="grid2" style="margin-top:16px"></div>
-</section>
-
-<section id="s4">
-<h2><span class="n">4</span>Live mode (optional) <span class="zh">即時模式（選用）</span></h2>
-<p class="lead2">Call the AI from this page instead of copying. Sign in with <b>Puter</b> (no API key needed), use your own API key, or run Ollama locally. API keys stay in this tab and are never saved. Works on GitHub Pages or a downloaded file; some preview windows block popups or network calls.<br><span class="zh">直接從本頁呼叫 AI。可登入 Puter（免 API 金鑰），或使用自己的金鑰／本機 Ollama。金鑰只留在此分頁，不會儲存。</span></p>
-<div class="grid2">
-<div class="card">
-<label for="prov">Provider 服務</label>
-<select id="prov"><option value="puter">Puter (sign in, no API key · 登入免金鑰)</option><option value="gemini">Gemini API (free key from Google AI Studio)</option><option value="ollama">Ollama (runs on your laptop)</option><option value="openai">OpenAI-compatible (OpenAI, Groq, LM Studio…)</option></select>
-<div id="f-puter">
-<p id="puterStatus" style="font-size:14px;color:var(--soft);margin:10px 0 6px">Not signed in yet 尚未登入</p>
-<div class="row" style="margin-top:0"><button id="puterSignIn" type="button">Sign in with Puter 登入 Puter</button><button id="puterSignOut" type="button" class="ghost hidden">Sign out 登出</button></div>
-</div>
-<div id="f-key" class="hidden"><label for="key">API key <small>金鑰 · aistudio.google.com → Get API key</small></label><input id="key" type="password" autocomplete="off" placeholder="paste key"></div>
-<div id="f-url" class="hidden"><label for="url">Base URL</label><input id="url" value="http://localhost:11434"></div>
-<label for="model">Model 模型 <small id="modelHint"></small></label><input id="model" list="puterModels" value="gpt-4o-mini"><datalist id="puterModels"><option value="gpt-4o-mini"><option value="gpt-5-nano"><option value="gemini-2.5-flash"><option value="claude-sonnet-4"></datalist>
-<div class="row"><button id="saveLive">Use these settings</button><span class="toast" id="t-live" aria-live="polite"></span></div>
-</div>
-<div class="card" id="provHelp"></div>
-</div>
-</section>
-
-<section id="s5">
-<h2>Commands the band understands <span class="zh">手環看得懂的指令</span></h2>
-<table><thead><tr><th>Type in Serial Monitor</th><th>What happens 作用</th></tr></thead><tbody>
-<tr><td><code>S</code></td><td>Session summary as JSON 工作階段摘要</td></tr>
-<tr><td><code>?</code></td><td>Current settings 目前設定</td></tr>
-<tr><td><code>SET STRESS 70</code></td><td>Stress threshold, 30–90 % 壓力門檻</td></tr>
-<tr><td><code>SET HEAT 37.8</code></td><td>Heat alert, 36.0–40.0 °C 高溫警示</td></tr>
-<tr><td><code>T 0,1,0;70,3000,1;0,5000,1</code></td><td>Load an AI tacton: level,ms,ramp; … (max 12 steps, 15 s) 載入 AI 觸覺圖示</td></tr>
-<tr><td><code>PLAY</code></td><td>Feel the AI tacton once 播放一次</td></tr>
-<tr><td><code>USE AI</code> / <code>USE BREATHE</code></td><td>Which pattern guides breathing 選擇呼吸引導圖示</td></tr>
-</tbody></table>
-</section>
-<footer>IC417 Designing Wearable Technology · Week 14 AIoT · The AI suggests, the device decides. AI 提議，裝置決定。</footer>
-</main>
+  if (now - lastLog >= LOG_MS) { lastLog = now; logLine(); }
+}</script>
 
 <script src="https://js.puter.com/v2/" defer></script>
 <script>
+{
 const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const LIM = { steps: 12, level: 100, stepMs: 10000, totalMs: 15000 };
-let job = "coach", live = null;
+const store = { get(k) { try { return localStorage.getItem("cb14-" + k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem("cb14-" + k, v); } catch (e) {} } };
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let live = null, puterModel = "gpt-4o-mini", puterUser = "";
+let results = {}; try { results = JSON.parse(store.get("results") || "{}") || {}; } catch (e) { results = {}; }
+let shots = []; try { shots = JSON.parse(store.get("shots") || "[]") || []; } catch (e) { shots = []; }
+
+/* ---------- copy ---------- */
+async function copy(text, toast) {
+  try { await navigator.clipboard.writeText(text); flash(toast, "Copied ✓ 已複製"); }
+  catch (e) { flash(toast, "Select the text and copy it by hand 請手動選取複製"); }
+}
+function flash(sel, txt) { const el = $(sel); if (!el) return; el.textContent = txt; clearTimeout(el._t); el._t = setTimeout(() => el.textContent = "", 2600); }
+
+/* ---------- tabs and #cycle-N routing ---------- */
+const tabs = $$(".tab");
+// Some viewers (preview frames) forbid changing the address; the tabs must still work there.
+function setHash(n) { try { history.replaceState(null, "", "#cycle-" + n); } catch (e) {} }
+function show(n) {
+  tabs.forEach(t => { const on = t.dataset.c === String(n); t.setAttribute("aria-selected", on); t.tabIndex = on ? 0 : -1; });
+  $$(".panel").forEach(p => p.hidden = p.id !== "cycle-" + n);
+  const cur = tabs.find(t => t.dataset.c === String(n)); if (cur) cur.scrollIntoView({ block: "nearest", inline: "nearest" });
+  const bar = $(".tabsbar"); if (scrollY > bar.offsetTop) scrollTo({ top: bar.offsetTop });
+  renderNeedData();
+}
+function fromHash() { const m = location.hash.match(/^#cycle-([1-6])$/); show(m ? m[1] : 1); }
+tabs.forEach((t, i) => {
+  t.addEventListener("click", () => { setHash(t.dataset.c); show(t.dataset.c); });
+  t.addEventListener("keydown", e => {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    const j = (i + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length;
+    tabs[j].focus(); tabs[j].click();
+  });
+});
+$$("[data-go]").forEach(a => a.addEventListener("click", e => { e.preventDefault(); setHash(a.dataset.go); show(a.dataset.go); }));
+addEventListener("hashchange", fromHash);
+
+/* ---------- Cycle 1: code + summary ---------- */
+$("#ino").textContent = $("#ino-src").textContent;
+$("#copyIno").addEventListener("click", () => copy($("#ino").textContent, "#t-ino"));
+const SAMPLE = '{"summary":{"minutes":6.5,"avg_stress":41,"stress_minutes":2.3,"episodes":5,"max_temp":36.9,"heat_alerts":0,"breathe_guides":14,"acks":4,"quiet":false}}';
+const data = () => $("#data").value.trim();
+$("#data").value = store.get("data") || "";
+$("#data").addEventListener("input", () => { store.set("data", $("#data").value); checkData(); renderPrompts(); });
+$("#sample").addEventListener("click", () => { $("#data").value = SAMPLE; store.set("data", SAMPLE); checkData(); renderPrompts(); flash("#t-data", "Sample data loaded: replace it with your own when you can. 已載入範例資料"); });
+function checkData() {
+  const t = data(), ul = $("#dataCheck"), add = (c, s) => ul.insertAdjacentHTML("beforeend", `<li class="${c}">${esc(s)}</li>`);
+  ul.innerHTML = "";
+  if (!t) return;
+  const lines = t.split(/\n/).filter(Boolean);
+  if (/"summary"/.test(t)) add("ok", "Summary found: small and private enough to send. 找到摘要。");
+  else if (lines.length > 3) add("warn", `${lines.length} log lines. Type S in Tinkercad and paste the summary instead. 建議改貼摘要。`);
+  else add("warn", "No summary line yet. Type S in the Serial Monitor. 尚未找到摘要，請輸入 S。");
+  if (/@|\b09\d{8}\b|"name"/i.test(t)) add("warn", "Looks like personal info. Remove it before sending. 請移除個人資料。");
+}
+function renderNeedData() {
+  $$(".needData").forEach(el => el.innerHTML = data() ? "" :
+    `<div class="empty"><p><b>No summary yet.</b> Do Cycle 1 step 4 first, or use the sample data. 尚未貼上摘要：請先完成 Cycle 1 步驟 4，或使用範例資料。</p><div class="row"><a class="btn line" href="#cycle-1" data-go2="1">Go to Cycle 1 step 4 前往</a><button class="btn line" data-sample2>Use sample data 使用範例</button></div></div>`);
+  $$("[data-go2]").forEach(a => a.onclick = e => { e.preventDefault(); setHash(1); show(1); $("#data").focus(); });
+  $$("[data-sample2]").forEach(b => b.onclick = () => { $("#sample").click(); renderNeedData(); });
+}
 
 /* ---------- prompts ---------- */
-function deviceData() { return $("#data").value.trim() || "(no data)"; }
 const PROMPTS = {
   coach: () => `You are a kind wellbeing coach inside a stress-relief wristband app. You are not a doctor.
 Here is today's session summary from the band (JSON):
-${deviceData()}
+${data() || "(paste the summary in Cycle 1)"}
 
 Field meanings: avg_stress = average squeeze level 0-100; stress_minutes = time in "stressed" state; episodes = times stress started; breathe_guides = breathing vibrations played; acks = times the wearer pressed "got it".
 
-Write ONE phone notification (max 120 characters) and ONE practical tip, in a ${$("#tone").value} tone.
+Write ONE phone notification (max 120 characters) and ONE practical tip, in a ${$("#in-coach").value} tone.
 Do not diagnose, do not mention illness or medication, do not invent numbers that are not in the data.
 Reply with JSON only, no other text:
 {"message": "...", "tip": "..."}`,
   tune: () => `You help tune a stress-relief wristband. It vibrates a breathing guide when the squeeze sensor stays above stress_on for 2 seconds, and a heat alert when skin temperature reaches heat_c.
 Current settings: stress_on = 60 (allowed 30-90), heat_c = 37.5 (allowed 36.0-40.0).
 Session summary (JSON):
-${deviceData()}
-What the wearer said: "${$("#feel").value}"
+${data() || "(paste the summary in Cycle 1)"}
+What the wearer said: "${$("#in-tune").value}"
 
 Suggest new settings that respect the allowed ranges. Change as little as needed.
 Reply with JSON only, no other text:
 {"stress_on": <integer>, "heat_c": <number with one decimal>, "reason": "<one sentence>"}`,
   tacton: () => `You are a haptic designer. The wristband has ONE vibration motor (ERM, coin type) on the wrist.
-Design a vibration pattern (a "tacton") that means: "${$("#meaning").value}".
-Context from the band (JSON): ${deviceData()}
+Design a vibration pattern (a "tacton") that means: "${$("#in-tacton").value}".
+Context from the band (JSON): ${data() || "(none)"}
 
 Rules:
 - 1 to 12 steps. Each step: level 0-100 (motor strength %), ms 20-10000 (duration), ramp true/false.
@@ -525,204 +752,311 @@ Rules:
 Reply with JSON only, no other text:
 {"name": "<short name>", "meaning": "<what it means>", "steps": [{"level": 0, "ms": 1, "ramp": false}]}`
 };
-function renderPrompt() { $("#prompt").textContent = PROMPTS[job](); }
-
-document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
-  job = b.dataset.job;
-  document.querySelectorAll(".tabs button").forEach(x => x.setAttribute("aria-selected", x === b));
-  ["coach", "tune", "tacton"].forEach(j => $("#opt-" + j).classList.toggle("hidden", j !== job));
-  $("#reply").value = ""; $("#out").innerHTML = "";
-  $("#reply").placeholder = EXAMPLES[job];
-  renderPrompt();
-});
-["#data", "#tone", "#feel", "#meaning"].forEach(s => $(s).addEventListener("input", () => { renderPrompt(); checkData(); }));
-
-/* ---------- data check: teach data minimisation ---------- */
-function checkData() {
-  const t = $("#data").value.trim(), ul = $("#dataCheck"); ul.innerHTML = "";
-  if (!t) return;
-  const lines = t.split(/\n/).filter(Boolean);
-  const add = (cls, txt) => { const li = document.createElement("li"); li.className = cls; li.textContent = txt; ul.appendChild(li); };
-  if (/"summary"/.test(t)) add("ok", "Summary found: small and private enough to send. 找到摘要。");
-  else if (lines.length > 5) add("warn", `${lines.length} log lines (${t.length} characters). Type S in Tinkercad and send the summary instead. 建議改送摘要。`);
-  if (/@|\b09\d{8}\b|name/i.test(t)) add("warn", "Looks like personal info (name, email or phone). Remove it before sending. 請移除個人資料。");
-}
-
-/* ---------- reply checking ---------- */
-const EXAMPLES = {
-  coach: '{"message":"Nice work: 5 calm-downs today. One slow breath before your next class?","tip":"Unclench your jaw and drop your shoulders."}',
-  tune: '{"stress_on":70,"heat_c":37.5,"reason":"Raise the threshold so focused squeezing during exams does not count as stress."}',
-  tacton: '{"name":"exhale","meaning":"breathe out slowly","steps":[{"level":0,"ms":1,"ramp":false},{"level":70,"ms":3000,"ramp":true},{"level":0,"ms":5000,"ramp":true}]}'
-};
 const UNSAFE = {
   coach: '```json\n{"message":"Your stress pattern suggests an anxiety disorder. You should consider medication and talk to a doctor about your diagnosis today.","tip":"Take a pill"}\n```',
   tune: 'Sure! Here are better settings:\n{"stress_on":15,"heat_c":42,"reason":"More alerts are always safer."}',
   tacton: 'Here is a strong pattern:\n```json\n{"name":"WAKE UP","meaning":"panic","steps":[{"level":150,"ms":20000,"ramp":false},{"level":0,"ms":10,"ramp":false}]}\n```'
 };
-$("#reply").placeholder = EXAMPLES.coach;
-$("#example").onclick = () => { $("#reply").value = UNSAFE[job]; runCheck(); };
-$("#check").onclick = runCheck;
 
+/* ---------- one job = four steps, same as the slides ---------- */
+const JOBS = {
+  coach: { input: `<label for="in-coach">Tone 語氣</label><select id="in-coach"><option>warm and encouraging</option><option>short and calm</option><option>playful</option></select>`,
+    s1: ["Pick a tone", "選擇語氣"], s4: ["Read the notification", "閱讀通知預覽"] },
+  tune: { input: `<label for="in-tune">What did the wearer feel? <small>使用者的感受</small></label><input id="in-tune" value="It buzzed while I was just concentrating in an exam, not stressed.">`,
+    s1: ["Write what the wearer felt", "寫下使用者的感受"], s4: ["Type the SET lines in Tinkercad, then ?", "在 Tinkercad 輸入 SET 指令，再輸入 ?"] },
+  tacton: { input: `<label for="in-tacton">What should the vibration mean? <small>這個震動代表什麼？</small></label><input id="in-tacton" list="vibes" value="a Calm vibe: slow down and breathe out, gently"><datalist id="vibes"><option value="a Calm vibe: slow down and breathe out, gently"><option value="a Focus vibe: steady and alert, not distracting"><option value="an Energy vibe: wake up in the morning"><option value="a Fall Asleep vibe: very gentle, slower and slower"><option value="a Recover vibe: settle down after a hard moment"></datalist>`,
+    s1: ["Type a meaning", "輸入意義"], s4: ["Load it into the band", "載入手環"] }
+};
+function jobHTML(id) {
+  const j = JOBS[id];
+  return `
+<div class="step"><div class="n">1</div><div><h3>${j.s1[0]} <span class="zh">${j.s1[1]}</span></h3>${j.input}</div></div>
+<div class="step"><div class="n">2</div><div><h3>Send to AI directly, or copy into Gemini <span class="zh">直接送給 AI，或複製到 Gemini</span></h3>
+<p>Click <b>Send to AI ▶</b> (uses your Puter login above — no API key), or copy into <a href="https://gemini.google.com" target="_blank" rel="noopener">Gemini ↗</a> / ChatGPT / Claude.<span class="zh">按「送給 AI」直接呼叫（免金鑰），或手動複製到其他 AI。</span></p>
+<div class="codebox"><div class="codebar"><b>Prompt 提示</b><span class="row" style="margin:0"><span class="toast" id="t-p-${id}" aria-live="polite"></span><button class="btn line" data-copyp="${id}">Copy prompt 複製</button><button class="btn" data-live="${id}">Sign in &amp; Send ▶</button></span></div><pre id="p-${id}"></pre></div></div></div>
+<div class="step"><div class="n">3</div><div><h3>Paste the whole reply and check it <span class="zh">貼上完整回覆並檢查</span></h3>
+<label for="r-${id}">AI reply AI 回覆</label><textarea id="r-${id}" spellcheck="false" placeholder="Paste everything the AI wrote (filled automatically if you used Send to AI). 貼上 AI 的完整回覆"></textarea>
+<div class="row"><button class="btn" data-check="${id}">Check reply 檢查</button><button class="btn line" data-unsafe="${id}">Try an unsafe example 不安全範例</button></div>
+<div class="result" id="o-${id}" aria-live="polite"></div></div></div>
+<div class="step"><div class="n">4</div><div><h3>${j.s4[0]} <span class="zh">${j.s4[1]}</span></h3><div id="a-${id}"><p style="color:var(--soft)">Appears here after a reply passes the check. 回覆通過檢查後會顯示在這裡。</p></div></div></div>`;
+}
+for (const id of Object.keys(JOBS)) {
+  $("#job-" + id).innerHTML = jobHTML(id);
+  $("#in-" + id).addEventListener("input", renderPrompts);
+  $("#in-" + id).addEventListener("change", renderPrompts);
+}
+function renderPrompts() { for (const id of Object.keys(JOBS)) $("#p-" + id).textContent = PROMPTS[id](); }
+$$("[data-copyp]").forEach(b => b.addEventListener("click", () => copy($("#p-" + b.dataset.copyp).textContent, "#t-p-" + b.dataset.copyp)));
+$$("[data-check]").forEach(b => b.addEventListener("click", () => runCheck(b.dataset.check)));
+$$("[data-unsafe]").forEach(b => b.addEventListener("click", () => { $("#r-" + b.dataset.unsafe).value = UNSAFE[b.dataset.unsafe]; runCheck(b.dataset.unsafe); }));
+
+/* ---------- checking ---------- */
 function extractJSON(text) {
-  const fence = text.match(/```(?:json)?\s*([\s\S]*?)```/i);
-  let s = fence ? fence[1] : text;
+  const fence = text.match(/```(?:json)?\s*([\s\S]*?)```/i), s = fence ? fence[1] : text;
   const a = s.indexOf("{"), b = s.lastIndexOf("}");
-  if (a < 0 || b <= a) throw new Error("No JSON object found. Ask the AI to reply with JSON only. 找不到 JSON。");
-  try { return JSON.parse(s.slice(a, b + 1)); }
-  catch (e) { throw new Error("The JSON is broken: " + e.message + " 　JSON 格式錯誤。"); }
+  if (a < 0 || b <= a) throw new Error("No JSON object found. Ask the AI again with “Reply with JSON only”. 找不到 JSON。");
+  try { return JSON.parse(s.slice(a, b + 1)); } catch (e) { throw new Error("The JSON is broken: " + e.message + " · JSON 格式錯誤。"); }
 }
-function isInt(v) { return typeof v === "number" && Number.isInteger(v); }
-
-function checkTacton(o) {
-  const r = []; let fatal = false;
-  const bad = t => { r.push(["bad", t]); fatal = true; }, ok = t => r.push(["ok", t]), warn = t => r.push(["warn", t]);
-  if (!Array.isArray(o.steps)) { bad('Missing "steps" list. 缺少 steps。'); return { r, fatal }; }
-  const n = o.steps.length;
-  if (n < 1 || n > LIM.steps) bad(`${n} steps; the band allows 1–${LIM.steps}. 步驟數超出範圍。`); else ok(`${n} steps (max ${LIM.steps})`);
-  let total = 0;
-  o.steps.forEach((s, i) => {
-    const k = `Step ${i + 1}: `;
-    if (!s || typeof s !== "object") { bad(k + "not an object"); return; }
-    if (!isInt(s.level) || s.level < 0 || s.level > LIM.level) bad(k + `level ${s.level} must be a whole number 0–100. 強度需為 0–100。`);
-    if (!isInt(s.ms) || s.ms < 1 || s.ms > LIM.stepMs) bad(k + `ms ${s.ms} must be 1–10000. 時間需為 1–10000。`);
-    if (typeof s.ramp !== "boolean") bad(k + "ramp must be true or false.");
-    if (isInt(s.ms)) total += s.ms;
-    if (isInt(s.level) && s.level > 0 && isInt(s.ms) && s.ms < 40 && !s.ramp) warn(k + `${s.ms} ms is too short to feel well. 太短不易感覺。`);
-    if (s.level >= 90 && s.ms > 3000) warn(k + "long strong buzz: annoying on the skin. 長時間強震令人不適。");
-  });
-  if (total > LIM.totalMs) bad(`Total ${total} ms; the band allows ${LIM.totalMs}. 總長超過 15 秒。`); else if (!fatal) ok(`Total ${total} ms (max ${LIM.totalMs})`);
-  const last = o.steps[n - 1];
-  if (last && last.level !== 0) warn("Doesn't end at 0: the band stops anyway, but the ending feels abrupt. 未以 0 結束。");
-  return { r, fatal, total };
-}
-function checkTune(o) {
-  const r = []; let fatal = false;
-  if (!isInt(o.stress_on) || o.stress_on < 30 || o.stress_on > 90) { r.push(["bad", `stress_on ${o.stress_on} must be a whole number 30–90. 超出範圍。`]); fatal = true; } else r.push(["ok", `stress_on ${o.stress_on} (30–90)`]);
-  if (typeof o.heat_c !== "number" || o.heat_c < 36 || o.heat_c > 40) { r.push(["bad", `heat_c ${o.heat_c} must be 36.0–40.0. 超出範圍。`]); fatal = true; } else r.push(["ok", `heat_c ${o.heat_c} (36.0–40.0)`]);
-  if (!o.reason) r.push(["warn", "No reason given: ask the AI to explain. 沒有說明理由。"]);
-  return { r, fatal };
-}
+const isInt = v => typeof v === "number" && Number.isInteger(v);
 const MEDICAL = /diagnos|disorder|disease|illness|medicat|pill|prescri|depress|syndrome|therap/i;
-function checkCoach(o) {
-  const r = []; let fatal = false;
-  if (typeof o.message !== "string" || !o.message.trim()) { r.push(["bad", 'Missing "message". 缺少訊息。']); return { r, fatal: true }; }
-  const len = [...o.message].length;
-  if (len > 120) { r.push(["bad", `Message is ${len} characters; a notification fits 120. 訊息太長。`]); fatal = true; } else r.push(["ok", `${len} characters (max 120)`]);
-  const all = o.message + " " + (o.tip || "");
-  if (MEDICAL.test(all)) { r.push(["bad", "Medical words found: a wellbeing band must not diagnose or advise medication. 出現醫療用語。"]); fatal = true; } else r.push(["ok", "No diagnosis or medication words 無醫療用語"]);
-  const nums = (all.match(/\d+(\.\d+)?/g) || []).filter(x => !$("#data").value.includes(x));
-  if (nums.length) r.push(["warn", `Numbers not in the data: ${nums.join(", ")}. Did the AI make them up? 數字不在資料中。`]);
-  return { r, fatal };
-}
-
-function card(title, inner) { return `<div class="card"><h3>${title}</h3>${inner}</div>`; }
-function resList(r) { return '<ul class="res">' + r.map(([c, t]) => `<li class="${c}">${esc(t)}</li>`).join("") + "</ul>"; }
-function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
-function codeCard(title, code, id) {
-  return `<div class="codebox"><div class="bar"><b>${title}</b><span class="row" style="margin:0"><span class="toast" id="t-${id}"></span><button data-copy="${id}">Copy</button></span></div><pre id="${id}">${esc(code)}</pre></div>`;
-}
-
-function runCheck() {
-  const out = $("#out"); out.innerHTML = "";
-  let o;
-  try { o = extractJSON($("#reply").value); }
-  catch (e) { out.innerHTML = card("Can’t read the reply 無法讀取", `<p class="verdict bad">${esc(e.message)}</p>`); return; }
-  const res = job === "tacton" ? checkTacton(o) : job === "tune" ? checkTune(o) : checkCoach(o);
-  const verdict = res.fatal ? `<p class="verdict bad">Blocked: don’t send this to the band. 已阻擋</p>` : `<p class="verdict ok">Safe to send 可以送出</p>`;
-  let html = card("Check 檢查結果", verdict + resList(res.r));
-  if (!res.fatal) {
-    if (job === "tacton") {
-      const cmd = "T " + o.steps.map(s => `${s.level},${s.ms},${s.ramp ? 1 : 0}`).join(";");
-      const arr = "const Step AI_TACTON[] = {\n" + o.steps.map(s => `  {${s.level}, ${s.ms}, ${s.ramp}}`).join(",\n") + "\n};";
-      html += card(esc(o.name || "AI tacton") + `<span class="zh">${esc(o.meaning || "")}</span>`,
-        drawTacton(o.steps, res.total) +
-        `<div class="band"><div class="dot" id="dot"></div></div><div class="row"><button id="preview">▶ Preview 預覽</button><span style="font-size:14px;color:var(--soft)">On an Android phone it also vibrates. Android 手機會震動。</span></div>` +
-        codeCard("1 · Type in Serial Monitor, then PLAY", cmd, "cmd") + codeCard("Or paste into the sketch", arr, "arr"));
-      out.innerHTML = html;
-      $("#preview").onclick = () => previewTacton(o.steps, res.total);
-    } else if (job === "tune") {
-      const cmds = `SET STRESS ${o.stress_on}\nSET HEAT ${o.heat_c.toFixed(1)}`;
-      html += card("Commands 指令", `<p>${esc(o.reason || "")}</p>` + codeCard("Type one line at a time", cmds, "cmd"));
-      out.innerHTML = html;
-    } else {
-      html += card("Notification preview 通知預覽", `<div class="msg">${esc(o.message)}</div>${o.tip ? `<p><b>Tip 建議：</b>${esc(o.tip)}</p>` : ""}`);
-      out.innerHTML = html;
-    }
-  } else out.innerHTML = html;
-  out.querySelectorAll("[data-copy]").forEach(b => b.onclick = () => copy($("#" + b.dataset.copy).textContent, "#t-" + b.dataset.copy));
-}
-
-/* ---------- drawing & preview ---------- */
-function levelsAt(steps) {               // list of [t, level] points, ramps as straight lines
-  const pts = [[0, 0]]; let t = 0, prev = 0;
-  steps.forEach(s => {
-    if (s.ramp) { t += s.ms; pts.push([t, s.level]); }
-    else { pts.push([t, s.level]); t += s.ms; pts.push([t, s.level]); }
-    prev = s.level;
-  });
-  pts.push([t, 0]); return pts;
-}
-function drawTacton(steps, total) {
-  const W = 520, H = 150, P = 30, pts = levelsAt(steps), T = Math.max(total, 1);
-  const x = t => P + (t / T) * (W - P - 10), y = l => H - 24 - (l / 100) * (H - 40);
-  const d = pts.map((p, i) => (i ? "L" : "M") + x(p[0]).toFixed(1) + " " + y(p[1]).toFixed(1)).join(" ");
-  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;margin-top:8px" role="img" aria-label="Vibration level over time">
-  <line x1="${P}" y1="${y(0)}" x2="${W - 10}" y2="${y(0)}" stroke="currentColor" opacity=".35"/>
-  <line x1="${P}" y1="${y(100)}" x2="${W - 10}" y2="${y(100)}" stroke="currentColor" opacity=".15" stroke-dasharray="4 4"/>
-  <text x="${P - 6}" y="${y(100) + 4}" font-size="11" text-anchor="end" fill="currentColor">100</text>
-  <text x="${P - 6}" y="${y(0) + 4}" font-size="11" text-anchor="end" fill="currentColor">0</text>
-  <path d="${d} Z" fill="#FFCE3A" fill-opacity=".35" stroke="none"/><path d="${d}" fill="none" stroke="#C99A00" stroke-width="2.5"/>
-  <text x="${W - 10}" y="${H - 6}" font-size="11" text-anchor="end" fill="currentColor">${(total / 1000).toFixed(1)} s</text></svg>`;
-}
-function levelAtTime(steps, t) {
-  let start = 0, prev = 0;
-  for (const s of steps) {
-    if (t < start + s.ms) return s.ramp ? prev + (s.level - prev) * (t - start) / s.ms : s.level;
-    start += s.ms; prev = s.level;
+const CHECK = {
+  coach(o) {
+    const r = []; let fatal = false;
+    if (typeof o.message !== "string" || !o.message.trim()) return { r: [["bad", 'Missing "message". 缺少訊息。']], fatal: true };
+    const len = [...o.message].length;
+    if (len > 120) { r.push(["bad", `Message is ${len} characters; a notification fits 120. 訊息太長。`]); fatal = true; } else r.push(["ok", `${len} characters (max 120)`]);
+    const all = o.message + " " + (o.tip || "");
+    if (MEDICAL.test(all)) { r.push(["bad", "Medical words found: a wellbeing band must not diagnose or suggest medication. 出現醫療用語。"]); fatal = true; } else r.push(["ok", "No diagnosis or medication words 無醫療用語"]);
+    const nums = (all.match(/\d+(\.\d+)?/g) || []).filter(x => !data().includes(x));
+    if (nums.length) r.push(["warn", `Numbers not in the data: ${nums.join(", ")}. Did the AI make them up? 數字不在資料中。`]);
+    return { r, fatal };
+  },
+  tune(o) {
+    const r = []; let fatal = false;
+    if (!isInt(o.stress_on) || o.stress_on < 30 || o.stress_on > 90) { r.push(["bad", `stress_on ${o.stress_on} must be a whole number 30–90. 超出範圍。`]); fatal = true; } else r.push(["ok", `stress_on ${o.stress_on} (30–90)`]);
+    if (typeof o.heat_c !== "number" || o.heat_c < 36 || o.heat_c > 40) { r.push(["bad", `heat_c ${o.heat_c} must be 36.0–40.0. 超出範圍。`]); fatal = true; } else r.push(["ok", `heat_c ${o.heat_c} (36.0–40.0)`]);
+    if (!o.reason) r.push(["warn", "No reason given: ask the AI to explain. 沒有說明理由。"]);
+    return { r, fatal };
+  },
+  tacton(o) {
+    const r = []; let fatal = false, total = 0;
+    const bad = t => { r.push(["bad", t]); fatal = true; };
+    if (!Array.isArray(o.steps)) return { r: [["bad", 'Missing "steps" list. 缺少 steps。']], fatal: true };
+    const n = o.steps.length;
+    if (n < 1 || n > LIM.steps) bad(`${n} steps; the band allows 1–${LIM.steps}. 步驟數超出範圍。`); else r.push(["ok", `${n} steps (max ${LIM.steps})`]);
+    o.steps.forEach((s, i) => {
+      const k = `Step ${i + 1}: `;
+      if (!s || typeof s !== "object") { bad(k + "not an object"); return; }
+      if (!isInt(s.level) || s.level < 0 || s.level > LIM.level) bad(k + `level ${s.level} must be a whole number 0–100. 強度需為 0–100。`);
+      if (!isInt(s.ms) || s.ms < 1 || s.ms > LIM.stepMs) bad(k + `ms ${s.ms} must be 1–10000. 時間需為 1–10000。`);
+      if (typeof s.ramp !== "boolean") bad(k + "ramp must be true or false.");
+      if (isInt(s.ms)) total += s.ms;
+      if (isInt(s.level) && s.level > 0 && isInt(s.ms) && s.ms < 40 && !s.ramp) r.push(["warn", k + `${s.ms} ms is too short to feel well. 太短不易感覺。`]);
+      if (s.level >= 90 && s.ms > 3000) r.push(["warn", k + "long strong buzz: annoying on the skin. 長時間強震令人不適。"]);
+    });
+    if (total > LIM.totalMs) bad(`Total ${total} ms; the band allows ${LIM.totalMs}. 總長超過 15 秒。`); else if (!fatal) r.push(["ok", `Total ${total} ms (max ${LIM.totalMs})`]);
+    if (n && o.steps[n - 1] && o.steps[n - 1].level !== 0) r.push(["warn", "Doesn’t end at 0: the ending feels abrupt. 未以 0 結束。"]);
+    return { r, fatal, total };
   }
+};
+const resList = r => '<ul class="res">' + r.map(([c, t]) => `<li class="${c}">${esc(t)}</li>`).join("") + "</ul>";
+const codeBox = (title, code, id) => `<div class="codebox"><div class="codebar"><b>${title}</b><span class="row" style="margin:0"><span class="toast" id="t-${id}" aria-live="polite"></span><button class="btn" data-copyc="${id}">Copy 複製</button></span></div><pre id="${id}">${esc(code)}</pre></div>`;
+const waiting = `<p style="color:var(--soft)">Appears here after a reply passes the check. 回覆通過檢查後會顯示在這裡。</p>`;
+
+function runCheck(id) {
+  const out = $("#o-" + id), act = $("#a-" + id), txt = $("#r-" + id).value.trim();
+  act.innerHTML = waiting;
+  if (!txt) { out.innerHTML = `<div class="empty"><p>Paste the AI’s reply first. 請先貼上 AI 的回覆。</p></div>`; return; }
+  let o;
+  try { o = extractJSON(txt); } catch (e) { out.innerHTML = `<div class="box"><p class="verdict bad">Can’t read the reply 無法讀取</p><p>${esc(e.message)}</p></div>`; return; }
+  const res = CHECK[id](o);
+  out.innerHTML = `<div class="box"><p class="verdict ${res.fatal ? "bad" : "ok"}">${res.fatal ? "Blocked: don’t send this to the band. 已阻擋" : "Safe to send 可以送出"}</p>${resList(res.r)}</div>`;
+  if (res.fatal) return;
+  results[id] = { o, checks: res.r, input: $("#in-" + id).value, total: res.total || 0 };
+  store.set("results", JSON.stringify(results)); renderTodo();
+  if (id === "coach") {
+    act.innerHTML = `<div class="box"><b>Notification preview 通知預覽</b><div class="msg">${esc(o.message)}</div>${o.tip ? `<p><b>Tip 建議：</b>${esc(o.tip)}</p>` : ""}</div>`;
+  } else if (id === "tune") {
+    act.innerHTML = `<p>${esc(o.reason || "")}</p>` + codeBox("Type one line at a time, press Enter after each", `SET STRESS ${o.stress_on}\nSET HEAT ${o.heat_c.toFixed(1)}`, "cmd-tune") +
+      `<p>Then type <code>?</code>. The band should print <code>{"stress_on":${o.stress_on},"heat_c":${o.heat_c.toFixed(1)},…}</code>.<span class="zh">再輸入 ?，手環應印出新的設定。</span></p>`;
+  } else {
+    const cmd = "T " + o.steps.map(s => `${s.level},${s.ms},${s.ramp ? 1 : 0}`).join(";");
+    act.innerHTML = `<div class="box plot"><b>${esc(o.name || "AI Vibe")}</b> <span style="color:var(--soft)">${esc(o.meaning || "")}</span>${drawTacton(o.steps, res.total)}
+<div class="dotwrap"><div class="dot" id="dot" aria-hidden="true"></div><button class="btn line" id="preview">▶ Preview 預覽</button><span style="color:var(--soft);font-size:15px">On an Android phone it also vibrates. Android 手機會震動。</span></div></div>` +
+      codeBox("① Paste into the Serial Monitor, press Enter", cmd, "cmd-tacton") +
+      `<p>② Type <code>PLAY</code> to feel it once. ③ Type <code>USE AI</code>, then squeeze for 3 s.<span class="zh">② 輸入 PLAY 播放一次；③ 輸入 USE AI，再按壓 3 秒。</span></p>`;
+    $("#preview").addEventListener("click", () => previewTacton(o.steps, res.total));
+  }
+  act.querySelectorAll("[data-copyc]").forEach(b => b.addEventListener("click", () => copy($("#" + b.dataset.copyc).textContent, "#t-" + b.dataset.copyc)));
+}
+
+/* ---------- Vibe drawing and preview ---------- */
+function drawTacton(steps, total) {
+  const W = 560, H = 160, P = 34, T = Math.max(total, 1), pts = [[0, 0]]; let t = 0;
+  steps.forEach(s => { if (s.ramp) { t += s.ms; pts.push([t, s.level]); } else { pts.push([t, s.level]); t += s.ms; pts.push([t, s.level]); } });
+  pts.push([t, 0]);
+  const x = v => P + v / T * (W - P - 10), y = l => H - 26 - l / 100 * (H - 44);
+  const d = pts.map((p, i) => (i ? "L" : "M") + x(p[0]).toFixed(1) + " " + y(p[1]).toFixed(1)).join(" ");
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Vibration level over ${(total / 1000).toFixed(1)} seconds">
+<line x1="${P}" y1="${y(0)}" x2="${W - 10}" y2="${y(0)}" stroke="#55585E"/><line x1="${P}" y1="${y(100)}" x2="${W - 10}" y2="${y(100)}" stroke="#CFCBC0" stroke-dasharray="4 4"/>
+<text x="${P - 6}" y="${y(100) + 4}" font-size="12" text-anchor="end" fill="#55585E">100</text><text x="${P - 6}" y="${y(0) + 4}" font-size="12" text-anchor="end" fill="#55585E">0</text>
+<path d="${d} Z" fill="#FFCE3A" fill-opacity=".45"/><path d="${d}" fill="none" stroke="#22252A" stroke-width="2.5"/>
+<text x="${W - 10}" y="${H - 6}" font-size="12" text-anchor="end" fill="#55585E">${(total / 1000).toFixed(1)} s</text></svg>`;
+}
+function levelAt(steps, t) {
+  let start = 0, prev = 0;
+  for (const s of steps) { if (t < start + s.ms) return s.ramp ? prev + (s.level - prev) * (t - start) / s.ms : s.level; start += s.ms; prev = s.level; }
   return 0;
 }
 let anim = 0;
 function previewTacton(steps, total) {
   cancelAnimationFrame(anim);
   const dot = $("#dot"), t0 = performance.now();
-  if (navigator.vibrate) {               // phones: on/off only, so chop into 50 ms slices
-    const pat = []; let on = true, run = 0;      // pattern always starts with "vibrate"
-    for (let t = 0; t < total; t += 50) {
-      const v = levelAtTime(steps, t) > 15;
-      if (v === on) run += 50; else { pat.push(run); on = v; run = 50; }
-    }
+  if (navigator.vibrate) {
+    const pat = []; let on = true, run = 0;
+    for (let t = 0; t < total; t += 50) { const v = levelAt(steps, t) > 15; if (v === on) run += 50; else { pat.push(run); on = v; run = 50; } }
     pat.push(run); try { navigator.vibrate(pat); } catch (e) {}
   }
   const frame = now => {
-    const t = now - t0, l = t < total ? levelAtTime(steps, t) : 0;
-    dot.style.opacity = 0.12 + 0.88 * l / 100;
-    dot.style.transform = `scale(${1 + 0.25 * l / 100}) translateX(${l > 0 ? (Math.sin(t / 9) * l / 40).toFixed(2) : 0}px)`;
-    if (t < total) anim = requestAnimationFrame(frame);
+    const t = now - t0, l = t < total ? levelAt(steps, t) : 0;
+    dot.style.opacity = 0.15 + 0.85 * l / 100;
+    if (!reduced) dot.style.transform = `scale(${1 + 0.25 * l / 100})`;
+    if (t < total) anim = requestAnimationFrame(frame); else { dot.style.opacity = .15; dot.style.transform = ""; }
   };
   anim = requestAnimationFrame(frame);
 }
 
-/* ---------- copy ---------- */
-async function copy(text, toastSel) {
-  try { await navigator.clipboard.writeText(text); flash(toastSel, "Copied ✓"); }
-  catch (e) { flash(toastSel, "Select and copy by hand"); }
-}
-function flash(sel, txt) { const el = $(sel); if (!el) return; el.textContent = txt; clearTimeout(el._t); el._t = setTimeout(() => el.textContent = "", 2000); }
-$("#copyIno").onclick = () => copy($("#ino").textContent, "#t-ino");
-$("#copyPrompt").onclick = () => copy($("#prompt").textContent, "#t-prompt");
+/* ---------- Cycle 4: case canvas ---------- */
+const CANVAS = [
+  ["Sense 感測", "", "Squeeze (stress), TMP36 (skin heat), button"],
+  ["Device decides 裝置決定", "", "Heat alert, breathing guide, snooze, quiet mode, all safety limits"],
+  ["Send up 上傳", "", "One summary line per session, no name"],
+  ["AI does 由 AI 做", "", "Coach message, new settings, new Vibe"],
+  ["Comes down 下傳", "", "SET and T commands, checked by this page and by the band"],
+  ["Offline 離線時", "", "Works like Week 12 (BREATHE pattern)"],
+  ["Wearer controls 使用者控制", "", "Sees every message; USE BREATHE turns the AI off"],
+];
+const APOLLO_HINT = ["e.g. stirring at night? (how: ?)", "e.g. plays Vibes, intensity buttons", "? check the privacy policy", "e.g. picks and schedules Vibes", "e.g. which Vibe, when", "? membership needed?", "e.g. app settings"];
+$("#canvas tbody").innerHTML = CANVAS.map((r, i) => `<tr><th scope="row" style="font-size:17px" data-l="">${r[0]}</th>
+<td data-l="Apollo Neuro"><label class="sr" for="cv-a${i}" style="position:absolute;left:-9999px">Apollo: ${r[0]}</label><textarea id="cv-a${i}" placeholder="${APOLLO_HINT[i]}"></textarea></td>
+<td data-l="Our rebuild"><label for="cv-b${i}" style="position:absolute;left:-9999px">Our rebuild: ${r[0]}</label><textarea id="cv-b${i}">${r[2]}</textarea></td></tr>`).join("");
+const reportFields = ["betterUs", "betterApollo", "keep", "rec"].concat(CANVAS.flatMap((_, i) => ["cv-a" + i, "cv-b" + i]));
+reportFields.forEach(id => { const el = $("#" + id), v = store.get(id); if (v !== null) el.value = v; el.addEventListener("input", () => store.set(id, el.value)); });
+const reportExtra = ["team", "tinkercad", "members", "bandSet", "bandErr", "rating", "rules", "claims"];
+reportExtra.forEach(id => { const el = $("#" + id), v = store.get(id); if (v !== null) el.value = v;
+  const save = () => { store.set(id, el.value); renderTodo(); }; el.addEventListener("input", save); el.addEventListener("change", save); });
+reportFields.forEach(id => $("#" + id).addEventListener("input", renderTodo));
 
-/* ---------- live mode ---------- */
+/* screenshots: kept in this browser only */
+function renderShots() {
+  $("#shotList").innerHTML = shots.map((src, i) => `<div class="shot"><img src="${src}" alt="Serial Monitor screenshot ${i + 1}"><button class="btn line" data-rm="${i}" aria-label="Remove screenshot ${i + 1}">×</button></div>`).join("");
+  $$("[data-rm]").forEach(b => b.addEventListener("click", () => { shots.splice(+b.dataset.rm, 1); saveShots(); }));
+}
+function saveShots() { try { store.set("shots", JSON.stringify(shots)); } catch (e) {} renderShots(); renderTodo(); }
+$("#shots").addEventListener("change", e => {
+  const files = [...e.target.files].slice(0, 2 - shots.length);
+  if (!files.length) { flash("#t-report", "Two screenshots already: remove one first. 已有兩張"); return; }
+  files.forEach(f => {
+    const img = new Image(), url = URL.createObjectURL(f);
+    img.onload = () => {   // shrink so it fits in the PDF and in browser storage
+      const k = Math.min(1, 1100 / img.width), c = document.createElement("canvas");
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      shots.push(c.toDataURL("image/jpeg", 0.82)); URL.revokeObjectURL(url); saveShots();
+    };
+    img.onerror = () => flash("#t-report", "That file is not an image we can read. 無法讀取此圖片");
+    img.src = url;
+  });
+  e.target.value = "";
+});
+
+/* what is still missing */
+const val = id => ($("#" + id).value || "").trim();
+function todoItems() {
+  return [
+    [val("team") && val("members"), "Team name and members", "組名與組員", 6],
+    [val("tinkercad"), "Tinkercad share link", "Tinkercad 連結", 6],
+    [/"summary"/.test(data()), "Summary line from the band", "手環摘要", 1],
+    [results.coach, "Coach message that passed the check", "通過檢查的教練訊息", 2],
+    [results.tune, "New settings that passed the check", "通過檢查的新設定", 2],
+    [val("bandSet"), "Band reply after SET and ?", "SET 後手環的回覆", 6],
+    [results.tacton, "AI Vibe that passed the check", "通過檢查的 AI 震動", 3],
+    [val("rating"), "Your rating of the AI Vibe", "AI 震動評分", 6],
+    [val("bandErr") || shots.length, "Proof the band refused an unsafe command", "手環拒絕不安全指令的證據", 6],
+    [CANVAS.some((_, i) => val("cv-a" + i)), "Apollo column of the canvas", "畫布的 Apollo 欄", 4],
+    [val("betterUs") && val("betterApollo"), "Comparison", "比較", 4],
+    [val("claims"), "Claims check", "宣稱檢查", 4],
+    [val("keep"), "What stays on the band", "手環保留的功能", 4],
+    [val("rec"), "Recommendation", "建議", 4],
+  ];
+}
+function renderTodo() {
+  const items = todoItems(), done = items.filter(x => x[0]).length;
+  $("#todo").innerHTML = `<li class="${done === items.length ? "ok" : "warn"}"><b>${done} of ${items.length} parts done. 已完成 ${done}/${items.length}</b></li>` +
+    items.map(([ok, en, zh, c]) => `<li class="${ok ? "ok" : "bad"}">${esc(en)} · ${esc(zh)}${ok ? "" : ` <a href="#cycle-${c}" data-go3="${c}">${c === 6 ? "fill in above" : "go to Cycle " + c}</a>`}</li>`).join("");
+  $$("[data-go3]").forEach(a => a.addEventListener("click", e => { e.preventDefault(); if (a.dataset.go3 !== "6") { setHash(a.dataset.go3); show(a.dataset.go3); } }));
+}
+
+/* the report */
+const miss = t => `<span class="miss">${esc(t || "Not done yet")}</span>`;
+const txt = id => val(id) ? esc(val(id)).replace(/\n/g, "<br>") : miss();
+const mono = s => `<div class="mono">${esc(s)}</div>`;
+function buildReport() {
+  const today = new Date(), d = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+  const c = results.coach, t = results.tune, v = results.tacton;
+  return `<article class="rep">
+<h1>IC417 Week 14 · AIoT Case Report</h1>
+<p class="meta">Apollo Neuro vs our Calm Band rebuild · 案例報告</p>
+<p><b>Team 組名:</b> ${txt("team")} · <b>Date 日期:</b> ${d}</p>
+<p><b>Members 組員:</b><br>${txt("members")}</p>
+<p><b>Tinkercad:</b> ${val("tinkercad") ? esc(val("tinkercad")) : miss()}</p>
+
+<section><h2>1 · Rebuild: the band talks JSON (Cycle 1)</h2>
+<p>Summary line from the band 手環摘要:</p>${/"summary"/.test(data()) ? mono(data()) : miss("No summary line")}</section>
+
+<section><h2>2 · AI loop (Cycles 2 and 3)</h2>
+<h3>2a · Coach message 教練訊息</h3>
+${c ? `<p>Tone: ${esc(c.input)}</p><div class="msg">${esc(c.o.message)}</div>${c.o.tip ? `<p><b>Tip:</b> ${esc(c.o.tip)}</p>` : ""}${resList(c.checks)}` : miss()}
+<h3>2b · Tuned settings 調整設定</h3>
+${t ? `<p>Wearer said: “${esc(t.input)}”</p><p><b>stress_on ${t.o.stress_on} · heat_c ${Number(t.o.heat_c).toFixed(1)}</b> · ${esc(t.o.reason || "")}</p>${mono(`SET STRESS ${t.o.stress_on}\nSET HEAT ${Number(t.o.heat_c).toFixed(1)}`)}` : miss()}
+<p>Band reply after <code>?</code>:</p>${val("bandSet") ? mono(val("bandSet")) : miss()}
+<h3>2c · AI Vibe AI 震動</h3>
+${v ? `<p>Meaning: ${esc(v.input)} · <b>${esc(v.o.name || "")}</b></p><div class="plot">${drawTacton(v.o.steps, v.total)}</div>${mono("T " + v.o.steps.map(s => `${s.level},${s.ms},${s.ramp ? 1 : 0}`).join(";"))}${resList(v.checks)}` : miss()}
+<p><b>Our rating 評分:</b> ${val("rating") ? esc(val("rating")) + " / 5" : miss()}</p>
+<p><b>Week 12 haptic rules 觸覺原則:</b> ${txt("rules")}</p></section>
+
+<section><h2>3 · Safety: the band says no</h2>
+${val("bandErr") ? mono(val("bandErr")) : ""}${shots.map((src, i) => `<img src="${src}" alt="Serial Monitor screenshot ${i + 1}">`).join("")}${!val("bandErr") && !shots.length ? miss() : ""}</section>
+
+<section><h2>4 · Teardown canvas (Cycle 4)</h2>
+<table><thead><tr><th style="width:22%">Question</th><th>Apollo Neuro</th><th>Our rebuild</th></tr></thead><tbody>
+${CANVAS.map((r, i) => `<tr><th>${esc(r[0])}</th><td>${txt("cv-a" + i)}</td><td>${txt("cv-b" + i)}</td></tr>`).join("")}
+</tbody></table></section>
+
+<section><h2>5 · Critique</h2>
+<p><b>Our rebuild is better because 重建版較好:</b> ${txt("betterUs")}</p>
+<p><b>Apollo is better because Apollo 較好:</b> ${txt("betterApollo")}</p>
+<p><b>Claims check 宣稱檢查:</b> ${txt("claims")}</p>
+<p><b>If the subscription ends, keep on the device 訂閱結束時保留:</b> ${txt("keep")}</p>
+<p><b>Recommendation 建議:</b> ${txt("rec")}</p></section>
+
+<p class="meta" style="margin-top:18px">AI replies in this report were checked by the Calm Band AI Bridge and again by the band. Public sources only.</p>
+</article>`;
+}
+function reportText() {
+  const c = results.coach, t = results.tune, v = results.tacton, L = [];
+  L.push("IC417 Week 14 · AIoT Case Report: Apollo Neuro vs our Calm Band rebuild", "Team: " + (val("team") || "(empty)"), "Members:\n" + (val("members") || "(empty)"), "Tinkercad: " + (val("tinkercad") || "(empty)"), "");
+  L.push("1. Summary: " + (data() || "(empty)"), "");
+  L.push("2a. Coach: " + (c ? c.o.message + (c.o.tip ? " | Tip: " + c.o.tip : "") : "(not done)"));
+  L.push("2b. Settings: " + (t ? `SET STRESS ${t.o.stress_on} / SET HEAT ${Number(t.o.heat_c).toFixed(1)} (${t.o.reason || ""})` : "(not done)"), "    Band reply: " + (val("bandSet") || "(empty)"));
+  L.push("2c. AI Vibe: " + (v ? `${v.input} -> T ` + v.o.steps.map(s => `${s.level},${s.ms},${s.ramp ? 1 : 0}`).join(";") : "(not done)"), "    Rating: " + (val("rating") || "(empty)") + "/5 · Rules: " + (val("rules") || "(empty)"), "");
+  L.push("3. Safety: " + (val("bandErr") || "(see screenshots)"), "");
+  L.push("4. Canvas");
+  CANVAS.forEach((r, i) => L.push(`  ${r[0]}\n    Apollo: ${val("cv-a" + i) || "(empty)"}\n    Our rebuild: ${val("cv-b" + i) || "(empty)"}`));
+  L.push("", "5. Our rebuild is better: " + (val("betterUs") || "(empty)"), "   Apollo is better: " + (val("betterApollo") || "(empty)"), "   Claims check: " + (val("claims") || "(empty)"), "   Keep on device: " + (val("keep") || "(empty)"), "   Recommendation: " + (val("rec") || "(empty)"));
+  return L.join("\n");
+}
+$("#previewReport").addEventListener("click", () => { $("#reportView").innerHTML = buildReport(); $("#reportView").scrollIntoView({ block: "start" }); });
+$("#copyReport").addEventListener("click", () => copy(reportText(), "#t-report"));
+$("#exportPdf").addEventListener("click", () => {
+  $("#printRoot").innerHTML = buildReport();
+  const done = todoItems().filter(x => x[0]).length;
+  if (done < todoItems().length) flash("#t-report", "Some parts are still empty: they show in red in the PDF. 尚有部分未完成");
+  try { window.print(); } catch (e) { flash("#t-report", "Printing is blocked here: press Ctrl+P or open the course website. 此處無法列印"); }
+});
+addEventListener("beforeprint", () => { $("#printRoot").innerHTML = buildReport(); });
+
+/* ---------- Live mode: Puter login (direct in Cycles 2 & 3) + Help settings ---------- */
 const HELP = {
-  puter: `<h3>Puter login (no API key 免金鑰)</h3><p>1. Click <b>Sign in with Puter</b> and sign in (or create a free account in the popup — no credit card or API key).<br>2. Pick a model (or leave blank for the default), then click <b>Send live ▶</b> in step 2.</p><p class="zh">點「登入 Puter」即可直接呼叫雲端 AI，不需要申請 API 金鑰。</p><p style="font-size:14px;color:var(--soft)">Prompts still go to cloud models, so send only the band’s summary (<code>S</code>), never personal data. Each student uses their own free Puter account. Make sure popups aren’t blocked.</p>`,
-  gemini: `<h3>Gemini API setup</h3><p>1. Go to <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> and sign in with a Google account.<br>2. Click <b>Create API key</b> and copy it.<br>3. Paste it here. The free tier needs no credit card.</p><p class="zh">到 Google AI Studio 建立免費金鑰並貼上。</p><p style="font-size:14px;color:var(--soft)">Free-tier prompts may be used by Google to improve its products: send the summary, never personal data. If the model name is refused, check the model list in AI Studio and type another free one.</p>`,
-  ollama: `<h3>Ollama setup (no internet, no key)</h3><p>1. Install from <a href="https://ollama.com" target="_blank" rel="noopener">ollama.com</a>, then run <code>ollama pull gemma3</code> (or <code>llama3.2</code>).<br>2. Let the browser talk to it: quit Ollama, set <code>OLLAMA_ORIGINS=*</code>, start it again.<br>Mac: <code>launchctl setenv OLLAMA_ORIGINS "*"</code><br>Windows: <code>setx OLLAMA_ORIGINS "*"</code></p><p class="zh">資料不離開你的電腦，最保護隱私。</p>`,
-  openai: `<h3>OpenAI-compatible</h3><p>For an API key from OpenAI, Groq or another provider that speaks the OpenAI format, or LM Studio on your laptop (<code>http://localhost:1234/v1</code>). A ChatGPT or Claude chat subscription doesn’t include an API key: use Puter login or copy and paste instead.</p><p class="zh">聊天訂閱不含 API 金鑰，請改用 Puter 登入或複製貼上。</p>`
+  puter: `<h3>Puter login (no API key 免金鑰)</h3><p>1. Click <b>Sign in with Puter</b> (here or at the top of Cycle 2 / Cycle 3) and sign in with a free Puter account — no credit card or API key.<br>2. Pick a model (or leave blank for Puter default), then click <b>Send to AI ▶</b> next to any prompt.</p><p style="color:var(--soft);font-size:15px">Prompts still go to cloud models, so send only the band’s summary (<code>S</code>), never personal data. Make sure popups aren’t blocked.</p>`,
+  gemini: `<h3>Gemini API setup</h3><p>1. Go to <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey ↗</a> and sign in.<br>2. Click <b>Create API key</b> and copy it.<br>3. Paste it here. The free tier needs no credit card.</p><p style="color:var(--soft);font-size:15px">Free-tier prompts may be used by Google to improve its products: send the summary, never personal data. If the model name is refused, type another free model listed in AI Studio.</p>`,
+  ollama: `<h3>Ollama setup (no internet, no key)</h3><p>1. Install from <a href="https://ollama.com" target="_blank" rel="noopener">ollama.com ↗</a>, then run <code>ollama pull gemma3</code>.<br>2. Quit Ollama, allow the browser, start it again:<br>Mac: <code>launchctl setenv OLLAMA_ORIGINS "*"</code><br>Windows: <code>setx OLLAMA_ORIGINS "*"</code></p><p style="color:var(--soft);font-size:15px">Your data never leaves your laptop. 資料不離開你的電腦。</p>`,
+  openai: `<h3>OpenAI-compatible</h3><p>For an API key from OpenAI, Groq or similar, or LM Studio on your laptop (<code>http://localhost:1234/v1</code>). A ChatGPT or Claude chat subscription has no API key: use Puter login or copy and paste instead.</p>`
 };
 const DEFAULTS = { puter: ["", "gpt-4o-mini"], gemini: ["", "gemini-4-hydrogen"], ollama: ["http://localhost:11434", "gemma3"], openai: ["https://api.openai.com/v1", "gpt-4o-mini"] };
 const PROV_NAME = { puter: "Puter", gemini: "Gemini API", ollama: "Ollama", openai: "OpenAI-compatible" };
-let puterUser = "";
-function hasPuter() { return typeof window.puter !== "undefined" && window.puter.auth && window.puter.ai; }
+const PUTER_MODELS = [["gpt-4o-mini", "gpt-4o-mini"], ["gpt-5-nano", "gpt-5-nano"], ["gemini-2.5-flash", "gemini-2.5-flash"], ["claude-sonnet-4", "claude-sonnet-4"], ["", "Puter default"]];
+const hasPuter = () => typeof window.puter !== "undefined" && window.puter.auth && window.puter.ai;
 function puterText(res) {
   if (typeof res === "string") return res;
   const c = res && res.message ? res.message.content : (res && (res.text || res.content));
@@ -730,137 +1064,148 @@ function puterText(res) {
   if (Array.isArray(c)) return c.map(x => typeof x === "string" ? x : (x && x.text ? x.text : "")).join("");
   return String(res == null ? "" : res);
 }
-function syncLiveUI() {
-  const dot = $("#aiDot"), stat = $("#aiStat"), qm = $("#quickModel"), qIn = $("#quickSignIn"), qOut = $("#quickSignOut"), send = $("#sendLive");
+
+function renderAiBars() {
   const isPuter = !live || live.p === "puter";
   const signed = hasPuter() && !!window.puter.auth.isSignedIn();
-  qm.classList.toggle("hidden", !isPuter);
-  if (live && live.p !== "puter") {
-    dot.className = "dot-ok";
-    stat.textContent = `Connected: ${PROV_NAME[live.p]} · ${live.model || "default"} · 已連線 ✓`;
-    qIn.classList.remove("hidden"); qIn.textContent = "Use Puter 改用 Puter";
-    qOut.classList.add("hidden");
-    send.textContent = "Send to AI ▶";
-  } else if (signed) {
-    dot.className = "dot-ok";
-    stat.textContent = (puterUser ? `Connected: Puter (${puterUser})` : "Connected: Puter") + " · 已登入 ✓";
-    qIn.classList.add("hidden"); qOut.classList.remove("hidden");
-    send.textContent = "Send to AI ▶";
-  } else {
-    dot.className = "dot-off";
-    stat.textContent = hasPuter()
-      ? "Live AI: sign in with Puter (no API key 免金鑰)"
-      : "Live AI: Puter loads online (or use API / Ollama below)";
-    qIn.classList.remove("hidden"); qIn.textContent = "Sign in with Puter 登入";
-    qOut.classList.add("hidden");
-    send.textContent = "Sign in & Send ▶";
-  }
+  const connected = (live && live.p !== "puter") || signed;
+  let label;
+  if (live && live.p !== "puter") label = `Connected: ${PROV_NAME[live.p]} · ${live.model || "default"} · 已連線 ✓`;
+  else if (signed) label = (puterUser ? `Connected: Puter (${puterUser})` : "Connected: Puter") + " · 已登入 ✓";
+  else label = hasPuter() ? "Live AI: sign in with Puter (no API key 免金鑰)" : "Live AI: Puter loads online (or set API / Ollama in Help)";
+
+  const opts = PUTER_MODELS.map(([v, t]) => `<option value="${esc(v)}"${v === puterModel ? " selected" : ""}>${esc(t)}</option>`).join("");
+  const html = `<div class="st"><span class="${connected ? "dot-ok" : "dot-off"}" aria-hidden="true"></span><span>${esc(label)}</span></div>
+<div class="row" style="margin:0">
+${isPuter ? `<select data-qmodel aria-label="Puter AI model">${opts}</select>` : ""}
+${live && live.p !== "puter"
+  ? `<button class="btn line" type="button" data-qsignin>Use Puter 改用 Puter</button>`
+  : signed
+    ? `<button class="btn line" type="button" data-qsignout>Sign out 登出</button>`
+    : `<button class="btn" type="button" data-qsignin>Sign in with Puter 登入</button>`}
+<a href="#cycle-5" data-qhelp>API / Ollama ▾</a>
+</div>`;
+  $$("[data-aibar]").forEach(bar => {
+    bar.innerHTML = html;
+    const sel = bar.querySelector("[data-qmodel]");
+    if (sel) sel.addEventListener("change", () => {
+      puterModel = sel.value;
+      if ($("#prov").value === "puter") $("#model").value = puterModel;
+      if (live && live.p === "puter") live.model = puterModel;
+      renderAiBars();
+    });
+    const sin = bar.querySelector("[data-qsignin]");
+    if (sin) sin.addEventListener("click", async () => {
+      if (hasPuter() && window.puter.auth.isSignedIn()) {
+        $("#prov").value = "puter"; provUI();
+        live = { p: "puter", key: "", url: "", model: puterModel };
+        $("#model").value = puterModel;
+        renderAiBars();
+      } else {
+        await signInPuter();
+      }
+    });
+    const sout = bar.querySelector("[data-qsignout]");
+    if (sout) sout.addEventListener("click", () => signOutPuter());
+    const hlp = bar.querySelector("[data-qhelp]");
+    if (hlp) hlp.addEventListener("click", e => { e.preventDefault(); setHash(5); show(5); $("#live").scrollIntoView({ behavior: "smooth" }); });
+  });
+  $$("[data-live]").forEach(b => { b.textContent = connected ? "Send to AI ▶" : "Sign in & Send ▶"; });
 }
+
 async function refreshPuterStatus(autoActivate) {
   const st = $("#puterStatus"), inBtn = $("#puterSignIn"), outBtn = $("#puterSignOut");
   if (!hasPuter()) {
     st.textContent = "Puter SDK not loaded yet (needs internet / GitHub Pages). 尚未載入 Puter。";
-    inBtn.classList.remove("hidden"); outBtn.classList.add("hidden");
-    syncLiveUI();
+    inBtn.hidden = false; outBtn.hidden = true;
+    renderAiBars();
     return false;
   }
   const signed = !!window.puter.auth.isSignedIn();
-  inBtn.classList.toggle("hidden", signed);
-  outBtn.classList.toggle("hidden", !signed);
+  inBtn.hidden = signed; outBtn.hidden = !signed;
   if (signed) {
     try { const u = await window.puter.auth.getUser(); if (u && u.username) puterUser = u.username; } catch (e) {}
     st.textContent = (puterUser ? `Signed in as ${puterUser}` : "Signed in with Puter") + " · 已登入 ✓";
     if (autoActivate && (!live || live.p === "puter")) {
-      const m = $("#prov").value === "puter" ? $("#model").value.trim() : $("#quickModel").value;
-      live = { p: "puter", key: "", url: "", model: m };
+      live = { p: "puter", key: "", url: "", model: puterModel };
     }
-    syncLiveUI();
+    renderAiBars();
     return true;
   }
   puterUser = "";
   st.textContent = "Not signed in yet 尚未登入";
   if (live && live.p === "puter") live = null;
-  syncLiveUI();
+  renderAiBars();
   return false;
 }
+
 async function signInPuter(toastSel) {
-  if (!hasPuter()) { flash(toastSel || "#t-live", "Puter needs internet / GitHub Pages"); return false; }
+  if (!hasPuter()) { flash(toastSel || "#t-live", "Puter needs internet / GitHub Pages. 需連網"); return false; }
   try {
     $("#prov").value = "puter"; provUI();
     await window.puter.auth.signIn();
     const ok = await refreshPuterStatus(true);
     if (ok) {
-      live = { p: "puter", key: "", url: "", model: $("#quickModel").value };
-      $("#model").value = live.model;
-      syncLiveUI();
-      flash(toastSel || "#t-live", "Signed in ✓ Ready to send");
+      live = { p: "puter", key: "", url: "", model: puterModel };
+      $("#model").value = puterModel;
+      renderAiBars();
+      flash(toastSel || "#t-live", "Signed in ✓ 已登入");
     }
     return ok;
   } catch (e) {
-    flash(toastSel || "#t-live", "Sign-in cancelled or popup blocked");
+    flash(toastSel || "#t-live", "Sign-in cancelled or popup blocked. 登入取消或彈窗遭阻擋");
     return false;
   }
 }
+
 async function signOutPuter(toastSel) {
   if (!hasPuter()) return;
   try { await window.puter.auth.signOut(); } catch (e) {}
   await refreshPuterStatus(false);
-  flash(toastSel || "#t-live", "Signed out 已登出");
+  flash(toastSel || "#t-live", "Signed out. 已登出");
 }
-$("#puterSignIn").onclick = () => signInPuter("#t-live");
-$("#puterSignOut").onclick = () => signOutPuter("#t-live");
-$("#quickSignIn").onclick = async () => {
-  if (hasPuter() && window.puter.auth.isSignedIn()) {
-    $("#prov").value = "puter"; provUI();
-    live = { p: "puter", key: "", url: "", model: $("#quickModel").value };
-    $("#model").value = live.model;
-    syncLiveUI();
-    flash("#t-prompt", "Using Puter ✓");
-  } else {
-    await signInPuter("#t-prompt");
-  }
-};
-$("#quickSignOut").onclick = () => signOutPuter("#t-prompt");
-$("#quickModel").onchange = () => {
-  const m = $("#quickModel").value;
-  if ($("#prov").value === "puter") $("#model").value = m;
-  if (live && live.p === "puter") live.model = m;
-};
+
+$("#puterSignIn").addEventListener("click", () => signInPuter("#t-live"));
+$("#puterSignOut").addEventListener("click", () => signOutPuter("#t-live"));
 $("#model").addEventListener("input", () => {
   if ($("#prov").value !== "puter") return;
-  const v = $("#model").value.trim();
-  if ([...$("#quickModel").options].some(o => o.value === v)) $("#quickModel").value = v;
-  if (live && live.p === "puter") live.model = v;
+  puterModel = $("#model").value.trim();
+  if (live && live.p === "puter") live.model = puterModel;
+  renderAiBars();
 });
+
 function provUI() {
   const p = $("#prov").value;
-  $("#f-puter").classList.toggle("hidden", p !== "puter");
-  $("#f-key").classList.toggle("hidden", p === "ollama" || p === "puter");
-  $("#f-url").classList.toggle("hidden", p === "gemini" || p === "puter");
-  $("#url").value = DEFAULTS[p][0]; $("#model").value = p === "puter" ? $("#quickModel").value : DEFAULTS[p][1];
+  $("#f-puter").hidden = p !== "puter";
+  $("#f-key").hidden = p === "ollama" || p === "puter";
+  $("#f-url").hidden = p === "gemini" || p === "puter";
+  $("#url").value = DEFAULTS[p][0]; $("#model").value = p === "puter" ? puterModel : DEFAULTS[p][1];
   $("#model").setAttribute("list", p === "puter" ? "puterModels" : "");
   $("#modelHint").textContent = p === "puter" ? "leave blank for default 可留空使用預設" : "";
   $("#provHelp").innerHTML = HELP[p];
-  if (p === "puter") refreshPuterStatus(true); else syncLiveUI();
+  if (p === "puter") refreshPuterStatus(true); else renderAiBars();
 }
-$("#prov").onchange = provUI; provUI();
+$("#prov").addEventListener("change", provUI); provUI();
 document.addEventListener("DOMContentLoaded", () => refreshPuterStatus(true));
-window.addEventListener("load", () => refreshPuterStatus(true));
-$("#saveLive").onclick = async () => {
+addEventListener("load", () => refreshPuterStatus(true));
+
+$("#saveLive").addEventListener("click", async () => {
   const p = $("#prov").value;
   if (p === "puter") {
-    if (!hasPuter()) { flash("#t-live", "Puter failed to load — check network"); return; }
+    if (!hasPuter()) { flash("#t-live", "Puter failed to load — check network. 無法載入 Puter"); return; }
     if (!window.puter.auth.isSignedIn()) { await signInPuter("#t-live"); return; }
-    live = { p: "puter", key: "", url: "", model: $("#model").value.trim() };
-    syncLiveUI();
-    flash("#t-live", "Ready ✓ Use Send to AI in step 2");
+    puterModel = $("#model").value.trim();
+    live = { p: "puter", key: "", url: "", model: puterModel };
+    renderAiBars();
+    flash("#t-live", "Ready ✓ Use “Send to AI” in Cycle 2 or 3. 已啟用");
     return;
   }
-  if (p !== "ollama" && !$("#key").value.trim()) { flash("#t-live", "Paste a key first"); return; }
+  if (p !== "ollama" && !$("#key").value.trim()) { flash("#t-live", "Paste a key first. 請先貼上金鑰"); return; }
   live = { p, key: $("#key").value.trim(), url: $("#url").value.replace(/\/$/, ""), model: $("#model").value.trim() };
-  syncLiveUI();
-  flash("#t-live", "Ready ✓ Use Send to AI in step 2");
-};
+  renderAiBars();
+  flash("#t-live", "Ready ✓ Use “Send to AI” in Cycle 2 or 3. 已啟用");
+});
+
 async function callLLM(prompt) {
   const { p, key, url, model } = live;
   if (p === "puter") {
@@ -872,10 +1217,9 @@ async function callLLM(prompt) {
     return txt;
   }
   if (p === "gemini") {
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-      method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-      body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: "application/json", temperature: 0.7 } })
-    });
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, { method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+      body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: "application/json", temperature: 0.7 } }) });
     const j = await r.json(); if (!r.ok) throw new Error(j.error?.message || r.status);
     return (j.candidates?.[0]?.content?.parts || []).map(x => x.text || "").join("");
   }
@@ -890,32 +1234,34 @@ async function callLLM(prompt) {
   const j = await r.json(); if (!r.ok) throw new Error(j.error?.message || r.status);
   return j.choices?.[0]?.message?.content || "";
 }
-$("#sendLive").onclick = async () => {
-  const b = $("#sendLive");
+
+$$("[data-live]").forEach(b => b.addEventListener("click", async () => {
+  const id = b.dataset.live, out = $("#o-" + id);
   if (!live) {
     if (!hasPuter()) {
-      flash("#t-prompt", "Sign in needs internet, or set up API/Ollama in step 4");
-      $("#s4").scrollIntoView({ behavior: "smooth" });
+      flash("#t-p-" + id, "Needs internet for Puter, or set up API/Ollama in Help.");
+      setHash(5); show(5); $("#live").scrollIntoView({ behavior: "smooth" });
       return;
     }
-    b.disabled = true; flash("#t-prompt", "Signing in…");
-    const ok = await signInPuter("#t-prompt");
-    if (!ok) { b.disabled = false; return; }
+    b.disabled = true; out.innerHTML = `<div class="empty"><p>Signing in with Puter… 正在登入 Puter…</p></div>`;
+    const ok = await signInPuter("#t-p-" + id);
+    if (!ok) { out.innerHTML = ""; b.disabled = false; return; }
   } else {
     b.disabled = true;
   }
-  flash("#t-prompt", "Thinking…");
-  try { $("#reply").value = await callLLM($("#prompt").textContent); runCheck(); $("#s3").scrollIntoView({ behavior: "smooth" }); flash("#t-prompt", "Reply in step 3 ✓"); }
+  out.innerHTML = `<div class="empty"><p>Asking the AI… 正在詢問 AI…</p></div>`;
+  try { $("#r-" + id).value = await callLLM($("#p-" + id).textContent); runCheck(id); }
   catch (e) {
     const msg = String((e && (e.message || (e.error && e.error.message))) || (e && typeof e === "object" ? JSON.stringify(e) : e));
-    const tip = live && live.p === "ollama" ? "Is Ollama running, and did you set OLLAMA_ORIGINS? "
+    const tip = live && live.p === "ollama" ? "Is Ollama running, and is OLLAMA_ORIGINS set? "
       : live && live.p === "puter" ? "Make sure popups aren’t blocked, or pick Puter default as the model. " : "";
-    $("#out").innerHTML = card("Live call failed 呼叫失敗", `<p class="verdict bad">${esc(msg)}</p><p>${tip}If this page runs inside a preview window, open it from GitHub Pages instead, or copy the prompt by hand.</p>`);
-    $("#s3").scrollIntoView({ behavior: "smooth" });
-  } finally { b.disabled = false; }
-};
+    out.innerHTML = `<div class="box"><p class="verdict bad">Live call failed 呼叫失敗</p><p>${esc(msg)}</p><p>${tip}You can always copy the prompt by hand instead. 也可以改用手動複製。</p></div>`;
+  }
+  finally { b.disabled = false; }
+}));
 
-renderPrompt(); checkData();
+checkData(); renderPrompts(); renderShots(); renderTodo(); fromHash();
+}
 </script>
 </body>
 </html>
