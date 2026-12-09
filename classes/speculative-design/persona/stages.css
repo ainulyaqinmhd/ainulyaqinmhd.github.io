@@ -13,6 +13,83 @@
 .tabpanel {
   padding: 20px 22px;
 }
+/* Clean, grouped simulation sub-bar (Talk | Pilot | Wrap up) */
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 8px 0;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: var(--shadow);
+  margin-bottom: 14px;
+}
+.tab-sec {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 0 14px;
+}
+.tab-sec:first-child {
+  padding-left: 4px;
+}
+.tab-sec:last-child {
+  padding-right: 4px;
+}
+.tab-sec + .tab-sec {
+  border-left: 1px solid var(--hair);
+}
+.tab-sec .tabgrp {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--muted);
+  padding: 0 6px;
+  line-height: 1;
+}
+.tab-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.tabs button[role="tab"] {
+  min-height: 36px;
+  padding: 0 13px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink2);
+  font-size: 13.5px;
+  font-weight: 600;
+  transition: background .16s ease, color .16s ease, box-shadow .16s ease;
+}
+.tabs button[role="tab"]:hover {
+  background: var(--bg);
+  color: var(--ink);
+}
+.tabs button[role="tab"][aria-selected="true"] {
+  background: var(--acc);
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(227, 157, 45, .32);
+}
+@media (max-width: 900px) {
+  .tabs {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px 14px;
+  }
+  .tab-sec {
+    padding: 0;
+  }
+  .tab-sec + .tab-sec {
+    border-left: 0;
+    border-top: 1px solid var(--hair);
+    padding-top: 10px;
+  }
+}
 .tab-head {
   display: flex;
   flex-wrap: wrap;
@@ -1200,4 +1277,318 @@ footer.site-foot a {
     animation: none !important;
     transition: none !important;
   }
+}
+
+/* ==================== 6. FOCUS GROUP DEBATE STUDIO ==================== */
+.gbar {
+  gap: 8px 10px;
+}
+.gbar-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.room.fg-pro {
+  aspect-ratio: 16 / 10;
+  min-height: 450px;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(255,255,255,.95) 0%, rgba(250,247,242,.92) 55%, #EFECE6 100%);
+  border: 1px solid var(--hair);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.9), 0 4px 20px rgba(0,0,0,.04);
+}
+.gstage.presenting .room.fg-pro {
+  aspect-ratio: auto;
+  min-height: 480px;
+}
+.fg-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+.fg-bg svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+/* Debate studio stage with fixed character seats and rich in-place motion */
+.fg-hud {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  top: 10px;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: none;
+}
+.fg-hud > * {
+  pointer-events: auto;
+}
+.fg-meter-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(255,255,255,.92);
+  backdrop-filter: blur(4px);
+  border: 1px solid var(--hair);
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink2);
+  box-shadow: 0 2px 10px rgba(0,0,0,.05);
+}
+.fg-split {
+  display: flex;
+  width: 96px;
+  height: 8px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: #ECE9E4;
+}
+.fg-split i {
+  display: block;
+  height: 100%;
+  transition: width .55s cubic-bezier(.22,1,.36,1);
+}
+.fg-split .sp-for { background: #2E7D32; }
+.fg-split .sp-mid { background: #E39D2D; }
+.fg-split .sp-agn { background: #B3261E; }
+
+/* Persistent fixed seats (characters stay put, never jump or flicker) */
+.fg-seats {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+}
+.room.fg-pro .seat {
+  transition:
+    opacity .35s ease,
+    transform .35s cubic-bezier(.34,1.56,.64,1);
+  width: 130px;
+}
+.room.fg-pro .seat .av {
+  width: 58px;
+  height: 58px;
+  box-shadow: 0 6px 14px rgba(0,0,0,.1);
+}
+.fg-face-slot {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+}
+/* Subtle stance aura on seat border */
+.room.fg-pro .seat.st-for .av { box-shadow: 0 0 0 3px rgba(46,125,50,.22), 0 6px 14px rgba(0,0,0,.1); }
+.room.fg-pro .seat.st-agn .av { box-shadow: 0 0 0 3px rgba(179,38,30,.22), 0 6px 14px rgba(0,0,0,.1); }
+
+/* Idle subtle breathing so everyone feels alive in their seat */
+.room.fg-pro .seat:not(.speaking):not(.thinking):not(.quiet):not(.mod) .av {
+  animation: fgBreath 3.4s ease-in-out infinite;
+}
+@keyframes fgBreath {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2.5px); }
+}
+
+/* Active speaker leans forward & animates expressively */
+.room.fg-pro .seat.speaking {
+  transform: translate(-50%, -56%) scale(1.16);
+  z-index: 4;
+}
+.room.fg-pro .seat.speaking .av {
+  animation: fgSpeakBounce .92s ease-in-out infinite;
+  box-shadow:
+    0 0 0 4px #fff,
+    0 0 0 7px var(--c, var(--acc)),
+    0 12px 24px rgba(0,0,0,.18);
+}
+@keyframes fgSpeakBounce {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  28% { transform: translateY(-6px) rotate(-3deg); }
+  68% { transform: translateY(-3px) rotate(3deg); }
+}
+/* Expanding soundwave rings around active speaker */
+.fg-rings {
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  pointer-events: none;
+  display: none;
+}
+.seat.speaking .fg-rings {
+  display: block;
+}
+.fg-rings::before,
+.fg-rings::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid var(--c, var(--acc));
+  animation: fgRingOut 1.6s ease-out infinite;
+}
+.fg-rings::after {
+  animation-delay: .8s;
+}
+@keyframes fgRingOut {
+  from { opacity: .75; transform: scale(.95); }
+  to { opacity: 0; transform: scale(1.58); }
+}
+
+/* Live desk microphone equalizer bars under speaker */
+.fg-mic-eq {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2.5px;
+  height: 12px;
+  padding: 2px 6px;
+  margin-top: 2px;
+  border-radius: 999px;
+  background: rgba(43,43,43,.07);
+  opacity: 0;
+  transform: scale(.7);
+  transition: opacity .2s ease, transform .2s ease;
+}
+.seat.speaking .fg-mic-eq {
+  opacity: 1;
+  transform: scale(1);
+  background: #2B2B2B;
+}
+.fg-mic-eq i {
+  display: block;
+  width: 2.5px;
+  height: 3px;
+  border-radius: 2px;
+  background: #F4C46A;
+}
+.seat.speaking .fg-mic-eq i {
+  animation: fgEq .65s ease-in-out infinite;
+}
+.seat.speaking .fg-mic-eq i:nth-child(2) { animation-delay: .12s; }
+.seat.speaking .fg-mic-eq i:nth-child(3) { animation-delay: .24s; }
+.seat.speaking .fg-mic-eq i:nth-child(4) { animation-delay: .36s; }
+@keyframes fgEq {
+  0%, 100% { height: 3px; }
+  50% { height: 9px; }
+}
+
+/* Thinking tilt + floating thought dots */
+.room.fg-pro .seat.thinking .av {
+  animation: fgThinkTilt 1.45s ease-in-out infinite;
+}
+@keyframes fgThinkTilt {
+  0%, 100% { transform: rotate(-5deg) translateY(0); }
+  50% { transform: rotate(5deg) translateY(-3px); }
+}
+
+/* Addressed listener perks up with attentive jump */
+.room.fg-pro .seat.addressed .av {
+  animation: fgPerk .58s cubic-bezier(.34,1.6,.64,1) both;
+}
+@keyframes fgPerk {
+  0% { transform: scale(1) translateY(0); }
+  45% { transform: scale(1.16) translateY(-8px); }
+  100% { transform: scale(1.05) translateY(-2px); }
+}
+
+/* Agreeing listener nods warmly */
+.room.fg-pro .seat.fg-agree .av {
+  animation: fgNod 1.05s ease-in-out 2;
+}
+@keyframes fgNod {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  38% { transform: translateY(4.5px) rotate(2.5deg); }
+  70% { transform: translateY(-2px) rotate(-1.5deg); }
+}
+
+/* Opposing listener shakes head / leans back */
+.room.fg-pro .seat.fg-clash .av {
+  animation: fgShake .6s ease-in-out 2;
+}
+@keyframes fgShake {
+  0%, 100% { transform: translateX(0) rotate(0deg); }
+  25% { transform: translateX(-5px) rotate(-6deg); }
+  75% { transform: translateX(5px) rotate(6deg); }
+}
+
+/* Floating reaction / gesture bubble & callout pill on character */
+.fg-react {
+  position: absolute;
+  left: -13px;
+  top: -10px;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #fff;
+  border: 1.5px solid var(--hair);
+  box-shadow: 0 4px 10px rgba(0,0,0,.15);
+  display: inline-grid;
+  place-items: center;
+  font-size: 13.5px;
+  line-height: 1;
+  animation: fgPopIn .38s cubic-bezier(.34,1.65,.64,1) both;
+  pointer-events: none;
+}
+.fg-callout {
+  position: absolute;
+  top: -26px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font: 700 10.5px var(--display);
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #2B2B2B;
+  color: #FFFFFF;
+  box-shadow: 0 4px 12px rgba(0,0,0,.18);
+  animation: fgPopIn .4s cubic-bezier(.34,1.65,.64,1) both;
+  pointer-events: none;
+}
+.fg-callout.shift {
+  background: #2B2B2B;
+  color: #F4C46A;
+}
+@keyframes fgPopIn {
+  from { opacity: 0; transform: translateX(-50%) scale(.35) translateY(8px); }
+  to { opacity: 1; transform: translateX(-50%) scale(1) translateY(0); }
+}
+.fg-react {
+  animation-name: fgReactPop;
+}
+@keyframes fgReactPop {
+  from { opacity: 0; transform: scale(.35) translateY(6px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.room.fg-pro .capwrap {
+  z-index: 4;
+  top: 52%;
+  width: min(38%, 420px);
+}
+.room.fg-pro .cap {
+  border-radius: 16px;
+  box-shadow: 0 12px 32px rgba(0,0,0,.12);
+}
+.room.fg-pro .cap .th.masked {
+  cursor: pointer;
+  background: #F7F5F2;
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-style: normal;
+  color: var(--ink);
+}
+
+@media (max-width: 700px) {
+  .room.fg-pro { min-height: 0; aspect-ratio: auto; }
+  .fg-bg { display: none; }
+  .fg-hud { position: static; margin-bottom: 8px; }
+  .fg-seats { position: static; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; width: 100%; }
+  .room.fg-pro .seat, .room.fg-pro .seat.speaking { position: static; transform: none; }
 }

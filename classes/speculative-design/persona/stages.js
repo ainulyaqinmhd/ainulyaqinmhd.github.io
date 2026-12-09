@@ -10,7 +10,8 @@
   const {
     S, $, esc, faceHTML, faceByName, groupColor, initials, personaById, scenario, save,
     ahpCalc, ahpAggregate, qfdCalc, pairsOf, ahpCrit, fdCands,
-    KANO_ANS, KANO_TABLE, CAT_NAME, KANO_K, mean, fmt, reduceMotion
+    KANO_ANS, KANO_TABLE, CAT_NAME, KANO_K, mean, fmt, reduceMotion,
+    G, YOU, stanceNum, stanceText, gSteps, gCur, seatPos, renderCtl, gPlay, renderGroup, renderGAnalysis
   } = PP;
 
   const KANO_SHORT = ["Like", "Expect", "Neutral", "Live with", "Dislike"];
@@ -1593,6 +1594,382 @@
   }
 
   /* ============================================================================
+     6. FOCUS GROUP ANIMATED DEBATE STUDIO
+     ============================================================================ */
+  const FG = {
+    revealThink: true,
+    demo: null,           // { seats, steps, you }
+    lastStepIdx: -1
+  };
+
+  function makeGroupDemo() {
+    const sc = scenario(), you = sc.you || "Interviewer";
+    const ps = S.personas.length >= 2 ? S.personas.slice(0, 6) : [
+      { id: "d1", group: "first-year undergraduates", spec: { name: "Lin Yu-ting" } },
+      { id: "d2", group: "EMI lecturers", spec: { name: "Dr. Chen Wei-ming" } },
+      { id: "d3", group: "international graduate students", spec: { name: "Arif Pratama" } },
+      { id: "d4", group: "university IT and privacy staff", spec: { name: "Huang Mei-ling" } }
+    ];
+    const seats = ps.map(p => ({ key: p.id, name: p.spec.name, group: p.group || "" }));
+    const s = (i) => seats[i % seats.length];
+    const s0 = s(0), s1 = s(1), s2 = s(2), s3 = s(3);
+
+    const raw = [
+      { kind: "you", key: YOU, round: 1, to: [],
+        text: "The university plans to require this AI study assistant in every course—with hint-first replies, course citations, AI-writing flags, and 180-day chat logs. What stands out to you?" },
+      { kind: "p", key: s0.key, name: s0.name, group: s0.group, round: 1, stance: -1, to: [],
+        think: "Wait, 180 days of my midnight questions AND flagging homework? That sounds more like surveillance than help.",
+        talk: "Honestly, I like hints and slide citations when I'm stuck on English lectures—but 180-day logs and AI flags feel like we're being policed at 2 a.m.",
+        emotions: "anxious, outspoken", attention: "surveillance & AI flags" },
+      { kind: "p", key: s1.key, name: s1.name, group: s1.group, round: 1, stance: 1, to: [s0.key],
+        think: "Yu-ting is worried about flags, yet she hasn't graded sixty copy-pasted essays in one weekend.",
+        talk: `${s0.name}, I hear your anxiety, but without guardrails and hint-first mode, students skip the struggle entirely. If it cites my actual slides, I can support it.`,
+        emotions: "firm, measured", attention: "academic rigor & hint-first" },
+      { kind: "p", key: s2.key, name: s2.name, group: s2.group, round: 1, stance: -2, to: [s1.key, s0.key],
+        think: "AI detectors notoriously misflag non-native English speakers. Dr. Chen might not realize how unfair that hits international students.",
+        talk: `${s1.name}, automated AI flags disproportionately accuse international students writing careful English! I agree with ${s0.name}—this puts vulnerable students at risk.`,
+        emotions: "passionate, direct", attention: "fairness for international students" },
+      { kind: "p", key: s3.key, name: s3.name, group: s3.group, round: 1, stance: -1, to: [s0.key],
+        think: "Nobody even mentioned PDPA compliance yet. Keeping raw chat logs 180 days is a breach waiting to happen.",
+        talk: `From an information security standpoint, ${s0.name} is right to question 180-day storage. Under Taiwan's PDPA, retention should be 14–30 days max, anonymized, with zero hidden grading hooks.`,
+        emotions: "procedural, firm", attention: "PDPA data minimization" },
+      // Round 2: Stances visibly shift as they respond to each other!
+      { kind: "you", key: YOU, round: 2, to: [],
+        text: "What if we drop automated AI-writing flags completely, cut chat storage to 14 days with a delete button, and keep hint-first + exact slide citations?" },
+      { kind: "p", key: s2.key, name: s2.name, group: s2.group, round: 2, stance: 1, to: [s3.key],
+        think: "No biased detector AND 14-day deletion backed by IT policy? That actually solves the fairness risk—I'd genuinely use this!",
+        talk: `If we remove the detector and adopt ${s3.name}'s 14-day auto-delete rule, I'm crossing over to support it! Bilingual citations would make EMI courses much fairer.`,
+        emotions: "relieved, hopeful", attention: "fairness + privacy balance" },
+      { kind: "p", key: s0.key, name: s0.name, group: s0.group, round: 2, stance: 2, to: [s2.key, s3.key],
+        think: "Whoa—no spy flags, instant delete, and exact lecture slides? That's actually amazing for finals week.",
+        talk: `Yes! Thank you ${s3.name} and ${s2.name}—with a delete button and no snitching to lecturers, I'd use it every single night before exams!`,
+        emotions: "excited, delighted", attention: "student trust & citations" },
+      { kind: "p", key: s1.key, name: s1.name, group: s1.group, round: 2, stance: 0, to: [s2.key],
+        think: "Arif's point about false positives on non-native writers actually worries me. Maybe the AI shouldn't police essays—we should redesign the exams instead.",
+        talk: `${s2.name} made a point I cannot ignore: false positives would be deeply unfair. I'm undecided now—maybe hint-first tutoring belongs in the tool, and assessment integrity belongs in oral demos.`,
+        emotions: "thoughtful, reconsidering", attention: "redesigning assessment" },
+      { kind: "p", key: s3.key, name: s3.name, group: s3.group, round: 2, stance: 1, to: [s1.key],
+        think: "14-day deletion, no profiling flags, clear syllabus scope—this is actually auditable.",
+        talk: `If we lock retention to 14 days and separate tutoring from grading as ${s1.name} suggests, our office can sign off on a pilot.`,
+        emotions: "cautiously pleased", attention: "auditable privacy policy" }
+    ];
+    const steps = raw.map(t => ({ t, key: t.key, round: t.round, to: t.to }));
+    return { seats, steps, you };
+  }
+
+  function inferPolarity(t) {
+    if (!t) return 0;
+    if (t.stance != null) return t.stance > 0 ? 1 : t.stance < 0 ? -1 : 0;
+    const txt = `${t.emotions || ""} ${t.talk || ""}`.toLowerCase();
+    if (/excited|hopeful|pleased|delight|support|agree|love|great|yes!/.test(txt)) return 1;
+    if (/anxious|skeptic|against|worri|unfair|risk|disagree|fear|refuse|polic/.test(txt)) return -1;
+    return 0;
+  }
+
+  function speakerCue(t) {
+    if (!t) return { icon: "", label: "" };
+    if (t.kind === "p" && !t.talk) return { icon: "💭", label: "Staying quiet" };
+    const txt = `${t.emotions || ""} ${t.talk || ""}`.toLowerCase();
+    if (/\?/.test(t.talk || "") && (t.talk || "").length < 150) return { icon: "❓", label: "Questioning" };
+    if (/passionate|angry|frustrat|unfair|risk|polic|!/.test(txt)) return { icon: "🔥", label: "Pushing back" };
+    if (/idea|what if|suggest|propose|maybe|redesign|could/.test(txt)) return { icon: "💡", label: "Proposing" };
+    if (/policy|pdpa|rule|audit|security|rigor|integrity|standpoint/.test(txt)) return { icon: "☝️", label: "Policy point" };
+    if (/excited|delight|hopeful|yes|thank/.test(txt)) return { icon: "✨", label: "Supporting" };
+    return { icon: "🗣️", label: "Speaking" };
+  }
+
+  function fgEnsureControls() {
+    const bar = document.querySelector("#p-grp .gbar");
+    if (!bar || $("fgTools")) return;
+    const tools = document.createElement("div");
+    tools.id = "fgTools";
+    tools.className = "gbar-tools";
+    const pres = $("gPresent");
+    bar.insertBefore(tools, pres);
+  }
+
+  function fgRenderToolbar(isDemo, hasReal) {
+    fgEnsureControls();
+    const tools = $("fgTools");
+    if (!tools) return;
+    tools.innerHTML = `
+      <button type="button" class="sbtn-sm" id="fgThinkTog" aria-pressed="${FG.revealThink}">${FG.revealThink ? "🧠 THINK" : "🙈 THINK"}</button>
+      ${!hasReal ? `<button type="button" class="sbtn-sm main" id="fgDemoBtn">${isDemo ? "↻ Replay debate" : "▶ Try debate demo"}</button>` : ""}
+      ${isDemo ? `<button type="button" class="sbtn-sm" id="fgDemoClr">Clear demo</button>` : ""}`;
+
+    const tog = $("fgThinkTog");
+    if (tog) tog.onclick = () => { FG.revealThink = !FG.revealThink; renderDebateRoom(); };
+    const dbtn = $("fgDemoBtn");
+    if (dbtn) dbtn.onclick = () => {
+      FG.demo = makeGroupDemo();
+      G.cursor = 0;
+      renderDebateRoom();
+      gPlay(true);
+    };
+    const clr = $("fgDemoClr");
+    if (clr) clr.onclick = () => {
+      gPlay(false);
+      FG.demo = null;
+      G.cursor = null;
+      G.person = null;
+      renderGroup();
+    };
+  }
+
+  function renderDebateRoom() {
+    const box = $("groom");
+    if (!box) return;
+    const hasReal = S.group.transcript.length > 0;
+    const isDemo = !hasReal && !!FG.demo;
+    fgRenderToolbar(isDemo, hasReal);
+
+    const { seats, steps, you } = gSteps();
+    const n = seats.length, k = gCur(steps), st = k >= 0 ? steps[k] : null;
+    box.classList.add("fg-pro");
+    if (reduceMotion()) box.classList.add("still");
+
+    if (!n) {
+      box.innerHTML = `<div class="empty room-empty"><b>The room is empty.</b> Pick at least two people above, press <b>Fill the room</b>, or click <b>▶ Try debate demo</b>.</div>`;
+      renderCtl(steps);
+      return;
+    }
+
+    // Build latest turn + stance history up to step k
+    const last = {}, curStance = {}, prevStance = {};
+    for (let i = 0; i <= k; i++) {
+      const x = steps[i];
+      if (x.t.kind === "p") {
+        last[x.key] = x;
+        if (x.t.stance != null) {
+          if (curStance[x.key] !== undefined && curStance[x.key] !== x.t.stance) prevStance[x.key] = curStance[x.key];
+          curStance[x.key] = x.t.stance;
+        }
+      }
+    }
+    const stanceOf = (key) => curStance[key] !== undefined ? curStance[key] : null;
+
+    // Fixed seats evenly arranged around the true round table (characters stay put!)
+    const pos = {};
+    const roundSeatPos = (i, total) => {
+      const a0 = 132, a1 = 408, ang = total === 1 ? 270 : a0 + (a1 - a0) * i / (total - 1), rad = ang * Math.PI / 180;
+      return { x: 50 + 29 * Math.cos(rad), y: 52 + 35 * Math.sin(rad) };
+    };
+    seats.forEach((s, i) => pos[s.key] = roundSeatPos(i, n));
+    pos[YOU] = { x: 50, y: 90 };
+
+    const live = G.cursor === null ? G.live : null;
+    const speaker = st ? st.key : null;
+    const to = st ? st.to : [];
+    const speakerPol = st && st.t.kind === "p" ? inferPolarity(st.t) : 0;
+
+    // Count stance split for HUD meter
+    let cFor = 0, cMid = 0, cAgn = 0;
+    seats.forEach(s => {
+      const sv = stanceOf(s.key);
+      const pol = sv != null ? (sv > 0 ? 1 : sv < 0 ? -1 : 0) : inferPolarity(last[s.key]?.t);
+      if (pol > 0) cFor++; else if (pol < 0) cAgn++; else cMid++;
+    });
+    const pFor = (cFor / n) * 100, pMid = (cMid / n) * 100, pAgn = (cAgn / n) * 100;
+
+    // Persistent scaffold inside #groom so character sprites never flicker
+    if (!box.querySelector(".fg-seats")) {
+      box.innerHTML = `
+        <div class="fg-bg"></div>
+        <div class="fg-hud"></div>
+        <div class="fg-seats"></div>
+        <div class="capwrap"></div>
+        <svg class="rsvg arrows" viewBox="0 0 160 100" preserveAspectRatio="none" aria-hidden="true"></svg>`;
+    }
+
+    // 1. Clean Round Table Backdrop + Sweeping Spotlight onto Speaker
+    const bgEl = box.querySelector(".fg-bg");
+    const spPos = speaker && pos[speaker] ? pos[speaker] : null;
+    const spotSVG = spPos ? (() => {
+      const tx = spPos.x * 1.6, ty = spPos.y;
+      return `<g class="fg-spot">
+        <polygon points="80,0 ${(tx - 20).toFixed(1)},${(ty + 6).toFixed(1)} ${(tx + 20).toFixed(1)},${(ty + 6).toFixed(1)}" fill="url(#fgSpotG)"/>
+        <circle cx="${tx.toFixed(1)}" cy="${(ty + 2).toFixed(1)}" r="12" fill="rgba(227,157,45,0.16)"/>
+      </g>`;
+    })() : "";
+    // Subtle desk mics around the rim of the round table
+    const tableMics = seats.map(s => {
+      const p = pos[s.key];
+      const vx = p.x * 1.6 - 80, vy = p.y - 52, L = Math.hypot(vx, vy) || 1;
+      const mx = 80 + (vx / L) * 29.5, my = 52 + (vy / L) * 29.5;
+      const on = s.key === speaker;
+      return `<circle cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="${on ? 2.1 : 1.2}" fill="${on ? "#E39D2D" : "#B8AEA0"}"/>`;
+    }).join("");
+    bgEl.innerHTML = `<svg viewBox="0 0 160 100" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+      <defs>
+        <marker id="gah" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L6,3 L0,6 z"/></marker>
+        <radialGradient id="fgWood" cx="45%" cy="38%" r="65%"><stop offset="0%" stop-color="#FFFDF9"/><stop offset="100%" stop-color="#EFE7DC"/></radialGradient>
+        <linearGradient id="fgSpotG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="rgba(227,157,45,0.24)"/><stop offset="100%" stop-color="rgba(227,157,45,0.02)"/></linearGradient>
+      </defs>
+      <!-- True circular round table -->
+      <circle cx="80" cy="55.5" r="34" fill="rgba(43,43,43,0.06)"/>
+      <circle cx="80" cy="52" r="34" fill="url(#fgWood)" stroke="#D7CEBF" stroke-width="1"/>
+      <circle cx="80" cy="52" r="29" fill="none" stroke="rgba(255,255,255,0.7)" stroke-width="0.6"/>
+      ${tableMics}${spotSVG}
+    </svg>`;
+
+    // 2. Top Atmosphere HUD
+    const livePerson = live ? seats.find(x => x.key === live) : null;
+    const hudEl = box.querySelector(".fg-hud");
+    hudEl.innerHTML = `
+      <span class="sbadge ${isDemo ? "demo" : hasReal ? "live" : ""}"><i></i>${isDemo ? "Debate Demo" : hasReal ? "Live Focus Group" : "Studio Ready"}${st ? ` · Round ${st.round}` : ""}</span>
+      ${livePerson ? `<span class="rlive" style="position:static"><i></i>${esc(livePerson.name)} is thinking…</span>` : ""}
+      <div class="fg-meter-wrap" title="Live stance balance: For ${cFor}, Undecided ${cMid}, Against ${cAgn}">
+        <span>For ${cFor}</span>
+        <span class="fg-split"><i class="sp-for" style="width:${pFor.toFixed(1)}%"></i><i class="sp-mid" style="width:${pMid.toFixed(1)}%"></i><i class="sp-agn" style="width:${pAgn.toFixed(1)}%"></i></span>
+        <span>Against ${cAgn}</span>
+      </div>`;
+
+    // 3. Persistent Fixed Seats (flicker-free character sprites + rich in-place reactions!)
+    const seatsLayer = box.querySelector(".fg-seats");
+    const validKeys = new Set(seats.map(s => s.key));
+    [...seatsLayer.children].forEach(el => { if (!el.dataset.mod && !validKeys.has(el.dataset.key)) el.remove(); });
+
+    seats.forEach((s, idx) => {
+      const p = pos[s.key], l = last[s.key], sv = stanceOf(s.key);
+      const isSpeaker = s.key === speaker;
+      const isQuiet = isSpeaker && st.t.kind === "p" && !st.t.talk;
+      const isAddressed = to.includes(s.key);
+      const isThinking = s.key === live;
+      const myPol = sv != null ? (sv > 0 ? 1 : sv < 0 ? -1 : 0) : inferPolarity(l?.t);
+      const isAgree = !isSpeaker && !isAddressed && speakerPol !== 0 && myPol === speakerPol;
+      const isClash = !isSpeaker && !isAddressed && speakerPol !== 0 && myPol !== 0 && myPol === -speakerPol;
+      const shiftedNow = isSpeaker && st.t.kind === "p" && st.t.stance != null && prevStance[s.key] !== undefined && prevStance[s.key] !== st.t.stance;
+
+      const cue = isSpeaker ? speakerCue(st.t) : { icon: "", label: "" };
+      let react = "";
+      if (isThinking) react = "💭";
+      else if (isSpeaker) react = cue.icon;
+      else if (isAddressed) react = "👀";
+      else if (isAgree) react = "👍";
+      else if (isClash) react = "⚡";
+
+      let calloutHTML = "";
+      if (shiftedNow) {
+        calloutHTML = `<span class="fg-callout shift">${st.t.stance > prevStance[s.key] ? "↗ Changed mind " : "↘ Changed mind "}${esc(stanceNum(st.t.stance))}</span>`;
+      } else if (isThinking) {
+        calloutHTML = `<span class="fg-callout">💭 Thinking…</span>`;
+      } else if (isSpeaker && cue.label) {
+        calloutHTML = `<span class="fg-callout">${cue.icon} ${esc(cue.label)}</span>`;
+      }
+
+      const safeKey = (typeof CSS !== "undefined" && CSS.escape) ? CSS.escape(s.key) : s.key.replace(/"/g, "");
+      let el = seatsLayer.querySelector(`.seat[data-key="${safeKey}"]`);
+      if (!el) {
+        el = document.createElement("button");
+        el.type = "button";
+        el.dataset.key = s.key;
+        el.innerHTML = `
+          <span class="fg-call-slot"></span>
+          <span class="av">
+            <span class="fg-rings" aria-hidden="true"></span>
+            <span class="fg-face-slot"></span>
+            <span class="fg-react-slot"></span>
+            <span class="fg-sv-slot"></span>
+          </span>
+          <span class="fg-mic-eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+          <span class="nm"></span>
+          <span class="em"></span>`;
+        seatsLayer.appendChild(el);
+      }
+
+      // Only refresh character portrait when persona or avatar actually changed (prevents sprite flicker!)
+      const pObj = personaById(s.key);
+      const faceSig = `${s.name}|${s.group}|${JSON.stringify(pObj?.avatar || "")}`;
+      if (el.dataset.faceSig !== faceSig) {
+        el.dataset.faceSig = faceSig;
+        const fSlot = el.querySelector(".fg-face-slot");
+        if (fSlot) fSlot.innerHTML = faceByName(s.name, 50) || esc(initials(s.name));
+      }
+
+      el.className = [
+        "seat",
+        isSpeaker ? (isQuiet ? "quiet" : "speaking") : "",
+        isAddressed ? "addressed" : "",
+        isThinking ? "thinking" : "",
+        isAgree ? "fg-agree" : "",
+        isClash ? "fg-clash" : "",
+        myPol > 0 ? "st-for" : myPol < 0 ? "st-agn" : "",
+        G.person === s.key ? "picked" : ""
+      ].filter(Boolean).join(" ");
+      el.style.left = p.x.toFixed(2) + "%";
+      el.style.top = p.y.toFixed(2) + "%";
+      el.style.setProperty("--c", groupColor(s.group));
+      el.style.animationDelay = (idx * 0.25) + "s";
+      el.setAttribute("aria-label", `${s.name}${s.group ? ", " + s.group : ""}${l ? ", feels " + l.t.emotions : ""}. Open their turns.`);
+
+      const callSlot = el.querySelector(".fg-call-slot");
+      if (callSlot) callSlot.innerHTML = calloutHTML;
+      const reactSlot = el.querySelector(".fg-react-slot");
+      if (reactSlot) reactSlot.innerHTML = react ? `<span class="fg-react" aria-hidden="true">${react}</span>` : "";
+      const svSlot = el.querySelector(".fg-sv-slot");
+      if (svSlot) svSlot.innerHTML = sv != null ? `<i class="sv s${sv + 2}" title="Stance ${esc(stanceText(sv))}">${esc(stanceNum(sv))}</i>` : "";
+      const nmEl = el.querySelector(".nm");
+      if (nmEl) nmEl.textContent = s.name;
+      const emEl = el.querySelector(".em");
+      if (emEl) emEl.textContent = l ? l.t.emotions : (s.group || "");
+    });
+
+    // Moderator seat (fixed at bottom center)
+    let modEl = seatsLayer.querySelector(`.seat[data-mod="1"]`);
+    if (!modEl) {
+      modEl = document.createElement("div");
+      modEl.dataset.mod = "1";
+      seatsLayer.appendChild(modEl);
+    }
+    modEl.className = "seat mod" + (speaker === YOU ? " speaking" : "");
+    modEl.style.left = pos[YOU].x + "%";
+    modEl.style.top = pos[YOU].y + "%";
+    modEl.innerHTML = `<span class="av"><span class="fg-rings" aria-hidden="true"></span>${esc(initials(you))}${speaker === YOU ? `<span class="fg-react" aria-hidden="true">🎙️</span>` : ""}</span><span class="fg-mic-eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="nm">${esc(you)}</span>`;
+
+    // 4. Curved Reply Arrows with Animated Traveling Spark (matching 160x100 viewBox)
+    const Pxy = (key) => ({ x: pos[key].x * 1.6, y: pos[key].y });
+    const arrowsSVG = speaker && pos[speaker] ? to.filter(t => pos[t]).map((t, ai) => {
+      const a = Pxy(speaker), b = Pxy(t), dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy) || 1, cut = 9;
+      const s1 = { x: a.x + dx / L * cut, y: a.y + dy / L * cut }, e1 = { x: b.x - dx / L * cut, y: b.y - dy / L * cut };
+      const mx = (s1.x + e1.x) / 2, my = (s1.y + e1.y) / 2;
+      let nx = -dy / L, ny = dx / L;
+      if (nx * (mx - 80) + ny * (my - 52) < 0) { nx = -nx; ny = -ny; }
+      const bow = 0.42 * L, cx = mx + nx * bow, cy = my + ny * bow;
+      const d = `M${s1.x.toFixed(1)},${s1.y.toFixed(1)} Q${cx.toFixed(1)},${cy.toFixed(1)} ${e1.x.toFixed(1)},${e1.y.toFixed(1)}`;
+      return `<path id="fgArc${ai}" class="arr" d="${d}" marker-end="url(#gah)"/>
+        ${!reduceMotion() ? `<circle r="1.8" fill="#E39D2D"><animateMotion dur="1.15s" repeatCount="indefinite" path="${d}"/></circle>` : ""}`;
+    }).join("") : "";
+    box.querySelector(".rsvg.arrows").innerHTML = arrowsSVG;
+
+    // 5. Speech & THINK Caption Card
+    let cap;
+    if (!st) {
+      cap = `<div class="cap idle"><b>The studio is ready.</b><p>Press <b>Run the rounds</b> above, or click <b>▶ Try debate demo</b> to watch the characters debate live.</p></div>`;
+    } else if (st.t.kind === "you") {
+      cap = `<div class="cap you"><span class="who">${esc(you)} <small>moderator</small></span><p class="talk">${esc(st.t.text)}</p></div>`;
+    } else if (st.t.kind === "sys") {
+      cap = `<div class="cap you"><span class="who">${esc(you)} <small>moderator</small></span><p class="talk">${esc(st.t.text)}.</p></div>`;
+    } else {
+      const names = to.map(t => t === YOU ? you : (seats.find(x => x.key === t) || {}).name).filter(Boolean);
+      const thBlock = FG.revealThink
+        ? `<p class="th"><span>thinks · generated</span>${esc(st.t.think || "…")}</p>`
+        : `<p class="th masked" data-fg-unmask="1"><span>🧠 hidden think · click to reveal</span>Ask the class what <b>${esc(st.t.name)}</b> is secretly thinking!</p>`;
+      cap = `<div class="cap" style="--c:${groupColor(st.t.group)}"><span class="who">${esc(st.t.name)} <small>${esc(st.t.group || "")}${st.t.group ? " · " : ""}round ${st.round}</small></span>
+        ${st.t.talk ? `<p class="talk">“${esc(st.t.talk)}”</p>` : `<p class="talk silent">says nothing</p>`}
+        ${thBlock}
+        <p class="meta">Feels ${esc(st.t.emotions || "?")}${st.t.stance != null ? " · stance " + esc(stanceText(st.t.stance)) : ""}${names.length ? " · replies to " + esc(names.join(", ")) : ""}</p></div>`;
+    }
+    const capWrap = box.querySelector(".capwrap");
+    capWrap.setAttribute("aria-live", G.playing ? "off" : "polite");
+    capWrap.innerHTML = cap;
+    const unmask = capWrap.querySelector("[data-fg-unmask]");
+    if (unmask) unmask.onclick = () => { FG.revealThink = true; renderDebateRoom(); };
+
+    FG.lastStepIdx = k;
+    renderCtl(steps);
+  }
+
+  /* ============================================================================
      PUBLIC HOOKS CALLED BY playground.html
      ============================================================================ */
   window.STAGES = {
@@ -1608,6 +1985,9 @@
       IV.cursor = null;
       renderInterviewStage({ animateTwoStep: true });
     },
+    groupDemoSteps: () => FG.demo,
+    clearGroupDemo: () => { FG.demo = null; },
+    renderGroupRoom: () => renderDebateRoom(),
     renderKano: () => {
       if (S.kano.results && S.kano.results.features.some(f => f.answers.length)) KN.demo = null;
       renderKanoStage();
@@ -1627,6 +2007,7 @@
     renderQfd: () => renderQfdStage(),
     renderAll: () => {
       renderInterviewStage();
+      renderDebateRoom();
       renderKanoStage();
       renderFdStage();
       renderAhpStage();

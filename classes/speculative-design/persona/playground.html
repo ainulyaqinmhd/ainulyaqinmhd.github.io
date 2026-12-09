@@ -542,17 +542,29 @@ svg.stchart .lab{font-weight:600;font-size:12.5px}
     <div id="sim">
       <div class="gate" id="gate" role="status"><span><b>Step 1 first:</b> the tabs below need an AI model. Choose one and check the connection.</span><a href="#h-conn">Go to step 1 ↑</a></div>
       <div class="tabs" role="tablist" aria-label="Simulation">
-        <span class="tabgrp" aria-hidden="true">Talk</span>
-        <button role="tab" id="t-int" aria-controls="p-int" aria-selected="true" type="button">Interview</button>
-        <button role="tab" id="t-grp" aria-controls="p-grp" aria-selected="false" tabindex="-1" type="button">Focus group</button>
-        <span class="tabgrp" aria-hidden="true">Pilot</span>
-        <button role="tab" id="t-kano" aria-controls="p-kano" aria-selected="false" tabindex="-1" type="button">Kano</button>
-        <button role="tab" id="t-fd" aria-controls="p-fd" aria-selected="false" tabindex="-1" type="button">Fuzzy Delphi</button>
-        <button role="tab" id="t-ahp" aria-controls="p-ahp" aria-selected="false" tabindex="-1" type="button">AHP</button>
-        <button role="tab" id="t-qfd" aria-controls="p-qfd" aria-selected="false" tabindex="-1" type="button">QFD</button>
-        <span class="tabgrp" aria-hidden="true">Wrap up</span>
-        <button role="tab" id="t-sum" aria-controls="p-sum" aria-selected="false" tabindex="-1" type="button">Report</button>
-        <button role="tab" id="t-log" aria-controls="p-log" aria-selected="false" tabindex="-1" type="button">Log &amp; export</button>
+        <div class="tab-sec">
+          <span class="tabgrp" aria-hidden="true">Talk</span>
+          <div class="tab-pills">
+            <button role="tab" id="t-int" aria-controls="p-int" aria-selected="true" type="button">Interview</button>
+            <button role="tab" id="t-grp" aria-controls="p-grp" aria-selected="false" tabindex="-1" type="button">Focus group</button>
+          </div>
+        </div>
+        <div class="tab-sec">
+          <span class="tabgrp" aria-hidden="true">Pilot</span>
+          <div class="tab-pills">
+            <button role="tab" id="t-kano" aria-controls="p-kano" aria-selected="false" tabindex="-1" type="button">Kano</button>
+            <button role="tab" id="t-fd" aria-controls="p-fd" aria-selected="false" tabindex="-1" type="button">Fuzzy Delphi</button>
+            <button role="tab" id="t-ahp" aria-controls="p-ahp" aria-selected="false" tabindex="-1" type="button">AHP</button>
+            <button role="tab" id="t-qfd" aria-controls="p-qfd" aria-selected="false" tabindex="-1" type="button">QFD</button>
+          </div>
+        </div>
+        <div class="tab-sec">
+          <span class="tabgrp" aria-hidden="true">Wrap up</span>
+          <div class="tab-pills">
+            <button role="tab" id="t-sum" aria-controls="p-sum" aria-selected="false" tabindex="-1" type="button">Report</button>
+            <button role="tab" id="t-log" aria-controls="p-log" aria-selected="false" tabindex="-1" type="button">Log &amp; export</button>
+          </div>
+        </div>
       </div>
 
       <!-- interview -->
@@ -1554,6 +1566,10 @@ function gSeats(){
 /* the replayable steps: what the moderator says, each persona turn, and "hand the mic" */
 function gSteps(){
   normGroup();
+  if (!S.group.transcript.length && window.STAGES?.groupDemoSteps) {
+    const demo = window.STAGES.groupDemoSteps();
+    if (demo) return demo;
+  }
   const seats = gSeats(), you = scenario().you, all = [...seats, { key: YOU, name: you }], steps = [];
   let round = 0;
   S.group.transcript.forEach(t => {
@@ -1574,6 +1590,7 @@ function seatPos(i, n){
 }
 
 function renderRoom(){
+  if (window.STAGES?.renderGroupRoom) { window.STAGES.renderGroupRoom(); return; }
   const box = $("groom"); if (!box) return;
   const { seats, steps, you } = gSteps(), n = seats.length, k = gCur(steps), st = k >= 0 ? steps[k] : null;
   if (!n) { box.innerHTML = `<div class="empty room-empty"><b>The room is empty.</b> Pick at least two people above, or press <b>Fill the room</b>.</div>`; renderCtl(steps); return; }
@@ -1736,6 +1753,7 @@ async function groupTurn(m, members, round){
 }
 async function runGroup(){
   normGroup();
+  window.STAGES?.clearGroupDemo?.();
   const q = $("gq").value.trim(), sc = scenario(), members = S.group.members.map(personaById).filter(Boolean);
   if (members.length < 2) return;
   if (!q && !S.group.transcript.length) { $("gq").focus(); return; }
@@ -2404,6 +2422,7 @@ function ccInput(k){
       x.t.map(v => v.kind === "you" ? `Q: ${v.text}` : `A: ${v.talk || "(says nothing)"} [feels: ${v.emotions}]`).join("\n")).join("\n\n"), 14000);
   }
   if (k === "grp") {
+    if (!S.group.transcript.length) return null;
     const { seats, steps, you } = gSteps(), ps = steps.filter(x => x.t.kind === "p");
     if (!ps.length) return null;
     const lines = steps.map(x => x.t.kind === "p" ? `R${x.round} ${x.t.name} (${x.t.group || "no group"}): ${x.t.talk ? `"${x.t.talk}"` : "(silent)"} [feels: ${x.t.emotions}${x.t.stance != null ? "; stance " + stanceNum(x.t.stance) : ""}]` : `${you} (moderator): ${x.t.text}`);
@@ -2717,7 +2736,8 @@ window.PP = {
   S, $, esc, uid, faceHTML, faceByName, groupColor, initials, personaById, scenario, save,
   ahpCalc, ahpAggregate, qfdCalc, pairsOf, ahpCrit, fdCands,
   KANO_ANS, KANO_TABLE, CAT_NAME, KANO_K, mean, fmt, reduceMotion,
-  renderQfd, renderAhp, renderFd, renderKano, renderInterview
+  renderQfd, renderAhp, renderFd, renderKano, renderInterview,
+  G, YOU, stanceNum, stanceText, gSteps, gCur, seatPos, renderCtl, gPlay, renderGroup, renderPerson, renderGAnalysis
 };
 </script>
 <script src="stages.js"></script>
