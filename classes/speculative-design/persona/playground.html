@@ -1837,16 +1837,72 @@ document.addEventListener("keydown", (e) => {
   else if (e.key === " ") { e.preventDefault(); $("gPlay").click(); }
 });
 
-/* ============ Kano pilot ============ */
-const KANO_ANS = ["I like it", "I expect it", "I am neutral", "I can live with it", "I dislike it"];
+/* ============ Kano pilot (Discrete + DuMouchel Continuous + Importance 1–10) ============ */
+const KANO_ANS = ["I like it", "I expect it", "I am neutral", "I can tolerate it", "I dislike it"];
+const KANO_SCORE = {
+  "I like it":         { fun: 4,  dys: -2 },
+  "I expect it":       { fun: 2,  dys: -1 },
+  "I am neutral":      { fun: 0,  dys: 0  },
+  "I can tolerate it": { fun: -1, dys: 2  },
+  "I dislike it":      { fun: -2, dys: 4  }
+};
+const normKanoAns = (s) => s === "I can live with it" ? "I can tolerate it" : s;
+const normKanoCat = (c) => c === "O" ? "P" : c;
 const KANO_SCHEMA = { type: "object", properties: {
-  think: { type: "string", description: "Your private thoughts as you read the two questions." },
-  functional: { type: "string", enum: KANO_ANS }, dysfunctional: { type: "string", enum: KANO_ANS },
+  think: { type: "string", description: "Your private thoughts as you read the three questions." },
+  functional: { type: "string", enum: KANO_ANS },
+  dysfunctional: { type: "string", enum: KANO_ANS },
+  importance: { type: "string", enum: ["1","2","3","4","5","6","7","8","9","10"], description: "How important this feature is to you, from 1 (not important) to 10 (essential)." },
   reason: { type: "string", description: "One sentence, in your own voice, explaining your answers." } },
-  required: ["think", "functional", "dysfunctional", "reason"] };
-// Berger et al. (1993) evaluation table: rows functional, columns dysfunctional
-const KANO_TABLE = { "I like it": ["Q","A","A","A","O"], "I expect it": ["R","I","I","I","M"], "I am neutral": ["R","I","I","I","M"], "I can live with it": ["R","I","I","I","M"], "I dislike it": ["R","R","R","R","Q"] };
-const CAT_NAME = { A: "Attractive", O: "One-dimensional", M: "Must-be", I: "Indifferent", R: "Reverse", Q: "Questionable" };
+  required: ["think", "functional", "dysfunctional", "importance", "reason"] };
+// Course Kano evaluation table (matching Speculative Kano Analysis): rows functional, columns dysfunctional
+const KANO_TABLE = {
+  "I like it":         ["Q","A","A","A","P"],
+  "I expect it":       ["R","Q","I","I","M"],
+  "I am neutral":      ["R","I","I","I","M"],
+  "I can tolerate it": ["R","I","I","Q","M"],
+  "I dislike it":      ["R","R","R","R","Q"]
+};
+const CAT_NAME = { A: "Attractive", P: "Performance", O: "Performance", M: "Must-be", I: "Indifferent", R: "Reverse", Q: "Questionable" };
+function kanoContCat(x, y){
+  if (x == null || y == null || isNaN(x) || isNaN(y)) return "";
+  if ((y <= 2 && x <= -1) || (y <= -1 && x <= 2)) return "R";
+  if (y <= 2 && y >= -1 && x <= 2 && x >= -1) return "I";
+  if (y >= 2 && x >= -1 && x <= 2) return "A";
+  if (y <= 2 && x <= 4 && x >= 2) return "M";
+  if (y >= 2 && x >= 2) return "P";
+  return "Q";
+}
+function kanoSd(arr){
+  if (arr.length < 2) return null;
+  const m = arr.reduce((a, b) => a + b, 0) / arr.length;
+  return Math.sqrt(arr.reduce((a, v) => a + (v - m) * (v - m), 0) / (arr.length - 1));
+}
+function kanoStats(fr, groupFilter){
+  const list = (fr.answers || []).filter(a => !groupFilter || groupFilter === "All" || (a.group || "No group") === groupFilter);
+  const c = { M: 0, P: 0, A: 0, I: 0, R: 0, Q: 0 };
+  const xs = [], ys = [], zs = [], xsAll = [], ysAll = [];
+  list.forEach(a => {
+    const f = normKanoAns(a.functional), d = normKanoAns(a.dysfunctional);
+    const cat = normKanoCat((KANO_SCORE[f] && KANO_SCORE[d]) ? KANO_TABLE[f][KANO_ANS.indexOf(d)] : (a.cat || "Q"));
+    if (c[cat] !== undefined) c[cat]++;
+    if (KANO_SCORE[f] && KANO_SCORE[d]) {
+      const fx = KANO_SCORE[d].dys, fy = KANO_SCORE[f].fun;
+      const z = Number(a.imp);
+      xsAll.push(fx); ysAll.push(fy);
+      if (cat !== "Q") { xs.push(fx); ys.push(fy); if (z >= 1 && z <= 10) zs.push(z); }
+    }
+  });
+  const base = c.A + c.P + c.M + c.I;
+  const better = base ? (c.A + c.P) / base : null, worse = base ? -(c.P + c.M) / base : null;
+  const max = Math.max(...Object.values(c));
+  const topKeys = max ? Object.keys(c).filter(k => c[k] === max) : [];
+  const x = xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null;
+  const y = ys.length ? ys.reduce((a, b) => a + b, 0) / ys.length : null;
+  const imp = zs.length ? zs.reduce((a, b) => a + b, 0) / zs.length : null;
+  return { n: list.length, c, better, worse, topKeys, disc: topKeys.map(k => CAT_NAME[k]).join(" / ") || "–",
+    x, y, imp, sdx: kanoSd(xsAll), sdy: kanoSd(ysAll), cont: kanoContCat(x, y) };
+}
 // "gives a hint" -> "give a hint": base form of the first verb for the dysfunctional question
 function baseVerb(phrase){
   const m = phrase.match(/^(\S+)(.*)$/); if (!m) return phrase;
@@ -1890,12 +1946,15 @@ async function runKano(){
         for (const p of people) {
           n++; setLabel(`${n} of ${total}: ${p.spec.name} on “${fr.feature}”…`);
           window.STAGES?.onKanoProgress({ phase: "thinking", fi, feature: fr.feature, persona: p, step: n, total, q: fr.q });
-          const msgs = [{ role: "system", content: surveySystem(p, `You are filling in a short questionnaire${sc.title ? " for a design project called \"" + sc.title + "\"" : ""}. Answer honestly as yourself. For each question choose exactly one of: ${KANO_ANS.join(", ")}.`) },
-            { role: "user", content: `Questionnaire about: ${sc.product || $("kname").value || "the product"}\n\nQuestion A: ${fr.q.f}\nQuestion B: ${fr.q.d}\n\nRespond with JSON only: {"think": "...", "functional": "<answer to A>", "dysfunctional": "<answer to B>", "reason": "..."}` }];
+          const msgs = [{ role: "system", content: surveySystem(p, `You are filling in a short Kano questionnaire${sc.title ? " for a design project called \"" + sc.title + "\"" : ""}. Answer honestly as yourself. For Question A and Question B choose exactly one of: ${KANO_ANS.join(", ")}. For Question C rate importance from "1" (not important) to "10" (essential).`) },
+            { role: "user", content: `Questionnaire about: ${sc.product || $("kname").value || "the product"}\n\nQuestion A (functional): ${fr.q.f}\nQuestion B (dysfunctional): ${fr.q.d}\nQuestion C (importance): How important is this feature to you, from 1 (not important) to 10 (essential)?\n\nRespond with JSON only: {"think": "...", "functional": "<answer to A>", "dysfunctional": "<answer to B>", "importance": "<1 to 10>", "reason": "..."}` }];
           const out = await chat(msgs, KANO_SCHEMA, { mode: "kano pilot", who: p.spec.name });
-          const f = KANO_ANS.includes(out.functional) ? out.functional : null, d = KANO_ANS.includes(out.dysfunctional) ? out.dysfunctional : null;
+          const fRaw = normKanoAns(out.functional), dRaw = normKanoAns(out.dysfunctional);
+          const f = KANO_ANS.includes(fRaw) ? fRaw : null, d = KANO_ANS.includes(dRaw) ? dRaw : null;
           const cat = f && d ? KANO_TABLE[f][KANO_ANS.indexOf(d)] : "Q";
-          const ans = { name: p.spec.name, group: p.group, functional: f || "(invalid)", dysfunctional: d || "(invalid)", cat, reason: String(out.reason || ""), think: String(out.think || "") };
+          const impNum = parseInt(out.importance, 10);
+          const imp = impNum >= 1 && impNum <= 10 ? impNum : null;
+          const ans = { name: p.spec.name, group: p.group, functional: f || "(invalid)", dysfunctional: d || "(invalid)", cat, imp, reason: String(out.reason || ""), think: String(out.think || "") };
           fr.answers.push(ans);
           renderKano(); save();
           window.STAGES?.onKanoProgress({ phase: "answered", fi, feature: fr.feature, persona: p, step: n, total, answer: ans });
@@ -1911,22 +1970,47 @@ function renderKano(){
   window.STAGES?.renderKano();
   if (!R) { box.innerHTML = ""; return; }
   let html = `<div class="banner"><b>Simulated pilot.</b> These are ${R.features[0]?.answers.length || 0} simulated people answering ${esc(R.model)}’s idea of your stakeholders. Use the results to fix unclear features or questions. Never report them as survey data.</div>`;
-  html += `<h3>Summary</h3><div class="tblwrap"><table><thead><tr><th>Feature</th><th class="r">A</th><th class="r">O</th><th class="r">M</th><th class="r">I</th><th class="r">R</th><th class="r">Q</th><th>Most frequent</th><th class="r">Better</th><th class="r">Worse</th></tr></thead><tbody>`;
+  html += `<h3>Summary · Discrete &amp; Continuous Kano</h3><div class="tblwrap"><table><thead>
+    <tr><th rowspan="2">Feature</th><th colspan="7" style="border-bottom:1px solid var(--hair)">Discrete (counts &amp; Better/Worse)</th><th colspan="6" style="border-bottom:1px solid var(--hair);border-left:2px solid var(--hair)">Continuous (DuMouchel, −2…4) &amp; Importance</th></tr>
+    <tr><th class="r">M</th><th class="r">P</th><th class="r">A</th><th class="r">I</th><th class="r">R</th><th class="r">Q</th><th>Discrete</th><th class="r" style="border-left:2px solid var(--hair)">X</th><th class="r">Y</th><th class="r">SD X</th><th class="r">SD Y</th><th class="r">Imp.</th><th>Continuous</th></tr></thead><tbody>`;
   for (const fr of R.features) {
-    const c = { A: 0, O: 0, M: 0, I: 0, R: 0, Q: 0 }; fr.answers.forEach(a => c[a.cat]++);
-    const base = c.A + c.O + c.M + c.I;
-    const better = base ? (c.A + c.O) / base : null, worse = base ? -(c.O + c.M) / base : null;
-    const max = Math.max(...Object.values(c)); const top = max ? Object.keys(c).filter(k => c[k] === max).map(k => CAT_NAME[k]).join(" / ") : "–";
-    html += `<tr><td>${esc(fr.feature)}</td>${["A","O","M","I","R","Q"].map(k => `<td class="r">${c[k]}</td>`).join("")}<td class="cat">${esc(top)}</td><td class="r">${better === null ? "–" : better.toFixed(2)}</td><td class="r">${worse === null ? "–" : worse.toFixed(2)}</td></tr>`;
+    const st = kanoStats(fr);
+    html += `<tr><td>${esc(fr.feature)}</td>${["M","P","A","I","R","Q"].map(k => `<td class="r">${st.c[k]}</td>`).join("")}<td class="cat">${esc(st.disc)}<br><span class="hint">B ${st.better === null ? "–" : st.better.toFixed(2)} · W ${st.worse === null ? "–" : st.worse.toFixed(2)}</span></td>
+      <td class="r" style="border-left:2px solid var(--hair)">${st.x === null ? "–" : st.x.toFixed(2)}</td><td class="r">${st.y === null ? "–" : st.y.toFixed(2)}</td><td class="r">${st.sdx === null ? "–" : st.sdx.toFixed(2)}</td><td class="r">${st.sdy === null ? "–" : st.sdy.toFixed(2)}</td><td class="r">${st.imp === null ? "–" : st.imp.toFixed(1)}</td><td class="cat">${esc(CAT_NAME[st.cont] || "–")}</td></tr>`;
   }
-  html += `</tbody></table></div><p class="hint">Categories from the Kano evaluation table (Berger et al., 1993). Better = (A + O) ÷ (A + O + M + I); Worse = −(O + M) ÷ (A + O + M + I).</p>`;
+  html += `</tbody></table></div><p class="hint">Discrete: M Must-be, P Performance, A Attractive, I Indifferent, R Reverse, Q Questionable; Better = (A + P) ÷ (A + P + M + I), Worse = −(P + M) ÷ (A + P + M + I). Continuous (DuMouchel): asymmetric scoring (−2, −1, 0, 2, 4), excluding Q from mean X, Y and Importance (1–10). When Discrete and Continuous disagree—or SD X/Y is large—stakeholders are split.</p>`;
+  html += `<div class="btns tight"><button type="button" id="kanoToQfd">Use Kano categories in QFD</button><button type="button" id="kanoCsv">Download Kano CSV (.csv)</button></div>`;
   for (const fr of R.features) {
-    html += `<h3>${esc(fr.feature)}</h3><div class="tblwrap"><table><thead><tr><th>Persona</th><th>If it does</th><th>If it does not</th><th>Category</th><th>Their reason</th></tr></thead><tbody>`;
-    html += fr.answers.map(a => `<tr><td class="who">${faceByName(a.name, 26)}<b>${esc(a.name)}</b>${a.group ? `<br><span class="hint">${esc(a.group)}</span>` : ""}</td><td>${esc(a.functional)}</td><td>${esc(a.dysfunctional)}</td><td class="cat">${esc(CAT_NAME[a.cat] || a.cat)}</td><td>${esc(a.reason)}</td></tr>`).join("");
+    html += `<h3>${esc(fr.feature)}</h3><div class="tblwrap"><table><thead><tr><th>Persona</th><th>If it does</th><th>If it does not</th><th class="r">Imp.</th><th>Category</th><th>Their reason</th></tr></thead><tbody>`;
+    html += fr.answers.map(a => { const cat = normKanoCat(a.cat); return `<tr><td class="who">${faceByName(a.name, 26)}<b>${esc(a.name)}</b>${a.group ? `<br><span class="hint">${esc(a.group)}</span>` : ""}</td><td>${esc(normKanoAns(a.functional))}</td><td>${esc(normKanoAns(a.dysfunctional))}</td><td class="r">${a.imp != null ? a.imp : "–"}</td><td class="cat">${esc(CAT_NAME[cat] || cat)}</td><td>${esc(a.reason)}</td></tr>`; }).join("");
     html += `</tbody></table></div>`;
   }
-  html += `<p class="hint" style="margin-top:12px">Look for: Questionable answers (the question may be confusing), every persona answering the same way (the model may be flattening differences), and reasons that repeat your product description back.</p>`;
+  html += `<p class="hint" style="margin-top:12px">Look for: Questionable answers (reword the pair), high SD X / SD Y (polarized stakeholder groups), and features with high Importance in Reverse or Must-be.</p>`;
   box.innerHTML = html;
+  $("kanoToQfd").onclick = () => { $("qFromKano")?.click(); selectTab($("t-qfd")); };
+  $("kanoCsv").onclick = () => {
+    const heads = ["Name", "Stakeholder group"];
+    R.features.forEach((fr, i) => {
+      const c = "F" + (i + 1);
+      heads.push(`${c} · ${fr.feature} — HAS it [${c} fun]`, `${c} · ${fr.feature} — does NOT have it [${c} dys]`, `${c} · ${fr.feature} — importance 1 to 10 [${c} imp]`);
+    });
+    const people = [];
+    const seen = new Set();
+    R.features.forEach(fr => fr.answers.forEach(a => { if (!seen.has(a.name)) { seen.add(a.name); people.push({ name: a.name, group: a.group || "" }); } }));
+    const rows = [
+      ["# Simulated Kano pilot from Persona Playground (AI personas, not real respondents). Compatible with Speculative Kano Analysis CSV import."],
+      heads,
+      ...people.map(p => {
+        const row = [p.name, p.group];
+        R.features.forEach(fr => {
+          const a = fr.answers.find(x => x.name === p.name);
+          row.push(a ? normKanoAns(a.functional) : "", a ? normKanoAns(a.dysfunctional) : "", a && a.imp != null ? a.imp : "");
+        });
+        return row;
+      })
+    ];
+    download("kano-simulated-pilot.csv", "\uFEFF" + rows.map(r => r.map(x => `"${String(x).replace(/"/g, '""')}"`).join(",")).join("\n"), "text/csv");
+  };
 }
 $("btnKano").addEventListener("click", runKano);
 
@@ -2142,7 +2226,7 @@ function renderFd(){
 }
 
 /* ============ QFD and the House of Quality (Hauser & Clausing, 1988; Tan & Shen, 2000) ============ */
-const KANO_K = { A: 2, O: 1, M: 0.5 };
+const KANO_K = { A: 2, P: 1, O: 1, M: 0.5 };
 function qfdCalc(){
   const Q = S.qfd, needs = Q.needs.filter(n => n.need.trim()), chars = Q.chars.filter(c => c.name.trim());
   const wsum = needs.reduce((a, n) => a + (+n.weight || 0), 0) || 1;
@@ -2158,7 +2242,7 @@ function qfdCalc(){
 }
 function renderQfd(){
   const Q = S.qfd; Q.needs.forEach(n => n.id = n.id || uid()); Q.chars.forEach(c => c.id = c.id || uid());
-  const kanoOpt = (v) => [["", "–"], ["A", "Attractive"], ["O", "One-dimensional"], ["M", "Must-be"], ["I", "Indifferent"]].map(([k, l]) => `<option value="${k}" ${v === k ? "selected" : ""}>${l}</option>`).join("");
+  const kanoOpt = (v) => { const nv = normKanoCat(v); return [["", "–"], ["A", "Attractive"], ["P", "Performance"], ["M", "Must-be"], ["I", "Indifferent"]].map(([k, l]) => `<option value="${k}" ${nv === k ? "selected" : ""}>${l}</option>`).join(""); };
   $("qNeeds").innerHTML = `<div class="tblwrap"><table class="edit"><thead><tr><th>Customer need</th><th class="r">Weight</th><th>Kano</th><th class="r">Now (1–5)</th><th class="r">Target (1–5)</th><th></th></tr></thead><tbody>${Q.needs.map((n, i) => `<tr data-i="${i}">
     <td><label class="sr" for="qn${i}">Need ${i + 1}</label><input id="qn${i}" type="text" data-k="need" value="${esc(n.need)}"></td>
     <td><label class="sr" for="qw${i}">Weight</label><input id="qw${i}" type="number" min="0" step="0.01" data-k="weight" value="${esc(n.weight)}" class="num"></td>
@@ -2177,7 +2261,7 @@ function renderQfd(){
   let h = "";
   if (C.rows.length) {
     h += `<h3>Needs: weights and the Kano adjustment</h3><div class="tblwrap"><table><thead><tr><th>Need</th><th class="r">Weight</th><th class="r">IR</th><th class="r">k</th><th class="r">IR<sub>adj</sub></th><th class="r">Adjusted</th></tr></thead><tbody>${C.rows.map(r => `<tr><td>${esc(r.n.need)}</td><td class="r">${fmt(r.w)}</td><td class="r">${fmt(r.IR, 2)}</td><td class="r">${r.n.kano && KANO_K[r.n.kano] ? (r.k === 0.5 ? "1/2" : r.k) : "–"}</td><td class="r">${fmt(r.IRadj, 2)}</td><td class="r"><b>${fmt(r.adj)}</b></td></tr>`).join("")}</tbody></table></div>
-      <p class="hint">IR = target ÷ now; IR<sub>adj</sub> = IR<sup>1/k</sup>, k = 1/2 must-be, 1 one-dimensional, 2 attractive (Tan &amp; Shen, 2000); needs with no category are not adjusted. Adjusted = weight × IR<sub>adj</sub>, rescaled to sum to 1.</p>`;
+      <p class="hint">IR = target ÷ now; IR<sub>adj</sub> = IR<sup>1/k</sup>, k = 1/2 must-be, 1 performance, 2 attractive (Tan &amp; Shen, 2000); needs with no category are not adjusted. Adjusted = weight × IR<sub>adj</sub>, rescaled to sum to 1.</p>`;
   }
   if (C.chars.length && C.rows.length) {
     h += `<h3>Priority of each design characteristic</h3><div class="tblwrap"><table><thead><tr><th>Characteristic</th><th class="r">Weights only</th><th class="r">With Kano</th><th style="width:40%">□ weights only · ■ with Kano</th></tr></thead><tbody>${C.chars.map((c, j) => `<tr><td>${esc(c.name)}${c.unit ? `<br><span class="hint">${esc(c.unit)}</span>` : ""}</td><td class="r">${C.shW[j].toFixed(1)}%</td><td class="r"><b>${C.shA[j].toFixed(1)}%</b></td><td>${bar(C.shW[j], maxS).replace('class="bar"', 'class="bar hollow"')}<br>${bar(C.shA[j], maxS)}</td></tr>`).join("")}</tbody></table></div>
@@ -2199,10 +2283,14 @@ function qfdBind(){
   $("qFromAhp").onclick = () => { const R = S.ahp.results; if (!R || !R.people.length) { alertBox("qerr", "Run the AHP simulation first, or type the needs yourself."); return; } $("ahpToQfd")?.click(); renderQfd(); };
   $("qFromKano").onclick = () => {
     const R = S.kano.results; if (!R) { alertBox("qerr", "Run the Kano pilot first, or type the needs yourself."); return; }
-    R.features.forEach(fr => { const c = { A: 0, O: 0, M: 0, I: 0, R: 0, Q: 0 }; fr.answers.forEach(a => c[a.cat]++);
-      const top = ["A", "O", "M", "I"].reduce((b, k) => c[k] > c[b] ? k : b, "I");
+    const statsList = R.features.map(fr => ({ fr, st: kanoStats(fr) }));
+    const impSum = statsList.reduce((a, x) => a + (x.st.imp || 0), 0);
+    statsList.forEach(({ fr, st }) => {
+      const top = ["M", "P", "A", "I"].includes(st.cont) ? st.cont : ["A", "P", "M", "I"].reduce((b, k) => st.c[k] > st.c[b] ? k : b, "I");
       const ex = S.qfd.needs.find(n => n.need === fr.feature);
-      if (ex) ex.kano = top; else S.qfd.needs.push({ id: uid(), need: fr.feature, weight: 1, kano: top, current: 3, target: 4 }); });
+      const wFromImp = impSum > 0 && st.imp ? +(st.imp / impSum).toFixed(3) : 1;
+      if (ex) ex.kano = top; else S.qfd.needs.push({ id: uid(), need: fr.feature, weight: wFromImp, kano: top, current: 3, target: 4 });
+    });
     S.qfd.needs = S.qfd.needs.filter(n => n.need.trim()); renderQfd(); save();
   };
 }
@@ -2338,7 +2426,7 @@ function renderWalk(){
 }
 
 /* ============ report summary across all simulations ============ */
-function kanoCounts(fr){ const c = { A: 0, O: 0, M: 0, I: 0, R: 0, Q: 0 }; fr.answers.forEach(a => c[a.cat]++); return c; }
+function kanoCounts(fr){ return kanoStats(fr).c; }
 function summaryData(){
   const sc = scenario(), st = settings(), out = { sc, st, sections: [], checks: [] };
   // interviews
@@ -2360,12 +2448,14 @@ function summaryData(){
   // kano
   const K = S.kano.results;
   if (K && K.features[0]?.answers.length) {
-    const rows = K.features.map(fr => { const c = kanoCounts(fr), base = c.A + c.O + c.M + c.I, max = Math.max(...Object.values(c));
-      const top = Object.keys(c).filter(k => c[k] === max).map(k => CAT_NAME[k]).join(" / ");
+    const rows = K.features.map(fr => {
+      const st = kanoStats(fr), c = st.c;
       if (c.Q) out.checks.push(`Kano: “${fr.feature}” drew ${c.Q} questionable answer${c.Q > 1 ? "s" : ""}. Reword the question pair before the real survey.`);
-      if (Object.values(c).filter(v => v).length > 2 && max <= fr.answers.length / 2) out.checks.push(`Kano: “${fr.feature}” split across categories with no clear majority. Ask real respondents why.`);
-      return [fr.feature, top, base ? ((c.A + c.O) / base).toFixed(2) : "–", base ? (-(c.O + c.M) / base).toFixed(2) : "–"]; });
-    out.sections.push({ key: "Kano", rows, head: ["Feature", "Most frequent", "Better", "Worse"] });
+      if (st.cont && st.topKeys.length === 1 && st.topKeys[0] !== st.cont) out.checks.push(`Kano: “${fr.feature}” classifies as ${CAT_NAME[st.topKeys[0]]} (discrete) but ${CAT_NAME[st.cont]} (continuous) — stakeholders are split.`);
+      else if (Object.values(c).filter(v => v).length > 2 && Math.max(...Object.values(c)) <= fr.answers.length / 2) out.checks.push(`Kano: “${fr.feature}” split across categories with no clear majority. Ask real respondents why.`);
+      return [fr.feature, st.disc, CAT_NAME[st.cont] || "–", st.x === null ? "–" : `${st.x.toFixed(2)}, ${st.y.toFixed(2)}`, st.imp === null ? "–" : st.imp.toFixed(1), st.better === null ? "–" : st.better.toFixed(2), st.worse === null ? "–" : st.worse.toFixed(2)];
+    });
+    out.sections.push({ key: "Kano", rows, head: ["Feature", "Discrete", "Continuous", "X, Y", "Imp.", "Better", "Worse"] });
   }
   // fuzzy delphi
   const F = S.fd.results;
@@ -2416,7 +2506,7 @@ function renderSummary(){
 function ccStale(k){ const c = S.concl[k], inp = c && ccInput(k); return !!(c && inp && c.sig !== sig(inp)); }
 function ccSectionHTML(k){
   const c = S.concl[k], n = (S.notes[k] || "").trim(); if (!k || (!c && !n)) return "";
-  return `<div class="cc-mini">${c ? `<p><b>Conclusion</b> <span class="sub">(AI draft${ccStale(k) ? ", written before the latest results" : ""})</span>: ${esc(c.out.headline)}</p>${ccList("Findings", c.out.findings)}${ccList("Where groups disagree", c.out.tensions)}${ccList("Ask real people", c.out.ask_real_people)}` : ""}${n ? `<p><b>Student’s reading:</b> ${esc(n)}</p>` : ""}</div>`;
+  return `<div class="cc-mini">${c ? `<p><b>Conclusion</b> <span class="sub">(AI draft${ccStale(k) ? ", written before the latest results" : ""})</span>: ${esc(c.out.headline)}</p>${c.out.how_concluded ? `<p class="cc-how"><b>How this was concluded:</b> ${esc(c.out.how_concluded)}</p>` : ""}${ccList("Findings", c.out.findings)}${ccList("Where groups disagree", c.out.tensions)}${ccList("Ask real people", c.out.ask_real_people)}` : ""}${n ? `<p><b>Student’s reading:</b> ${esc(n)}</p>` : ""}</div>`;
 }
 function ccOverallHTML(){
   const c = S.concl.all, n = (S.notes.all || "").trim(); if (!c && !n) return "";
@@ -2425,12 +2515,12 @@ function ccOverallHTML(){
 const mdList = (t, a) => a && a.length ? `**${t}**\n\n${a.map(x => "- " + x).join("\n")}\n\n` : "";
 function ccSectionMd(k){
   const c = S.concl[k], n = (S.notes[k] || "").trim(); if (!k || (!c && !n)) return "";
-  return (c ? `**Conclusion (AI draft${ccStale(k) ? ", written before the latest results" : ""}):** ${c.out.headline}\n\n${mdList("Findings", c.out.findings)}${mdList("Where groups disagree", c.out.tensions)}${mdList("Ask real people", c.out.ask_real_people)}${c.out.caution ? "*Caution:* " + c.out.caution + "\n\n" : ""}` : "") + (n ? `**Student’s reading:** ${n}\n\n` : "");
+  return (c ? `**Conclusion (AI draft${ccStale(k) ? ", written before the latest results" : ""}):** ${c.out.headline}\n\n${c.out.how_concluded ? `**How this was concluded:** ${c.out.how_concluded}\n\n` : ""}${mdList("Findings", c.out.findings)}${mdList("Where groups disagree", c.out.tensions)}${mdList("Ask real people", c.out.ask_real_people)}${c.out.caution ? "*Caution:* " + c.out.caution + "\n\n" : ""}` : "") + (n ? `**Student’s reading:** ${n}\n\n` : "");
 }
 function ccOverallMd(){
   const c = S.concl.all, n = (S.notes.all || "").trim(); if (!c && !n) return "";
   let md = "## Overall conclusion\n\n";
-  if (c) { const o = c.out; md += `*AI draft (${c.model})${ccStale("all") ? ", written before the latest results" : ""}.*\n\n${o.summary}\n\n${mdList("What was explored", o.explored)}${mdList("Main conclusions", o.conclusions)}${mdList("Where stakeholders disagree", o.disagreements)}${mdList("What it means for the design", o.design_implications)}${mdList("Next steps with real people", o.next_steps)}${o.limitations ? "*Limits:* " + o.limitations + "\n\n" : ""}`; }
+  if (c) { const o = c.out; md += `*AI draft (${c.model})${ccStale("all") ? ", written before the latest results" : ""}.*\n\n${o.summary}\n\n${o.how_concluded ? `**How this was concluded:** ${o.how_concluded}\n\n` : ""}${mdList("What was explored", o.explored)}${mdList("Main conclusions", o.conclusions)}${mdList("Where stakeholders disagree", o.disagreements)}${mdList("What it means for the design", o.design_implications)}${mdList("Next steps with real people", o.next_steps)}${o.limitations ? "*Limits:* " + o.limitations + "\n\n" : ""}`; }
   if (n) md += `**Student’s overall reading:** ${n}\n\n`;
   return md;
 }
@@ -2451,13 +2541,27 @@ function summaryMd(){
    Students add their own reading underneath; both go into the report. A conclusion is marked out of date
    when the results it was written from have changed. */
 const CC = {
-  int:  { tab: "Interviews", panel: "p-int", what: "interview one or more personas" },
-  grp:  { tab: "Focus group", panel: "p-grp", what: "run the focus group" },
-  kano: { tab: "Kano pilot", panel: "p-kano", what: "run the Kano pilot" },
-  fd:   { tab: "Fuzzy Delphi", panel: "p-fd", what: "run the Delphi panel" },
-  ahp:  { tab: "AHP", panel: "p-ahp", what: "run the comparisons" },
-  qfd:  { tab: "QFD", panel: "p-qfd", what: "fill in the House of Quality" },
-  all:  { tab: "Overall", panel: "p-sum", what: "run at least one tab" }
+  int:  { tab: "Interviews", panel: "p-int", what: "interview one or more personas",
+          guide: "How to read this: compare each persona’s private THINK (hidden worries) with their spoken TALK, and look for contrasting priorities across stakeholder groups.",
+          promptHint: "Explain clearly how the recurring themes, emotions, and differences between personas’ answers led to this conclusion." },
+  grp:  { tab: "Focus group", panel: "p-grp", what: "run the focus group",
+          guide: "How to read this: check who dominated talk share, who replied to whom, who stayed silent, and whether any persona shifted stance across rounds.",
+          promptHint: "Explain clearly how the interaction dynamics (who spoke up, who stayed silent, direct replies, and any stance changes across rounds) led to this conclusion." },
+  kano: { tab: "Kano pilot", panel: "p-kano", what: "run the Kano pilot",
+          guide: "How to read this: compare Discrete majority (M/P/A/I/R/Q) with Continuous (X, Y) and Importance (1–10). Large SD X / SD Y or Discrete ≠ Continuous means stakeholders are polarized.",
+          promptHint: "Explain in plain terms how each feature’s discrete votes, continuous (X, Y) position, SD spread, and Importance (1–10) produced its classification and this conclusion." },
+  fd:   { tab: "Fuzzy Delphi", panel: "p-fd", what: "run the Delphi panel",
+          guide: "How to read this: each triangle (l, m, u) shows an expert’s range of acceptable scores (1–10). Falling Spread across rounds means convergence; higher mean ranks higher against your cut-off.",
+          promptHint: "Explain in plain terms how the panel’s triangles moved across rounds, whether Spread fell (convergence) or stayed wide (disagreement), and why the top items ranked highest." },
+  ahp:  { tab: "AHP", panel: "p-ahp", what: "run the comparisons",
+          guide: "How to read this: pairwise comparisons (1–9) become priority weights summing to 100%. CR ≤ 0.10 confirms consistent logic; big gaps between group rows show stakeholder conflict.",
+          promptHint: "Explain in plain terms how the pairwise ratios produced the combined weights, whether CR ≤ 0.10 passed, and how different stakeholder groups pulled priorities in opposite directions." },
+  qfd:  { tab: "QFD", panel: "p-qfd", what: "fill in the House of Quality",
+          guide: "How to read this: each design characteristic’s score sums (customer weight × relationship 9/3/1) down its column. Comparing 'Weights only' vs 'With Kano' shows how Kano boost reshapes engineering priorities.",
+          promptHint: "Explain in plain terms which high-weight needs, strong (9) relationships, and Kano adjustments pushed the top design characteristic(s) to the top priority share." },
+  all:  { tab: "Overall", panel: "p-sum", what: "run at least one tab",
+          guide: "How to read this: connect qualitative insights (Interviews & Focus group) with structured pilots (Kano, Fuzzy Delphi, AHP, QFD) to see where methods reinforce or contradict each other.",
+          promptHint: "Explain clearly how the evidence from each completed method connects together step by step to support the overall conclusion." }
 };
 const SEC_KEY = { "Interviews": "int", "Focus group": "grp", "Kano": "kano", "Fuzzy Delphi": "fd", "AHP": "ahp", "QFD": "qfd" };
 const clip = (t, n) => t.length > n ? t.slice(0, n) + "\n(… cut for length)" : t;
@@ -2484,9 +2588,10 @@ function ccInput(k){
   if (k === "kano") {
     const R = S.kano.results; if (!R || !R.features[0]?.answers.length) return null;
     return clip(`Product named in the questions: ${$("kname").value || "the product"}\n` + R.features.map(fr => {
-      const c = kanoCounts(fr), base = c.A + c.O + c.M + c.I;
-      return `## Feature: ${fr.feature}\nCounts: A ${c.A}, O ${c.O}, M ${c.M}, I ${c.I}, R ${c.R}, Q ${c.Q}. Better ${base ? ((c.A + c.O) / base).toFixed(2) : "–"}, Worse ${base ? (-(c.O + c.M) / base).toFixed(2) : "–"}.\n` +
-        fr.answers.map(a => `- ${a.name} (${a.group || "no group"}): ${CAT_NAME[a.cat] || a.cat}. "${a.reason}"`).join("\n");
+      const st = kanoStats(fr), c = st.c;
+      return `## Feature: ${fr.feature}\nDiscrete counts: M ${c.M}, P ${c.P}, A ${c.A}, I ${c.I}, R ${c.R}, Q ${c.Q} (majority: ${st.disc}; Better ${st.better === null ? "–" : st.better.toFixed(2)}, Worse ${st.worse === null ? "–" : st.worse.toFixed(2)}).\n` +
+        `Continuous (DuMouchel): X ${st.x === null ? "–" : st.x.toFixed(2)}, Y ${st.y === null ? "–" : st.y.toFixed(2)}, SD X ${st.sdx === null ? "–" : st.sdx.toFixed(2)}, SD Y ${st.sdy === null ? "–" : st.sdy.toFixed(2)}, Importance ${st.imp === null ? "–" : st.imp.toFixed(1)}/10 → ${CAT_NAME[st.cont] || "–"}.\n` +
+        fr.answers.map(a => `- ${a.name} (${a.group || "no group"}): ${CAT_NAME[normKanoCat(a.cat)] || a.cat}${a.imp != null ? ", imp " + a.imp + "/10" : ""}. "${a.reason}"`).join("\n");
     }).join("\n\n"), 14000);
   }
   if (k === "fd") {
@@ -2528,20 +2633,22 @@ function ccInput(k){
 
 const CC_SCHEMA = { type: "object", properties: {
   headline: { type: "string", description: "One sentence: the main conclusion of this part of the study." },
+  how_concluded: { type: "string", description: "2–4 plain, easy-to-understand sentences explaining HOW the results above (the numbers, categories, quotes, or round-to-round shifts) led to this conclusion, step by step, without jargon." },
   findings: { type: "array", items: { type: "string" }, description: "Three to five concrete findings, each naming the personas, groups, features or numbers it rests on." },
   tensions: { type: "array", items: { type: "string" }, description: "Where stakeholder groups disagree or interests conflict. Empty if none." },
   ask_real_people: { type: "array", items: { type: "string" }, description: "Two to four questions to put to real people to test these findings." },
   caution: { type: "string", description: "What the simulation may have got wrong, flattened or stereotyped here." } },
-  required: ["headline", "findings", "tensions", "ask_real_people", "caution"] };
+  required: ["headline", "how_concluded", "findings", "tensions", "ask_real_people", "caution"] };
 const ALL_SCHEMA = { type: "object", properties: {
   summary: { type: "string", description: "A short paragraph: what the project explored and what it concludes so far." },
+  how_concluded: { type: "string", description: "2–4 plain, easy-to-understand sentences explaining HOW the results across all methods connected together to reach this overall conclusion." },
   explored: { type: "array", items: { type: "string" }, description: "What was done and discussed, one item per method used." },
   conclusions: { type: "array", items: { type: "string" }, description: "Three to six main conclusions across all methods, noting where methods agree." },
   disagreements: { type: "array", items: { type: "string" }, description: "Where stakeholder groups disagree, and who would win or lose." },
   design_implications: { type: "array", items: { type: "string" }, description: "What this suggests for the design of the product, or for the speculative artifact." },
   next_steps: { type: "array", items: { type: "string" }, description: "What to do next with real people, in order." },
   limitations: { type: "string", description: "The limits of a simulated study like this one." } },
-  required: ["summary", "explored", "conclusions", "disagreements", "design_implications", "next_steps", "limitations"] };
+  required: ["summary", "how_concluded", "explored", "conclusions", "disagreements", "design_implications", "next_steps", "limitations"] };
 
 async function writeConclusion(k){
   const inp = ccInput(k); if (!inp) return;
@@ -2549,18 +2656,19 @@ async function writeConclusion(k){
   const lang = wantZh ? "Traditional Chinese (繁體中文, Taiwan usage; NEVER use Simplified Chinese / 嚴禁簡體字)" : `English (${TRAD_ZH_RULE})`, sc = scenario();
   const sys = `You are a design research assistant in a university Speculative Design course. You summarise the results of a SIMULATED study: every participant is an AI persona, not a real person.
 - Be concrete: name the personas, stakeholder groups, features, criteria and numbers your points rest on.
+- Always explain HOW the conclusion follows from the data in plain, everyday language (how_concluded) so any student can understand the reasoning behind the numbers or categories.
 - Write findings as hypotheses about the simulated stakeholders (for example "In the simulation, ..."), never as facts about real people.
 - Point out disagreement between stakeholder groups; in speculative design, that conflict is often the most useful result.
 - Be honest about weak evidence: one persona, one round, or answers that all look alike.
 - Plain, short sentences. Write in ${lang}.`;
   const user = k === "all"
-    ? `Write the OVERALL conclusion of this project, across every method used. Say what was explored, what it concludes, where stakeholders disagree, what it means for the design, and what to test next with real people.\n\n${inp}`
-    : `Project: ${sc.title || "untitled"}. Product or service: ${sc.product || "not given"}.\n\nWrite the conclusion of the ${CC[k].tab} results below.\n\n${inp}`;
+    ? `Write the OVERALL conclusion of this project, across every method used. ${CC.all.promptHint} Say what was explored, what it concludes, where stakeholders disagree, what it means for the design, and what to test next with real people.\n\n${inp}`
+    : `Project: ${sc.title || "untitled"}. Product or service: ${sc.product || "not given"}.\n\nWrite the conclusion of the ${CC[k].tab} results below. ${CC[k].promptHint}\n\n${inp}`;
   const out = await chat([{ role: "system", content: sys }, { role: "user", content: user }], k === "all" ? ALL_SCHEMA : CC_SCHEMA, { mode: "conclusion: " + CC[k].tab, temperature: 0.3, maxTokens: k === "all" ? 3000 : 2000 });
   const arr = (v) => Array.isArray(v) ? v.map(x => String(x).trim()).filter(Boolean) : (v ? [String(v)] : []);
   const clean = k === "all"
-    ? { summary: String(out.summary || ""), explored: arr(out.explored), conclusions: arr(out.conclusions), disagreements: arr(out.disagreements), design_implications: arr(out.design_implications), next_steps: arr(out.next_steps), limitations: String(out.limitations || "") }
-    : { headline: String(out.headline || ""), findings: arr(out.findings), tensions: arr(out.tensions), ask_real_people: arr(out.ask_real_people), caution: String(out.caution || "") };
+    ? { summary: String(out.summary || ""), how_concluded: String(out.how_concluded || ""), explored: arr(out.explored), conclusions: arr(out.conclusions), disagreements: arr(out.disagreements), design_implications: arr(out.design_implications), next_steps: arr(out.next_steps), limitations: String(out.limitations || "") }
+    : { headline: String(out.headline || ""), how_concluded: String(out.how_concluded || ""), findings: arr(out.findings), tensions: arr(out.tensions), ask_real_people: arr(out.ask_real_people), caution: String(out.caution || "") };
   S.concl[k] = { at: new Date().toISOString(), model: PROV[st.prov].name + " · " + st.model, sig: sig(inp), out: clean };
   save();
 }
@@ -2568,8 +2676,9 @@ async function writeConclusion(k){
 const ccList = (title, a) => a && a.length ? `<h4>${esc(title)}</h4><ul>${a.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : "";
 function ccBodyHTML(k, c){
   const o = c.out;
-  if (k === "all") return `<p class="cc-lead">${esc(o.summary)}</p>${ccList("What was explored", o.explored)}${ccList("Main conclusions", o.conclusions)}${ccList("Where stakeholders disagree", o.disagreements)}${ccList("What it means for the design", o.design_implications)}${ccList("Next steps with real people", o.next_steps)}${o.limitations ? `<p class="cc-caution"><b>Limits.</b> ${esc(o.limitations)}</p>` : ""}`;
-  return `<p class="cc-lead">${esc(o.headline)}</p>${ccList("Findings", o.findings)}${ccList("Where groups disagree", o.tensions)}${ccList("Ask real people", o.ask_real_people)}${o.caution ? `<p class="cc-caution"><b>Caution.</b> ${esc(o.caution)}</p>` : ""}`;
+  const how = o.how_concluded ? `<div class="cc-how"><h4>How this conclusion was reached</h4><p>${esc(o.how_concluded)}</p></div>` : "";
+  if (k === "all") return `<p class="cc-lead">${esc(o.summary)}</p>${how}${ccList("What was explored", o.explored)}${ccList("Main conclusions", o.conclusions)}${ccList("Where stakeholders disagree", o.disagreements)}${ccList("What it means for the design", o.design_implications)}${ccList("Next steps with real people", o.next_steps)}${o.limitations ? `<p class="cc-caution"><b>Limits.</b> ${esc(o.limitations)}</p>` : ""}`;
+  return `<p class="cc-lead">${esc(o.headline)}</p>${how}${ccList("Findings", o.findings)}${ccList("Where groups disagree", o.tensions)}${ccList("Ask real people", o.ask_real_people)}${o.caution ? `<p class="cc-caution"><b>Caution.</b> ${esc(o.caution)}</p>` : ""}`;
 }
 function renderConcl(k){
   const box = $("cc-" + k); if (!box) return;
@@ -2580,8 +2689,9 @@ function renderConcl(k){
   const go = box.querySelector(".cc-go");
   go.textContent = c ? "Update the conclusion" : (k === "all" ? "Write the overall conclusion" : "Write the conclusion");
   go.disabled = busy || !inp; go.classList.toggle("main", !c || !!stale);
-  box.querySelector(".cc-body").innerHTML = c ? ccBodyHTML(k, c)
-    : `<p class="hint">${inp ? (k === "all" ? "The AI reads every tab’s results (and any conclusions already written) and drafts one conclusion for the whole project. Write the tab conclusions first for a sharper result." : "The AI reads these results and drafts a conclusion: the main point, findings, disagreements, and what to ask real people. Check it against the results above.")
+  const guide = CC[k]?.guide ? `<p class="cc-guide">${esc(CC[k].guide)}</p>` : "";
+  box.querySelector(".cc-body").innerHTML = c ? (guide + ccBodyHTML(k, c))
+    : `${guide}<p class="hint">${inp ? (k === "all" ? "The AI reads every tab’s results, explains how they connect, and drafts one overall conclusion for your project." : "The AI reads these results, explains in plain terms how the conclusion follows from the data, and lists disagreements and questions for real people.")
       : `Nothing to conclude yet: ${esc(CC[k].what)} first.`}</p>`;
   const ta = box.querySelector("textarea"); if (document.activeElement !== ta) ta.value = S.notes[k] || "";
 }
@@ -2631,8 +2741,8 @@ function transcriptMd(){
   if (S.group.transcript.length) md += `## Focus group\n\n` + S.group.transcript.map(line).join("\n\n") + "\n\n";
   const R = S.kano.results;
   if (R) {
-    md += `## Kano pilot (simulated)\n\n| Feature | Persona | If it does | If it does not | Category | Reason |\n|---|---|---|---|---|---|\n`;
-    R.features.forEach(fr => fr.answers.forEach(a => { md += `| ${fr.feature} | ${a.name} | ${a.functional} | ${a.dysfunctional} | ${CAT_NAME[a.cat] || a.cat} | ${a.reason.replace(/\|/g, "/")} |\n`; }));
+    md += `## Kano pilot (simulated · Discrete & Continuous)\n\n| Feature | Persona | If it does | If it does not | Imp. (1–10) | Category | Reason |\n|---|---|---|---|---|---|---|\n`;
+    R.features.forEach(fr => fr.answers.forEach(a => { const cat = normKanoCat(a.cat); md += `| ${fr.feature} | ${a.name} | ${normKanoAns(a.functional)} | ${normKanoAns(a.dysfunctional)} | ${a.imp != null ? a.imp : "–"} | ${CAT_NAME[cat] || cat} | ${a.reason.replace(/\|/g, "/")} |\n`; }));
     md += "\n";
   }
   const FD = S.fd.results;
@@ -2785,7 +2895,7 @@ function updateSetupBar(){
 window.PP = {
   S, $, esc, uid, faceHTML, faceByName, groupColor, initials, personaById, scenario, save,
   ahpCalc, ahpAggregate, qfdCalc, pairsOf, ahpCrit, fdCands,
-  KANO_ANS, KANO_TABLE, CAT_NAME, KANO_K, mean, fmt, reduceMotion,
+  KANO_ANS, KANO_SCORE, KANO_TABLE, CAT_NAME, KANO_K, kanoStats, kanoContCat, normKanoAns, normKanoCat, mean, fmt, reduceMotion,
   renderQfd, renderAhp, renderFd, renderKano, renderInterview,
   G, YOU, stanceNum, stanceText, gSteps, gCur, seatPos, renderCtl, gPlay, renderGroup, renderPerson, renderGAnalysis
 };

@@ -654,6 +654,7 @@ footer.site-foot a {
   opacity: .85;
 }
 .kn-cell[data-c="A"] { background: #FFF4DC; color: #94600F; }
+.kn-cell[data-c="P"],
 .kn-cell[data-c="O"] { background: #E9EDFD; color: #2D3DA8; }
 .kn-cell[data-c="M"] { background: #FDECEB; color: #A6211A; }
 .kn-cell[data-c="I"] { background: #F2F1EF; color: #666; }
@@ -1247,6 +1248,7 @@ footer.site-foot a {
   flex: none;
 }
 .qfd-kbadge[data-k="M"] { background: #FDECEB; border-color: #E7B4AE; color: #A6211A; }
+.qfd-kbadge[data-k="P"],
 .qfd-kbadge[data-k="O"] { background: #E9EDFD; border-color: #BCC6F7; color: #2D3DA8; }
 .qfd-kbadge[data-k="A"] { background: #FFF4DC; border-color: #E39D2D; color: #94600F; }
 .qfd-need-bar {
@@ -1843,4 +1845,37 @@ footer.site-foot a {
 @keyframes qfdScan {
   0%, 100% { background: #fff; }
   50% { background: rgba(227,157,45,.16); }
+}
+
+/* Conclusion plain-language reading guide & "How this conclusion was reached" callout */
+.cc-guide {
+  margin: 0 0 10px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--tint);
+  border: 1px solid var(--hair);
+  font-size: 13px;
+  color: var(--ink2);
+  line-height: 1.5;
+}
+.cc-how {
+  margin: 10px 0 4px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #FAF8F4;
+  border: 1px solid var(--hair);
+  border-left: 3px solid var(--ink);
+  font-size: 14px;
+  color: var(--ink);
+  line-height: 1.55;
+}
+.cc-how h4 {
+  margin: 0 0 4px;
+  font: 700 11px var(--display);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--ink2);
+}
+.cc-how p {
+  margin: 0;
 }

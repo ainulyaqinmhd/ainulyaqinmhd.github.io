@@ -10,21 +10,22 @@
   const {
     S, $, esc, faceHTML, faceByName, groupColor, initials, personaById, scenario, save,
     ahpCalc, ahpAggregate, qfdCalc, pairsOf, ahpCrit, fdCands,
-    KANO_ANS, KANO_TABLE, CAT_NAME, KANO_K, mean, fmt, reduceMotion,
+    KANO_ANS, KANO_SCORE, KANO_TABLE, CAT_NAME, KANO_K, kanoStats, kanoContCat, normKanoAns, normKanoCat, mean, fmt, reduceMotion,
     G, YOU, stanceNum, stanceText, gSteps, gCur, seatPos, renderCtl, gPlay, renderGroup, renderGAnalysis
   } = PP;
 
-  const KANO_SHORT = ["Like", "Expect", "Neutral", "Live with", "Dislike"];
+  const KANO_SHORT = ["Like", "Expect", "Neutral", "Tolerate", "Dislike"];
   const KANO_EMOJI = ["😍", "🙂", "😐", "🤷", "😠"];
   const CAT_DESC = {
     M: "Must-be (Basic): Users take it for granted when present, and are very dissatisfied when missing.",
-    O: "One-dimensional (Performance): More is better — satisfaction rises linearly with quality.",
+    P: "Performance: More is better — satisfaction rises linearly with how well it is built.",
+    O: "Performance: More is better — satisfaction rises linearly with how well it is built.",
     A: "Attractive (Delighter): Unexpected bonus that sparks delight, without hurting if absent.",
     I: "Indifferent: Users barely care whether this feature exists or not.",
     R: "Reverse: Users actually dislike having this feature — removing it makes them happier!",
     Q: "Questionable: Contradictory answers (e.g., liking both having AND not having it). Check your wording!"
   };
-  const CAT_COL = { M: "#B3261E", O: "#4C5FD5", A: "#E39D2D", I: "#808080", R: "#C2417A", Q: "#607D8B" };
+  const CAT_COL = { M: "#B3261E", P: "#4C5FD5", O: "#4C5FD5", A: "#E39D2D", I: "#808080", R: "#C2417A", Q: "#607D8B" };
 
   function moodColor(text) {
     const t = String(text || "").toLowerCase();
@@ -324,10 +325,10 @@
      ============================================================================ */
   const KN = {
     view: "stage",
-    rightTab: "curves", // "curves" | "map"
+    rightTab: "cont", // "cont" (Continuous Map) | "bw" (Better-Worse)
+    groupFilter: "All",
     featIdx: 0,
     selCell: [1, 4], // default [Expect, Dislike] -> Must-be
-    impl: 68,        // 0..100 feature implementation slider
     demo: null,
     playing: false,
     playLimit: null,
@@ -349,23 +350,23 @@
       "shows which course source each answer comes from",
       "flags possible AI-written assignments to the lecturer"
     ];
-    // Deterministic rich stakeholder patterns
+    // [functional, dysfunctional, cat, importance(1-10), reason]
     const patterns = [
-      // Feature 0: hint-first (Attractive/One-dimensional split)
-      [["I like it", "I can live with it", "A", "A hint is cool when I'm learning, though at 2 a.m. I still want the full answer fast."],
-       ["I like it", "I dislike it", "O", "Guiding students to think first is the whole point of an educational tool."],
-       ["I like it", "I am neutral", "A", "Hints in clear English help me follow EMI terminology without feeling spoon-fed."],
-       ["I am neutral", "I am neutral", "I", "Pedagogy is up to faculty; my concern is where the chat text is stored."]],
-      // Feature 1: shows course source (Must-be / One-dimensional)
-      [["I like it", "I dislike it", "O", "Knowing the exact slide saves me hours when revising for midterms."],
-       ["I expect it", "I dislike it", "M", "Without citations to course material, an AI tutor is just guessing."],
-       ["I like it", "I dislike it", "O", "Citing the exact reading makes it fair for international students."],
-       ["I expect it", "I dislike it", "M", "Traceability is mandatory if the university puts its name on the answers."]],
-      // Feature 2: flags AI-written assignments (Polarizing Reverse vs Must-be!)
-      [["I dislike it", "I like it", "R", "It feels like being spied on — false flags could ruin my GPA!"],
-       ["I expect it", "I dislike it", "M", "Otherwise students will just generate every essay in ten seconds."],
-       ["I dislike it", "I like it", "R", "Non-native English writers get falsely flagged by AI detectors all the time!"],
-       ["I can live with it", "I am neutral", "I", "Only acceptable if logs are minimized and audit rules are transparent."]]
+      // Feature 0: hint-first (Attractive / Performance)
+      [["I like it", "I can tolerate it", "A", 7, "A hint is cool when I'm learning, though at 2 a.m. I still want the full answer fast."],
+       ["I like it", "I dislike it", "P", 9, "Guiding students to think first is the whole point of an educational tool."],
+       ["I like it", "I am neutral", "A", 8, "Hints in clear English help me follow EMI terminology without feeling spoon-fed."],
+       ["I am neutral", "I am neutral", "I", 3, "Pedagogy is up to faculty; my concern is where the chat text is stored."]],
+      // Feature 1: shows course source (Must-be / Performance, high importance)
+      [["I like it", "I dislike it", "P", 9, "Knowing the exact slide saves me hours when revising for midterms."],
+       ["I expect it", "I dislike it", "M", 9, "Without citations to course material, an AI tutor is just guessing."],
+       ["I like it", "I dislike it", "P", 10, "Citing the exact reading makes it fair for international students."],
+       ["I expect it", "I dislike it", "M", 8, "Traceability is mandatory if the university puts its name on the answers."]],
+      // Feature 2: flags AI-written assignments (Polarizing Reverse vs Must-be, high importance!)
+      [["I dislike it", "I like it", "R", 9, "It feels like being spied on — false flags could ruin my GPA!"],
+       ["I expect it", "I dislike it", "M", 8, "Otherwise students will just generate every essay in ten seconds."],
+       ["I dislike it", "I like it", "R", 10, "Non-native English writers get falsely flagged by AI detectors all the time!"],
+       ["I can tolerate it", "I am neutral", "I", 5, "Only acceptable if logs are minimized and audit rules are transparent."]]
     ];
     return {
       isDemo: true,
@@ -376,8 +377,8 @@
           const pat = patterns[fi % patterns.length][pi % 4];
           return {
             name: p.spec.name, group: p.group,
-            functional: pat[0], dysfunctional: pat[1], cat: pat[2],
-            reason: pat[3], think: `Thinking as ${p.spec.name} (${p.group || "stakeholder"}) about "${f}"…`
+            functional: pat[0], dysfunctional: pat[1], cat: pat[2], imp: pat[3],
+            reason: pat[4], think: `Thinking as ${p.spec.name} (${p.group || "stakeholder"}) about "${f}"…`
           };
         })
       }))
@@ -390,80 +391,90 @@
     return { data: null, isDemo: false };
   }
 
-  function kanoCurveY(cat, xNorm) {
-    // xNorm in [0, 1] -> satisfaction in [-1, 1]
-    const x = Math.max(0, Math.min(1, xNorm));
-    if (cat === "A") return -0.05 + 1.02 * Math.pow(x, 2.3);
-    if (cat === "O") return -0.88 + 1.76 * x;
-    if (cat === "M") return -0.96 + 0.92 * (1 - Math.exp(-4.2 * x));
-    if (cat === "R") return 0.72 - 1.55 * x;
-    return 0.04 * Math.sin(x * Math.PI); // I or Q
-  }
+  /* DuMouchel Continuous Kano Map [-2, 4] x [-2, 4] with Importance-sized bubbles & SD crosshairs */
+  function kanoContSVG(data, groupFilter) {
+    const W = 400, H = 268, L = 44, R = 18, T = 18, B = 36;
+    const X = (v) => L + ((v + 2) / 6) * (W - L - R);
+    const Y = (v) => H - B - ((v + 2) / 6) * (H - T - B);
+    const zone = (x0, x1, y0, y1, fill) => `<rect x="${X(x0).toFixed(1)}" y="${Y(y1).toFixed(1)}" width="${(X(x1) - X(x0)).toFixed(1)}" height="${(Y(y0) - Y(y1)).toFixed(1)}" fill="${fill}"/>`;
 
-  function kanoCurvesSVG(activeCat, implPct) {
-    const W = 400, H = 260, L = 46, R = 24, T = 22, B = 36;
-    const xOf = (u) => L + u * (W - L - R);
-    const yOf = (s) => T + (1 - s) * 0.5 * (H - T - B);
-    const cats = ["M", "O", "A", "I", "R"];
-    const pathFor = (c) => {
-      const pts = [];
-      for (let i = 0; i <= 28; i++) {
-        const u = i / 28;
-        pts.push(`${i === 0 ? "M" : "L"}${xOf(u).toFixed(1)},${yOf(kanoCurveY(c, u)).toFixed(1)}`);
-      }
-      return pts.join(" ");
-    };
-    const u = implPct / 100;
-    const cx = xOf(u);
-    const activeY = kanoCurveY(activeCat, u);
-    const satEmoji = activeY > 0.45 ? "😍 Delighted" : activeY > 0.12 ? "🙂 Satisfied" : activeY > -0.18 ? "😐 Neutral" : activeY > -0.55 ? "😕 Frustrated" : "😠 Angry";
+    let pins = "";
+    if (data && data.features.length) {
+      data.features.forEach((fr, i) => {
+        const st = kanoStats(fr, groupFilter);
+        if (st.x == null || st.y == null) return;
+        const cx = X(st.x), cy = Y(st.y);
+        const rad = st.imp != null ? 6.5 + ((st.imp - 1) / 9) * 11.5 : 10;
+        const col = CAT_COL[st.cont] || "#666";
+        const sel = i === KN.featIdx;
+        // Optional SD crosshairs when n >= 2
+        let errBars = "";
+        if (st.sdx != null && st.sdx > 0.05) {
+          const x1 = X(Math.max(-2, st.x - st.sdx)), x2 = X(Math.min(4, st.x + st.sdx));
+          errBars += `<line x1="${x1.toFixed(1)}" y1="${cy.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${cy.toFixed(1)}" stroke="${col}" stroke-width="${sel ? 1.8 : 1.1}" stroke-dasharray="2.5 2.5" opacity="${sel ? 0.85 : 0.4}"/>`;
+        }
+        if (st.sdy != null && st.sdy > 0.05) {
+          const y1 = Y(Math.min(4, st.y + st.sdy)), y2 = Y(Math.max(-2, st.y - st.sdy));
+          errBars += `<line x1="${cx.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${cx.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${col}" stroke-width="${sel ? 1.8 : 1.1}" stroke-dasharray="2.5 2.5" opacity="${sel ? 0.85 : 0.4}"/>`;
+        }
+        pins += `${errBars}<g class="kn-pin" data-kn-pin="${i}" transform="translate(${cx.toFixed(1)},${cy.toFixed(1)})">
+          <circle r="${rad.toFixed(1)}" fill="${col}" fill-opacity="${sel ? 0.92 : 0.72}" stroke="${sel ? "#2B2B2B" : "#fff"}" stroke-width="${sel ? 2.8 : 1.8}"/>
+          <text y="3.8" text-anchor="middle" font-size="10" font-weight="800" fill="#fff">F${i + 1}</text>
+          <title>${esc(fr.feature)} — X ${st.x.toFixed(2)}, Y ${st.y.toFixed(2)}${st.imp != null ? ", Imp. " + st.imp.toFixed(1) + "/10" : ""} (${CAT_NAME[st.cont] || st.cont})</title>
+        </g>`;
+      });
+    }
 
-    const curves = cats.map(c => {
-      const hi = c === activeCat;
-      const py = yOf(kanoCurveY(c, u));
-      return `<path class="kn-curve${hi ? " hi" : ""}" d="${pathFor(c)}" stroke="${CAT_COL[c]}"/>
-              <circle cx="${cx.toFixed(1)}" cy="${py.toFixed(1)}" r="${hi ? 7 : 3.5}" fill="${CAT_COL[c]}" stroke="#fff" stroke-width="${hi ? 2.5 : 1.2}"/>`;
-    }).join("");
+    const ticks = [-2, -1, 0, 1, 2, 3, 4];
+    const gridLines = ticks.map(v => `
+      <line x1="${X(v).toFixed(1)}" y1="${T}" x2="${X(v).toFixed(1)}" y2="${H - B}" stroke="${v === 0 || v === 2 || v === -1 ? "#CCC8C0" : "#EAE7E1"}" stroke-dasharray="${v === 2 || v === -1 ? "3 3" : ""}"/>
+      <line x1="${L}" y1="${Y(v).toFixed(1)}" x2="${W - R}" y2="${Y(v).toFixed(1)}" stroke="${v === 0 || v === 2 || v === -1 ? "#CCC8C0" : "#EAE7E1"}" stroke-dasharray="${v === 2 || v === -1 ? "3 3" : ""}"/>
+      <text x="${X(v).toFixed(1)}" y="${H - B + 13}" text-anchor="middle" font-size="9.5" fill="#777">${v}</text>
+      <text x="${L - 6}" y="${(Y(v) + 3.5).toFixed(1)}" text-anchor="end" font-size="9.5" fill="#777">${v}</text>
+    `).join("");
 
     return `
-      <svg class="kn-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Interactive Kano satisfaction curves">
-        <rect x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}" rx="8" fill="#FBFAF9" stroke="#E8E6E3"/>
-        <line x1="${L}" y1="${yOf(0)}" x2="${W - R}" y2="${yOf(0)}" stroke="#B8B3AC" stroke-dasharray="4 4"/>
-        <line x1="${xOf(0.5)}" y1="${T}" x2="${xOf(0.5)}" y2="${H - B}" stroke="#E8E6E3"/>
-        <line x1="${cx.toFixed(1)}" y1="${T}" x2="${cx.toFixed(1)}" y2="${H - B}" stroke="${CAT_COL[activeCat] || "#2B2B2B"}" stroke-width="1.5" stroke-dasharray="3 3"/>
-        ${curves}
-        <text x="${L - 6}" y="${T + 8}" text-anchor="end" font-size="10.5" fill="#2E7D32" font-weight="700">Delight</text>
-        <text x="${L - 6}" y="${yOf(0) + 4}" text-anchor="end" font-size="10" fill="#808080">0</text>
-        <text x="${L - 6}" y="${H - B}" text-anchor="end" font-size="10.5" fill="#B3261E" font-weight="700">Angry</text>
-        <text x="${L + 4}" y="${H - 12}" font-size="10.5" fill="#808080">Absent (0%)</text>
-        <text x="${W - R - 4}" y="${H - 12}" text-anchor="end" font-size="10.5" fill="#808080">Fully built (100%)</text>
-        <g transform="translate(${Math.min(W - 140, Math.max(L + 8, cx - 54)).toFixed(1)}, ${T + 8})">
-          <rect width="126" height="24" rx="12" fill="#2B2B2B"/>
-          <text x="63" y="15.5" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">${esc(CAT_NAME[activeCat] || activeCat)}: ${satEmoji}</text>
-        </g>
+      <svg class="kn-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Continuous Kano map with importance-sized bubbles">
+        ${zone(-2, 4, -2, 4, "#FFFFFF")}
+        ${zone(-2, -1, -2, 2, "#FCEEF4")}
+        ${zone(-1, 2, -2, -1, "#FCEEF4")}
+        ${zone(-2, -1, 2, 4, "#F1F3F5")}
+        ${zone(-1, 2, -1, 2, "#F6F5F3")}
+        ${zone(-1, 2, 2, 4, "#FFF7E5")}
+        ${zone(2, 4, -1, 2, "#FDEEEB")}
+        ${zone(2, 4, 2, 4, "#EEF1FE")}
+        ${gridLines}
+        <rect x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}" fill="none" stroke="#D5D0C8"/>
+        <text x="${X(0.5).toFixed(1)}" y="${(Y(3.65)).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="700" fill="#94600F">Attractive (A)</text>
+        <text x="${X(3).toFixed(1)}" y="${(Y(3.65)).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="700" fill="#2D3DA8">Performance (P)</text>
+        <text x="${X(0.5).toFixed(1)}" y="${(Y(0.5)).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="600" fill="#777">Indifferent (I)</text>
+        <text x="${X(3).toFixed(1)}" y="${(Y(0.5)).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="700" fill="#A6211A">Must-be (M)</text>
+        <text x="${X(-1.5).toFixed(1)}" y="${(Y(-1.55)).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="700" fill="#9C235B">Reverse (R)</text>
+        <text x="${X(-1.5).toFixed(1)}" y="${(Y(3.65)).toFixed(1)}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#607D8B">Q</text>
+        <text x="${(L + W - R) / 2}" y="${H - 6}" text-anchor="middle" font-size="10" fill="#666">Dysfunctional score X (−2 … 4) →</text>
+        <text x="12" y="${(T + H - B) / 2}" text-anchor="middle" font-size="10" fill="#666" transform="rotate(-90 12 ${(T + H - B) / 2})">Functional score Y (−2 … 4) →</text>
+        ${pins || `<text x="${X(1).toFixed(1)}" y="${Y(1.2).toFixed(1)}" text-anchor="middle" font-size="11.5" fill="#808080">Run pilot or click Try sample pilot</text>`}
       </svg>`;
   }
 
-  function kanoMapSVG(data) {
-    const W = 400, H = 260, L = 46, R = 24, T = 22, B = 36;
+  function kanoMapSVG(data, groupFilter) {
+    const W = 400, H = 268, L = 46, R = 24, T = 22, B = 36;
     const xOf = (wAbs) => L + Math.max(0, Math.min(1, wAbs)) * (W - L - R);
     const yOf = (bVal) => H - B - Math.max(0, Math.min(1, bVal)) * (H - T - B);
     const mx = xOf(0.5), my = yOf(0.5);
     let pins = "";
     if (data && data.features.length) {
       data.features.forEach((fr, i) => {
-        const c = { A: 0, O: 0, M: 0, I: 0, R: 0, Q: 0 };
-        fr.answers.forEach(a => { if (c[a.cat] !== undefined) c[a.cat]++; });
-        const base = c.A + c.O + c.M + c.I;
-        if (!base) return;
-        const better = (c.A + c.O) / base;
-        const worseAbs = (c.O + c.M) / base;
-        const top = ["M", "O", "A", "I", "R"].reduce((best, k) => c[k] > c[best] ? k : best, "I");
-        const px = xOf(worseAbs), py = yOf(better), sel = i === KN.featIdx;
+        const st = kanoStats(fr, groupFilter);
+        if (st.better === null || st.worse === null) return;
+        const worseAbs = Math.abs(st.worse);
+        const top = ["M", "P", "A", "I", "R"].reduce((best, k) => st.c[k] > st.c[best] ? k : best, "I");
+        const px = xOf(worseAbs), py = yOf(st.better), sel = i === KN.featIdx;
+        const rad = st.imp != null ? 7 + ((st.imp - 1) / 9) * 9 : 10;
         pins += `<g class="kn-pin" data-kn-pin="${i}" transform="translate(${px.toFixed(1)},${py.toFixed(1)})">
-          <circle r="${sel ? 12 : 9}" fill="${CAT_COL[top]}" stroke="${sel ? "#2B2B2B" : "#fff"}" stroke-width="${sel ? 3 : 2}"/>
-          <text y="4" text-anchor="middle" font-size="10" font-weight="800" fill="#fff">F${i + 1}</text>
-          <title>${esc(fr.feature)} — Better ${better.toFixed(2)}, Worse -${worseAbs.toFixed(2)}</title>
+          <circle r="${rad.toFixed(1)}" fill="${CAT_COL[top]}" stroke="${sel ? "#2B2B2B" : "#fff"}" stroke-width="${sel ? 2.8 : 1.8}"/>
+          <text y="3.8" text-anchor="middle" font-size="10" font-weight="800" fill="#fff">F${i + 1}</text>
+          <title>${esc(fr.feature)} — Better ${st.better.toFixed(2)}, Worse ${st.worse.toFixed(2)}</title>
         </g>`;
       });
     }
@@ -477,12 +488,12 @@
         <line x1="${mx}" y1="${T}" x2="${mx}" y2="${H - B}" stroke="#B8B3AC" stroke-dasharray="4 4"/>
         <line x1="${L}" y1="${my}" x2="${W - R}" y2="${my}" stroke="#B8B3AC" stroke-dasharray="4 4"/>
         <text x="${L + 8}" y="${T + 15}" font-size="10.5" font-weight="700" fill="#94600F">Attractive (A)</text>
-        <text x="${W - R - 8}" y="${T + 15}" text-anchor="end" font-size="10.5" font-weight="700" fill="#2D3DA8">One-dimensional (O)</text>
+        <text x="${W - R - 8}" y="${T + 15}" text-anchor="end" font-size="10.5" font-weight="700" fill="#2D3DA8">Performance (P)</text>
         <text x="${L + 8}" y="${H - B - 8}" font-size="10.5" font-weight="700" fill="#666">Indifferent (I)</text>
         <text x="${W - R - 8}" y="${H - B - 8}" text-anchor="end" font-size="10.5" font-weight="700" fill="#A6211A">Must-be (M)</text>
         <text x="${(L + W - R) / 2}" y="${H - 10}" text-anchor="middle" font-size="10.5" fill="#666">|Worse| (dissatisfaction if missing) →</text>
         <text x="14" y="${(T + H - B) / 2}" text-anchor="middle" font-size="10.5" fill="#666" transform="rotate(-90 14 ${(T + H - B) / 2})">Better (delight) →</text>
-        ${pins || `<text x="${mx}" y="${my + 4}" text-anchor="middle" font-size="12" fill="#808080">Run pilot or click Try sample pilot to plot features</text>`}
+        ${pins || `<text x="${mx}" y="${my + 4}" text-anchor="middle" font-size="12" fill="#808080">Run pilot or click Try sample pilot</text>`}
       </svg>`;
   }
 
@@ -506,20 +517,29 @@
     const feats = data ? data.features : [];
     if (KN.featIdx >= feats.length) KN.featIdx = 0;
     const curFeat = feats[KN.featIdx] || null;
-    const visibleAnswers = curFeat
-      ? (KN.playLimit !== null ? curFeat.answers.slice(0, KN.playLimit) : curFeat.answers)
+
+    // Gather available stakeholder groups for filtering
+    const groups = data
+      ? [...new Set(data.features.flatMap(fr => fr.answers.map(a => a.group || "No group")))]
       : [];
+    if (KN.groupFilter !== "All" && !groups.includes(KN.groupFilter)) KN.groupFilter = "All";
+
+    const filteredAnswers = curFeat
+      ? curFeat.answers.filter(a => KN.groupFilter === "All" || (a.group || "No group") === KN.groupFilter)
+      : [];
+    const visibleAnswers = KN.playLimit !== null ? filteredAnswers.slice(0, KN.playLimit) : filteredAnswers;
 
     // Group visible persona answers by [fIdx, dIdx]
     const cellMap = {};
     visibleAnswers.forEach(a => {
-      const fi = KANO_ANS.indexOf(a.functional), di = KANO_ANS.indexOf(a.dysfunctional);
+      const fi = KANO_ANS.indexOf(normKanoAns(a.functional)), di = KANO_ANS.indexOf(normKanoAns(a.dysfunctional));
       if (fi >= 0 && di >= 0) (cellMap[fi + "," + di] = cellMap[fi + "," + di] || []).push(a);
     });
 
     const [sf, sd] = KN.selCell;
     const selCat = KANO_TABLE[KANO_ANS[sf]][sd];
     const selAnswers = cellMap[sf + "," + sd] || [];
+    const curSt = curFeat ? kanoStats(curFeat, KN.groupFilter) : null;
 
     const badge = !data
       ? `<span class="sbadge">Hands-on Explorer</span>`
@@ -530,7 +550,13 @@
       ? `<div class="pill-row">${feats.map((fr, i) => `<button type="button" class="pill${i === KN.featIdx ? " on" : ""}" data-kn-feat="${i}">F${i + 1}: ${esc(fr.feature.slice(0, 46))}${fr.feature.length > 46 ? "…" : ""}</button>`).join("")}</div>`
       : "";
 
-    // Build 5x5 grid
+    const groupSelHTML = groups.length > 1
+      ? `<select id="knGrpSel" aria-label="Filter by stakeholder group" style="width:auto;min-height:34px;padding:4px 10px;font-size:12.5px">
+          <option value="All"${KN.groupFilter === "All" ? " selected" : ""}>All stakeholders</option>
+          ${groups.map(g => `<option value="${esc(g)}"${KN.groupFilter === g ? " selected" : ""}>${esc(g)}</option>`).join("")}
+        </select>` : "";
+
+    // Build 5x5 Discrete matrix
     let grid = `<div class="kn-hdr" style="font-size:10px;color:var(--muted)">Has ↓ / No →</div>` +
       KANO_SHORT.map((s, i) => `<div class="kn-hdr">${KANO_EMOJI[i]}<br>${s}</div>`).join("");
     for (let fi = 0; fi < 5; fi++) {
@@ -538,7 +564,7 @@
       for (let di = 0; di < 5; di++) {
         const cat = KANO_TABLE[KANO_ANS[fi]][di];
         const toks = (cellMap[fi + "," + di] || []).map((a, idx) =>
-          `<span class="kn-tok" style="animation-delay:${idx * 60}ms" title="${esc(a.name)}: ${esc(a.reason)}">${faceByName(a.name, 22) || `<span class="face" style="--sz:22px;--gc:${groupColor(a.group)};font-size:9px;font-weight:700">${esc(initials(a.name))}</span>`}</span>`
+          `<span class="kn-tok" style="animation-delay:${idx * 60}ms" title="${esc(a.name)}${a.imp != null ? " (Imp. " + a.imp + "/10)" : ""}: ${esc(a.reason)}">${faceByName(a.name, 22) || `<span class="face" style="--sz:22px;--gc:${groupColor(a.group)};font-size:9px;font-weight:700">${esc(initials(a.name))}</span>`}</span>`
         ).join("");
         const sel = fi === sf && di === sd;
         const landed = KN.justLanded === (fi + "," + di);
@@ -549,12 +575,26 @@
     }
 
     const decoderDetails = selAnswers.length
-      ? selAnswers.map(a => `<div style="margin-top:6px;display:flex;gap:8px;align-items:flex-start">${faceByName(a.name, 24) || ""}<div><b>${esc(a.name)}</b> <span class="hint">(${esc(a.group || "")})</span>: “${esc(a.reason)}”</div></div>`).join("")
+      ? selAnswers.map(a => `<div style="margin-top:6px;display:flex;gap:8px;align-items:flex-start">${faceByName(a.name, 24) || ""}<div><b>${esc(a.name)}</b> <span class="hint">(${esc(a.group || "")}${a.imp != null ? " · Imp. " + a.imp + "/10" : ""})</span>: “${esc(a.reason)}”</div></div>`).join("")
       : `<div class="hint" style="margin-top:4px">${esc(CAT_DESC[selCat])}</div>`;
+
+    const rightTitle = KN.rightTab === "cont" ? "Continuous Kano Map" : "Better–Worse Map";
+    const rightSvg = KN.rightTab === "cont"
+      ? kanoContSVG(data, KN.groupFilter)
+      : kanoMapSVG(data, KN.groupFilter);
+
+    const rightFooter = KN.rightTab === "cont"
+      ? (curSt && curSt.x != null
+        ? `<div class="kn-decoder" style="min-height:0;margin-top:8px">
+            <b>F${KN.featIdx + 1} Continuous:</b> X = <b>${curSt.x.toFixed(2)}</b>, Y = <b>${curSt.y.toFixed(2)}</b>${curSt.sdx != null ? ` · SD (${curSt.sdx.toFixed(2)}, ${curSt.sdy.toFixed(2)})` : ""}${curSt.imp != null ? ` · Importance <b>${curSt.imp.toFixed(1)}/10</b>` : ""} → <span style="color:${CAT_COL[curSt.cont]};font-weight:800">${CAT_NAME[curSt.cont] || "–"} (${curSt.cont || "–"})</span>
+            <div class="hint" style="margin-top:3px">Bubble size = Importance (1–10). Dashed crosshairs = ±SD spread across personas. Click any bubble to inspect on the matrix.</div>
+          </div>`
+        : `<p class="hint" style="margin-top:8px">DuMouchel Continuous Map (−2…4). Bubble size shows Importance (1–10); dashed crosshairs show SD spread. Click <b>Try sample pilot</b> or run your personas.</p>`)
+      : `<p class="hint" style="margin-top:8px">Discrete Better–Worse quadrants (note: Reverse answers are excluded from Better/Worse — switch to <b>Continuous</b> to see Reverse features and SD spread).</p>`;
 
     box.innerHTML = `
       <div class="sbar">
-        <div class="sbar-left">${badge}</div>
+        <div class="sbar-left">${badge}${groupSelHTML}</div>
         <div class="sbar-right">
           ${curFeat ? `<button type="button" class="sbtn-sm" id="knReplay">${KN.playing ? "❚❚ Stop" : "▶ Replay votes"}</button>` : ""}
           ${(!data || isDemo) ? `<button type="button" class="sbtn-sm main" id="knDemoBtn">${isDemo ? "↻ Reload demo" : "▶ Try sample pilot"}</button>` : ""}
@@ -565,14 +605,14 @@
         ${KN.live ? liveProcHTML({
           persona: KN.live.persona,
           title: `${KN.live.persona?.spec?.name || "Persona"} is evaluating F${KN.live.fi + 1}: “${KN.live.feature}”`,
-          sub: KN.live.q ? `Reading: “${KN.live.q.f}” & “${KN.live.q.d}”` : "Answering Kano functional & dysfunctional pair…",
+          sub: KN.live.q ? `Reading: “${KN.live.q.f}” & “${KN.live.q.d}” + Importance (1–10)` : "Answering Kano pair & importance…",
           step: KN.live.step,
           total: KN.live.total
         }) : ""}
         ${featPills}
         <div class="kn-layout">
           <div class="kn-box">
-            <h4><span>Interactive 5×5 Kano Matrix</span><span class="hint" style="margin:0;font-weight:500">Berger et al.</span></h4>
+            <h4><span>Discrete · 5×5 Kano Matrix</span><span class="hint" style="margin:0;font-weight:500">${curSt ? `Majority: ${esc(curSt.disc)}` : "Discrete table"}</span></h4>
             <div class="kn-matrix">${grid}</div>
             <div class="kn-decoder">
               <div><b>Has feature:</b> “${KANO_ANS[sf]}” + <b>Missing:</b> “${KANO_ANS[sd]}” → <span style="color:${CAT_COL[selCat]};font-weight:800">${CAT_NAME[selCat]} (${selCat})</span></div>
@@ -581,34 +621,39 @@
           </div>
           <div class="kn-box">
             <h4>
-              <span>${KN.rightTab === "curves" ? "Live Kano Satisfaction Curves" : "Better–Worse Quadrant Map"}</span>
+              <span>${rightTitle}</span>
               <span class="seg" role="group">
-                <button type="button" data-kn-rt="curves" aria-pressed="${KN.rightTab === "curves"}" style="min-height:28px;padding:0 10px;font-size:12px">Curves</button>
-                <button type="button" data-kn-rt="map" aria-pressed="${KN.rightTab === "map"}" style="min-height:28px;padding:0 10px;font-size:12px">2D Map</button>
+                <button type="button" data-kn-rt="cont" aria-pressed="${KN.rightTab === "cont"}" style="min-height:28px;padding:0 10px;font-size:12px">Continuous</button>
+                <button type="button" data-kn-rt="bw" aria-pressed="${KN.rightTab === "bw"}" style="min-height:28px;padding:0 10px;font-size:12px">Better–Worse</button>
               </span>
             </h4>
-            ${KN.rightTab === "curves" ? kanoCurvesSVG(selCat, KN.impl) : kanoMapSVG(data)}
-            ${KN.rightTab === "curves" ? `
-              <div class="kn-slider-row">
-                <span>Feature quality:</span>
-                <input type="range" id="knImpl" min="0" max="100" value="${KN.impl}" aria-label="Feature implementation level">
-                <b style="min-width:3.2em;text-align:right">${KN.impl}%</b>
-              </div>
-              <div class="pill-row" style="margin:8px 0 0">
-                ${["M", "O", "A", "I", "R"].map(c => `<button type="button" class="pill${c === selCat ? " on" : ""}" data-kn-cat="${c}" style="min-height:28px;font-size:12px;padding:2px 10px"><i class="dot" style="background:${CAT_COL[c]}"></i>${CAT_NAME[c]}</button>`).join("")}
-              </div>` : `<p class="hint" style="margin-top:8px">Click a feature bubble (F1, F2…) to inspect its persona votes on the 5×5 matrix. Reverse features don't enter Better/Worse — check the matrix for pink <b>R</b> cells!</p>`}
+            ${rightSvg}
+            ${rightFooter}
           </div>
         </div>
+        <details class="more" style="margin-top:10px">
+          <summary>How Kano categories work (theory)</summary>
+          <p class="hint" style="margin-top:6px">
+            <b>M (Must-be):</b> expected baseline — hurts badly if missing, does not delight when present.
+            <b>P (Performance):</b> satisfaction rises linearly with execution.
+            <b>A (Attractive):</b> unexpected bonus — delights when present, neutral if absent.
+            <b>I (Indifferent):</b> little effect either way.
+            <b>R (Reverse):</b> disliked when present — removing it increases satisfaction.
+            <b>Q (Questionable):</b> contradictory pair (check question wording).
+          </p>
+        </details>
       </div>`;
 
     // Bind events
+    const gsel = $("knGrpSel");
+    if (gsel) gsel.onchange = (e) => { KN.groupFilter = e.target.value; renderKanoStage(); };
     box.querySelectorAll("[data-kn-feat]").forEach(b => b.onclick = () => {
       knStop();
       KN.featIdx = +b.dataset.knFeat;
       const fr = feats[KN.featIdx];
       if (fr && fr.answers.length) {
         const a0 = fr.answers[0];
-        const fi = KANO_ANS.indexOf(a0.functional), di = KANO_ANS.indexOf(a0.dysfunctional);
+        const fi = KANO_ANS.indexOf(normKanoAns(a0.functional)), di = KANO_ANS.indexOf(normKanoAns(a0.dysfunctional));
         if (fi >= 0 && di >= 0) KN.selCell = [fi, di];
       }
       renderKanoStage();
@@ -621,35 +666,20 @@
       KN.rightTab = b.dataset.knRt;
       renderKanoStage();
     });
-    box.querySelectorAll("[data-kn-cat]").forEach(b => b.onclick = () => {
-      const target = b.dataset.knCat;
-      const pick = { M: [1, 4], O: [0, 4], A: [0, 2], I: [2, 2], R: [4, 0] }[target];
-      if (pick) KN.selCell = pick;
-      renderKanoStage();
-    });
     box.querySelectorAll("[data-kn-pin]").forEach(g => g.onclick = () => {
       KN.featIdx = +g.dataset.knPin;
       renderKanoStage();
     });
-    const impl = $("knImpl");
-    if (impl) impl.oninput = (e) => {
-      KN.impl = +e.target.value;
-      // Fast redraw just the right curve + label
-      const svgHost = impl.previousElementSibling?.parentElement?.previousElementSibling;
-      if (svgHost && svgHost.tagName === "svg") {
-        svgHost.outerHTML = kanoCurvesSVG(selCat, KN.impl);
-        impl.nextElementSibling.textContent = KN.impl + "%";
-      } else renderKanoStage();
-    };
     const demoBtn = $("knDemoBtn");
     if (demoBtn) demoBtn.onclick = () => {
       knStop();
       KN.demo = makeKanoDemo();
       KN.featIdx = 0;
+      KN.groupFilter = "All";
       knReplay();
     };
     const demoClr = $("knDemoClear");
-    if (demoClr) demoClr.onclick = () => { knStop(); KN.demo = null; renderKanoStage(); };
+    if (demoClr) demoClr.onclick = () => { knStop(); KN.demo = null; KN.groupFilter = "All"; renderKanoStage(); };
     const repBtn = $("knReplay");
     if (repBtn) repBtn.onclick = () => KN.playing ? knStop(true) : knReplay();
   }
@@ -666,19 +696,20 @@
     const { data } = kanoSource();
     if (!data || !data.features.length) return;
     const fr = data.features[KN.featIdx];
-    if (!fr || !fr.answers.length) return;
+    const list = fr ? fr.answers.filter(a => KN.groupFilter === "All" || (a.group || "No group") === KN.groupFilter) : [];
+    if (!list.length) return;
     KN.playing = true;
     KN.playLimit = 0;
     const tick = () => {
       if (!KN.playing) return;
       KN.playLimit++;
-      const a = fr.answers[KN.playLimit - 1];
+      const a = list[KN.playLimit - 1];
       if (a) {
-        const fi = KANO_ANS.indexOf(a.functional), di = KANO_ANS.indexOf(a.dysfunctional);
+        const fi = KANO_ANS.indexOf(normKanoAns(a.functional)), di = KANO_ANS.indexOf(normKanoAns(a.dysfunctional));
         if (fi >= 0 && di >= 0) KN.selCell = [fi, di];
       }
       renderKanoStage();
-      if (KN.playLimit >= fr.answers.length) {
+      if (KN.playLimit >= list.length) {
         KN.playing = false;
         KN.playLimit = null;
         return;
@@ -1353,7 +1384,7 @@
   const REL_CYCLE = ["", "1", "3", "9"];
   const REL_SYM = { "": "·", "1": "△", "3": "○", "9": "●" };
   const ROOF_CYCLE = ["", "+", "++", "-", "--"];
-  const KANO_CYCLE = ["", "M", "O", "A", "I"];
+  const KANO_CYCLE = ["", "M", "P", "A", "I"];
 
   function roofKey(idA, idB) { return idA < idB ? idA + "|" + idB : idB + "|" + idA; }
 
@@ -1400,7 +1431,7 @@
     const needs = Q.needs.filter(n => n.need.trim());
     const chars = Q.chars.filter(c => c.name.trim());
     if (!needs.length || !chars.length) return;
-    const kanoSeq = ["A", "M", "O", "O", "M"];
+    const kanoSeq = ["A", "M", "P", "P", "M"];
     const curSeq = [2.4, 2.0, 2.8, 3.0, 2.5];
     const tarSeq = [4.5, 4.8, 4.6, 4.2, 4.5];
     const wtSeq = [0.36, 0.39, 0.25, 0.20, 0.18];
@@ -1465,7 +1496,7 @@
         <div class="qfd-need-cell${litR ? " lit" : ""}">
           <div class="qfd-need-top">
             <span>${esc(r.n.need)}</span>
-            <button type="button" class="qfd-kbadge" data-qfd-k="${esc(r.n.id)}" data-k="${esc(r.n.kano || "")}" title="Click to cycle Kano category (affects Tan & Shen boost)">${esc(r.n.kano || "+Kano")}</button>
+            <button type="button" class="qfd-kbadge" data-qfd-k="${esc(r.n.id)}" data-k="${esc(normKanoCat(r.n.kano || ""))}" title="Click to cycle Kano category (affects Tan & Shen boost)">${esc(normKanoCat(r.n.kano || "") || "+Kano")}</button>
           </div>
           <div class="qfd-need-bar">
             <span class="trk"><i style="width:${(wt / maxW * 100).toFixed(1)}%"></i></span>
@@ -1591,7 +1622,7 @@
     box.querySelectorAll("[data-qfd-k]").forEach(b => b.onclick = () => {
       const need = Q.needs.find(x => x.id === b.dataset.qfdK);
       if (!need) return;
-      need.kano = KANO_CYCLE[(KANO_CYCLE.indexOf(need.kano || "") + 1) % KANO_CYCLE.length];
+      need.kano = KANO_CYCLE[(KANO_CYCLE.indexOf(normKanoCat(need.kano || "")) + 1) % KANO_CYCLE.length];
       PP.renderQfd();
       save();
     });
@@ -2068,7 +2099,7 @@
         renderKanoStage();
       } else if (ev.phase === "answered") {
         KN.featIdx = ev.fi;
-        const fi = KANO_ANS.indexOf(ev.answer?.functional), di = KANO_ANS.indexOf(ev.answer?.dysfunctional);
+        const fi = KANO_ANS.indexOf(normKanoAns(ev.answer?.functional)), di = KANO_ANS.indexOf(normKanoAns(ev.answer?.dysfunctional));
         if (fi >= 0 && di >= 0) {
           KN.selCell = [fi, di];
           KN.justLanded = fi + "," + di;
