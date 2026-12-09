@@ -441,6 +441,7 @@ svg.stchart .lab{font-weight:600;font-size:12.5px}
   .tabgrp{grid-column:1 / -1;padding:6px 6px 0}
 }
 </style>
+<link rel="stylesheet" href="stages.css">
 </head>
 <body>
 <header class="band">
@@ -496,7 +497,7 @@ svg.stchart .lab{font-weight:600;font-size:12.5px}
       <details>
         <summary>Model settings</summary>
         <div class="row3">
-          <div><label for="lang">Personas speak</label><select id="lang"><option value="English">English</option><option value="Traditional Chinese (繁體中文)">Traditional Chinese</option><option value="the language the question is asked in">Same as the question</option></select></div>
+          <div><label for="lang">Personas speak</label><select id="lang"><option value="English">English</option><option value="Traditional Chinese (繁體中文)">Traditional Chinese (繁體中文)</option><option value="the language the question is asked in">Same as question (繁體中文 if Chinese)</option></select></div>
           <div id="fCtx"><label for="ctx">Context (num_ctx)</label><input id="ctx" type="number" min="2048" max="131072" step="1024" value="8192"></div>
           <div><label for="temp">Temperature</label><input id="temp" type="number" min="0" max="2" step="0.1" value="0.8"></div>
         </div>
@@ -621,14 +622,23 @@ svg.stchart .lab{font-weight:600;font-size:12.5px}
 
       <!-- kano -->
       <section class="tabpanel" role="tabpanel" id="p-kano" aria-labelledby="t-kano" hidden>
-        <p class="lead">Every persona answers your Kano question pairs. Use it to find features that are unclear or worded badly <b>before</b> you send the real survey. The counts below describe simulated people only.</p>
-        <p class="real"><b>Next, with real people:</b> use the <a href="../kano/analysis.html">Kano Analysis</a> worksheet: set up the same features, share its questionnaire with real stakeholders, and compare their answers with this pilot.</p>
-        <label for="kname">How the questions name your product</label>
-        <input id="kname" type="text" placeholder="e.g. the study assistant">
-        <span class="lbl">Features, written as what the product does</span>
-        <div id="kfeats"></div>
-        <div class="btns tight"><button type="button" id="btnKAdd">Add feature</button></div>
-        <div class="btns"><button class="main" type="button" id="btnKano">Run the Kano pilot</button></div>
+        <div class="tab-head">
+          <p class="lead">Personas answer each Kano pair so you can spot confusing wording before running the real survey.</p>
+          <a class="real-pill" href="../kano/analysis.html">Real Kano survey ↗</a>
+        </div>
+        <div class="runbar">
+          <button class="main" type="button" id="btnKano">Run the Kano pilot</button>
+          <details class="fold">
+            <summary>Edit product name &amp; features</summary>
+            <div class="fold-body">
+              <label for="kname">How the questions name your product</label>
+              <input id="kname" type="text" placeholder="e.g. the study assistant">
+              <span class="lbl">Features, written as what the product does</span>
+              <div id="kfeats"></div>
+              <div class="btns tight"><button type="button" id="btnKAdd">Add feature</button></div>
+            </div>
+          </details>
+        </div>
         <div class="status" id="kstatus" hidden><span class="spin" aria-hidden="true"></span><span class="txt"></span><button type="button" class="warn stop">Stop</button></div>
         <div class="err" id="kerr" hidden></div>
         <div class="kres" id="kres"></div>
@@ -636,15 +646,24 @@ svg.stchart .lab{font-weight:600;font-size:12.5px}
 
       <!-- fuzzy delphi -->
       <section class="tabpanel" role="tabpanel" id="p-fd" aria-labelledby="t-fd" hidden>
-        <p class="lead">Your personas act as a Delphi panel and rate each candidate as a triangle (lowest, most likely, highest). After each round they see the panel average and how far they are from it, then answer again: the original procedure of Kaufmann &amp; Gupta (1988).</p>
-        <p class="real"><b>Next, with real people:</b> use the <a href="../fuzzy-delphi/analysis.html">Fuzzy Delphi</a> worksheet: enter the same candidates and send its rating questionnaire to real experts.</p>
-        <label for="fdQ">Question to the panel</label>
-        <input id="fdQ" type="text" placeholder="e.g. How important should this be when YZU chooses an AI study assistant?">
-        <span class="lbl">Candidates</span><div id="fdCand"></div>
-        <div class="btns tight"><button type="button" id="fdAdd">Add candidate</button></div>
-        <div class="row" style="margin-top:4px"><div><label for="fdRounds">Rounds</label><select id="fdRounds"><option>1</option><option selected>2</option><option>3</option></select></div><div></div></div>
-        <fieldset style="border:0;padding:0;margin:12px 0 0"><legend class="lbl" style="margin:0 0 4px">Experts on the panel</legend><div id="fdWho" class="btns tight" style="margin-top:0"></div></fieldset>
-        <div class="btns"><button class="main" type="button" id="btnFd">Run the panel</button></div>
+        <div class="tab-head">
+          <p class="lead">Personas act as a Delphi panel, rating each item as a fuzzy triangle (l, m, u) and revising across rounds (Kaufmann &amp; Gupta, 1988).</p>
+          <a class="real-pill" href="../fuzzy-delphi/analysis.html">Real Fuzzy Delphi ↗</a>
+        </div>
+        <div class="runbar">
+          <button class="main" type="button" id="btnFd">Run the panel</button>
+          <details class="fold">
+            <summary>Edit question, candidates, rounds &amp; panel</summary>
+            <div class="fold-body">
+              <label for="fdQ">Question to the panel</label>
+              <input id="fdQ" type="text" placeholder="e.g. How important should this be when YZU chooses an AI study assistant?">
+              <span class="lbl">Candidates</span><div id="fdCand"></div>
+              <div class="btns tight"><button type="button" id="fdAdd">Add candidate</button></div>
+              <div class="row" style="margin-top:4px"><div><label for="fdRounds">Rounds</label><select id="fdRounds"><option>1</option><option selected>2</option><option>3</option></select></div><div></div></div>
+              <fieldset style="border:0;padding:0;margin:12px 0 0"><legend class="lbl" style="margin:0 0 4px">Experts on the panel</legend><div id="fdWho" class="btns tight" style="margin-top:0"></div></fieldset>
+            </div>
+          </details>
+        </div>
         <div class="status" id="fdstatus" hidden><span class="spin" aria-hidden="true"></span><span class="txt"></span><button type="button" class="warn stop">Stop</button></div>
         <div class="err" id="fderr" hidden></div>
         <div class="kres" id="fdres"></div>
@@ -652,15 +671,24 @@ svg.stchart .lab{font-weight:600;font-size:12.5px}
 
       <!-- ahp -->
       <section class="tabpanel" role="tabpanel" id="p-ahp" aria-labelledby="t-ahp" hidden>
-        <p class="lead">Each persona compares the criteria two at a time on Saaty’s 1 to 9 scale. The page computes every person’s weights and consistency ratio, combines the group, and shows where stakeholder groups disagree (Saaty, 1980).</p>
-        <p class="real"><b>Next, with real people:</b> use the <a href="../ahp/analysis.html">AHP Analysis</a> worksheet: build the same hierarchy and collect real pairwise judgments with its questionnaire.</p>
-        <label for="ahpGoal">Goal</label>
-        <input id="ahpGoal" type="text" placeholder="e.g. Choosing what matters most in a YZU AI study assistant">
-        <span class="lbl">Criteria</span><div id="ahpCrit"></div>
-        <div class="btns tight"><button type="button" id="ahpAdd">Add criterion</button></div>
-        <p class="hint" id="ahpCount"></p>
-        <fieldset style="border:0;padding:0;margin:12px 0 0"><legend class="lbl" style="margin:0 0 4px">Who answers</legend><div id="ahpWho" class="btns tight" style="margin-top:0"></div></fieldset>
-        <div class="btns"><button class="main" type="button" id="btnAhp">Run the comparisons</button></div>
+        <div class="tab-head">
+          <p class="lead">Personas compare criteria two at a time on Saaty’s 1–9 scale to compute weights, consistency ratios (CR), and group disagreements.</p>
+          <a class="real-pill" href="../ahp/analysis.html">Real AHP survey ↗</a>
+        </div>
+        <div class="runbar">
+          <button class="main" type="button" id="btnAhp">Run the comparisons</button>
+          <details class="fold">
+            <summary>Edit goal, criteria &amp; participants</summary>
+            <div class="fold-body">
+              <label for="ahpGoal">Goal</label>
+              <input id="ahpGoal" type="text" placeholder="e.g. Choosing what matters most in a YZU AI study assistant">
+              <span class="lbl">Criteria</span><div id="ahpCrit"></div>
+              <div class="btns tight"><button type="button" id="ahpAdd">Add criterion</button></div>
+              <p class="hint" id="ahpCount"></p>
+              <fieldset style="border:0;padding:0;margin:12px 0 0"><legend class="lbl" style="margin:0 0 4px">Who answers</legend><div id="ahpWho" class="btns tight" style="margin-top:0"></div></fieldset>
+            </div>
+          </details>
+        </div>
         <div class="status" id="ahpstatus" hidden><span class="spin" aria-hidden="true"></span><span class="txt"></span><button type="button" class="warn stop">Stop</button></div>
         <div class="err" id="ahperr" hidden></div>
         <div class="kres" id="ahpres"></div>
@@ -668,20 +696,31 @@ svg.stchart .lab{font-weight:600;font-size:12.5px}
 
       <!-- qfd -->
       <section class="tabpanel" role="tabpanel" id="p-qfd" aria-labelledby="t-qfd" hidden>
-        <p class="lead">The House of Quality turns customer needs into design priorities. Personas can supply the customer side (how much each need matters, how well today’s solutions do). The relationships are your design team’s judgment: the AI can only draft them for you to argue with.</p>
-        <p class="real"><b>Next, with real people:</b> use the <a href="../house-of-quality/analysis.html">House of Quality</a> worksheet: map the same needs and features, then collect real importance ratings.</p>
-        <h3>1 · Customer needs</h3>
-        <div class="btns tight"><button type="button" id="qFromAhp">Take needs and weights from AHP</button><button type="button" id="qFromKano">Take Kano categories</button><button type="button" id="qAddNeed">Add need</button></div>
-        <div id="qNeeds" style="margin-top:8px"></div>
-        <fieldset style="border:0;padding:0;margin:12px 0 0"><legend class="lbl" style="margin:0 0 4px">Personas who rate the needs</legend><div id="qWho" class="btns tight" style="margin-top:0"></div></fieldset>
-        <div class="btns tight"><button type="button" id="qSim">Simulate weights and current ratings</button></div>
-        <p class="hint" id="qnote"></p>
-        <h3 style="margin-top:16px">2 · Design characteristics</h3>
-        <div id="qChars"></div>
-        <div class="btns tight"><button type="button" id="qAddChar">Add characteristic</button></div>
-        <h3 style="margin-top:16px">3 · Relationships</h3>
-        <div class="btns tight"><button type="button" id="qDraft">Draft relationships with the AI</button></div>
-        <div id="qMatrix" style="margin-top:8px"></div>
+        <div class="tab-head">
+          <p class="lead">Turn customer needs into engineering priorities. Click cells directly on the House below, or use AI to simulate ratings and draft relationships.</p>
+          <a class="real-pill" href="../house-of-quality/analysis.html">Real House of Quality ↗</a>
+        </div>
+        <div class="runbar">
+          <button class="main" type="button" id="qDraft">Draft relationships with AI</button>
+          <button type="button" id="qSim">Simulate ratings</button>
+          <button type="button" id="qFromAhp">Pull AHP weights</button>
+          <button type="button" id="qFromKano">Pull Kano tags</button>
+          <details class="fold">
+            <summary>Edit needs, characteristics &amp; raw table</summary>
+            <div class="fold-body">
+              <h3>1 · Customer needs</h3>
+              <div id="qNeeds" style="margin-top:8px"></div>
+              <div class="btns tight"><button type="button" id="qAddNeed">Add need</button></div>
+              <fieldset style="border:0;padding:0;margin:12px 0 0"><legend class="lbl" style="margin:0 0 4px">Personas who rate the needs</legend><div id="qWho" class="btns tight" style="margin-top:0"></div></fieldset>
+              <p class="hint" id="qnote"></p>
+              <h3 style="margin-top:16px">2 · Design characteristics</h3>
+              <div id="qChars"></div>
+              <div class="btns tight"><button type="button" id="qAddChar">Add characteristic</button></div>
+              <h3 style="margin-top:16px">3 · Relationship table</h3>
+              <div id="qMatrix" style="margin-top:8px"></div>
+            </div>
+          </details>
+        </div>
         <div class="status" id="qstatus" hidden><span class="spin" aria-hidden="true"></span><span class="txt"></span><button type="button" class="warn stop">Stop</button></div>
         <div class="err" id="qerr" hidden></div>
         <div class="kres" id="qres"></div>
@@ -711,11 +750,10 @@ svg.stchart .lab{font-weight:600;font-size:12.5px}
 </div>
 </main>
 
-<footer class="band"><div class="wrap">
-  <span>Method adapted from Microsoft TinyTroupe (MIT License): persona specification format and the THINK-then-TALK agent rules.</span>
-  <span>Pixel portraits are drawn by this page. Optional characters from <a href="https://freepixel.art/" target="_blank" rel="noopener">FreePixel</a>, loaded from their server.</span>
-  <span>The page sends your project, personas and questions only to the AI you chose: Ollama stays on your computer; an API provider receives them under its own terms.</span>
-  <span>Do not type real names, student numbers or personal data.</span>
+<footer class="band site-foot"><div class="wrap">
+  <span>Adapted from Microsoft TinyTroupe (MIT)</span>
+  <span>Avatars: pixel &amp; <a href="https://freepixel.art/" target="_blank" rel="noopener">FreePixel</a></span>
+  <span>Data goes only to your chosen AI · Do not enter personal info</span>
 </div></footer>
 
 <!-- persona editor -->
@@ -1202,6 +1240,13 @@ const AGENT_SCHEMA = { type: "object", properties: {
   attention: { type: "string", description: "What you are focused on now, in a few words." } },
   required: ["think", "talk", "emotions", "attention"] };
 
+const TRAD_ZH_RULE = "Whenever you write any Chinese (in THINK, TALK, emotions, attention, reasons, or any free-text field), you MUST use Traditional Chinese (繁體中文, Taiwan usage). NEVER use Simplified Chinese characters (嚴禁使用簡體字). Keep JSON keys and enum values exact.";
+function langRule(lang){
+  if (/Chinese/.test(lang)) return `Write all free-text fields (THINK, TALK, emotions, attention, reasons) in Traditional Chinese (繁體中文, Taiwan usage). NEVER use Simplified Chinese characters (嚴禁使用簡體字). Keep JSON keys and required enum choices exact.`;
+  if (/question/.test(lang)) return `Reply in the language the question is asked in. If the question is in Chinese (even if written in Simplified Chinese), you MUST reply in Traditional Chinese (繁體中文, Taiwan usage) across all free-text fields — NEVER use Simplified Chinese (嚴禁使用簡體字). Keep JSON keys and required enum choices exact.`;
+  return `Write in ${lang}. ${TRAD_ZH_RULE}`;
+}
+
 function agentSystem(p, situation, respond){
   const sc = scenario(), st = settings();
   return `# Agent specification
@@ -1217,7 +1262,7 @@ You are a simulation of a person, but you do not know it: you believe you ARE th
 - Speak the way this person speaks: their style, vocabulary, sentence length, mistakes. Avoid polite, formulaic assistant phrasing. Do not repeat yourself.
 - Keep TALK as short as real speech, usually one to four sentences, unless the person would ramble.
 - Also report EMOTIONS (how you feel now) and ATTENTION (what you are focused on).
-- TALK in ${st.lang}.
+- Language rule: ${langRule(st.lang)}
 
 # Persona
 ${JSON.stringify(p.spec, null, 1)}
@@ -1445,6 +1490,7 @@ function renderInterview(){
   const t = (S.interview[id] || []).filter(m => m.view).map(m => m.view);
   box.innerHTML = t.length ? t.map(turnHTML).join("") : `<div class="empty" style="margin-top:12px">Ask ${esc(p.spec.name)} your first question below. Start open (“How do you study for exams now?”) before you show them the product.</div>`;
   box.scrollTop = box.scrollHeight;
+  window.STAGES?.renderInterview();
 }
 $("ip").addEventListener("change", renderInterview);
 
@@ -1457,14 +1503,20 @@ async function ask(){
   // history for the model = messages without view-only entries
   const history = mem.filter(m => m.role);
   mem.push({ view: { kind: "you", name: sc.you, text: q } }); $("iq").value = ""; renderInterview();
-  await run("i", `${p.spec.name} is thinking…`, async () => {
-    const r = await act(p, history, `CONVERSATION from ${sc.you} (talking to you): ${q}`,
-      `${sc.you} is interviewing you one-to-one${sc.title ? " for a design project called \"" + sc.title + "\"" : ""}. Answer as yourself.`, "interview");
-    // persist new model messages (the last two pushed by act)
-    mem.push(history[history.length - 2], history[history.length - 1]);
-    mem.push({ view: { kind: "p", name: p.spec.name, group: p.group, ...r } });
-    renderInterview();
-  });
+  window.STAGES?.onInterviewThinking(true);
+  try {
+    await run("i", `${p.spec.name} is thinking…`, async () => {
+      const r = await act(p, history, `CONVERSATION from ${sc.you} (talking to you): ${q}`,
+        `${sc.you} is interviewing you one-to-one${sc.title ? " for a design project called \"" + sc.title + "\"" : ""}. Answer as yourself.`, "interview");
+      // persist new model messages (the last two pushed by act)
+      mem.push(history[history.length - 2], history[history.length - 1]);
+      mem.push({ view: { kind: "p", name: p.spec.name, group: p.group, ...r } });
+      renderInterview();
+      window.STAGES?.onInterviewAnswer();
+    });
+  } finally {
+    window.STAGES?.onInterviewThinking(false);
+  }
 }
 $("btnAsk").addEventListener("click", ask);
 $("iq").addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); ask(); } });
@@ -1816,6 +1868,7 @@ async function runKano(){
 }
 function renderKano(){
   const R = S.kano.results, box = $("kres");
+  window.STAGES?.renderKano();
   if (!R) { box.innerHTML = ""; return; }
   let html = `<div class="banner"><b>Simulated pilot.</b> These are ${R.features[0]?.answers.length || 0} simulated people answering ${esc(R.model)}’s idea of your stakeholders. Use the results to fix unclear features or questions. Never report them as survey data.</div>`;
   html += `<h3>Summary</h3><div class="tblwrap"><table><thead><tr><th>Feature</th><th class="r">A</th><th class="r">O</th><th class="r">M</th><th class="r">I</th><th class="r">R</th><th class="r">Q</th><th>Most frequent</th><th class="r">Better</th><th class="r">Worse</th></tr></thead><tbody>`;
@@ -1884,6 +1937,7 @@ function ahpCrit(){ return S.ahp.criteria.map(c => c.trim()).filter(Boolean); }
 function drawAhpCount(){
   const n = ahpCrit().length, q = n * (n - 1) / 2;
   $("ahpCount").innerHTML = n < 2 ? "Add at least two criteria." : `${n} criteria: ${q} comparisons per person.${n > 9 ? " <b>Saaty’s consistency index is tabled only up to 9 items; keep each group to 7 ± 2 (Saaty &amp; Özdemir, 2003).</b>" : ""}`;
+  window.STAGES?.renderAhp();
 }
 async function runAhp(){
   const crit = ahpCrit(), people = S.ahp.who.map(personaById).filter(Boolean), sc = scenario();
@@ -1925,6 +1979,7 @@ function ahpAggregate(people){
 }
 function renderAhp(){
   const R = S.ahp.results, box = $("ahpres");
+  window.STAGES?.renderAhp();
   if (!R || !R.people.length) { box.innerHTML = R ? "" : ""; return; }
   const onlyOk = !!S.ahp.onlyConsistent;
   const used = onlyOk ? R.people.filter(p => p.CR <= 0.10) : R.people;
@@ -2007,6 +2062,7 @@ function triSvg(tris, avg){
 }
 function renderFd(){
   const R = S.fd.results, box = $("fdres");
+  window.STAGES?.renderFd();
   if (!R || !R.rounds.length || !R.rounds[0].answers.length) { box.innerHTML = ""; return; }
   const last = R.rounds[R.rounds.length - 1].avg ? R.rounds[R.rounds.length - 1] : R.rounds[R.rounds.length - 2];
   const first = R.rounds[0];
@@ -2073,6 +2129,7 @@ function renderQfd(){
       <p class="hint">Priority = Σ weight × relationship (9 strong, 3 medium, 1 weak) down each column, shown as a share of the total (Hauser &amp; Clausing, 1988). Draw the roof (which characteristics support or fight each other) with your team.</p>`;
   }
   $("qres").innerHTML = h;
+  window.STAGES?.renderQfd();
 }
 function qfdBind(){
   const upd = (e, arr) => { const tr = e.target.closest("tr[data-i]"); if (!tr || !e.target.dataset.k) return; const it = arr()[+tr.dataset.i]; it[e.target.dataset.k] = e.target.type === "number" ? e.target.value : e.target.value; };
@@ -2136,7 +2193,7 @@ async function qfdDraft(){
 async function draftOne(desc, group, avoid){
   const sc = scenario();
   const out = await chat([
-    { role: "system", content: `You write realistic, specific persona specifications for a people-simulation tool (in the format of Microsoft TinyTroupe). Make the person concrete and believable, with tensions and imperfections, not an idealized user. Avoid stereotypes: give them details that a stereotype would not predict. Write traits, beliefs and the occupation description in the second person ("You are..."). Do not use any real person's name.` },
+    { role: "system", content: `You write realistic, specific persona specifications for a people-simulation tool (in the format of Microsoft TinyTroupe). Make the person concrete and believable, with tensions and imperfections, not an idealized user. Avoid stereotypes: give them details that a stereotype would not predict. Write traits, beliefs and the occupation description in the second person ("You are..."). Do not use any real person's name. ${TRAD_ZH_RULE}` },
     { role: "user", content: `Create one persona.\nStakeholder group: ${group || "not given"}\nDescription: ${desc}\n${sc.world ? "Setting: " + sc.world + "\n" : ""}${sc.product ? "They will later be asked about: " + sc.product + "\n" : ""}${avoid.length ? "Other people already in this group (make this one clearly different in age, background, attitude to AI and circumstances, and use a different name): " + avoid.join("; ") + "\n" : ""}Return JSON only.` }
   ], PERSONA_SCHEMA, { mode: "draft persona", temperature: 1.0, maxTokens: 4096 });
   return normSpec(out);
@@ -2419,7 +2476,8 @@ const ALL_SCHEMA = { type: "object", properties: {
 
 async function writeConclusion(k){
   const inp = ccInput(k); if (!inp) return;
-  const st = settings(), lang = /Chinese/.test(st.lang) ? "Traditional Chinese (繁體中文)" : "English", sc = scenario();
+  const st = settings(), wantZh = /Chinese/.test(st.lang) || (/question/.test(st.lang) && /[\u4E00-\u9FFF]/.test(inp));
+  const lang = wantZh ? "Traditional Chinese (繁體中文, Taiwan usage; NEVER use Simplified Chinese / 嚴禁簡體字)" : `English (${TRAD_ZH_RULE})`, sc = scenario();
   const sys = `You are a design research assistant in a university Speculative Design course. You summarise the results of a SIMULATED study: every participant is an AI persona, not a real person.
 - Be concrete: name the personas, stakeholder groups, features, criteria and numbers your points rest on.
 - Write findings as hypotheses about the simulated stakeholders (for example "In the simulation, ..."), never as facts about real people.
@@ -2616,6 +2674,7 @@ $("btnOwn").addEventListener("click", () => {
     S.ahp = { goal: "", criteria: ["", ""], results: null, who: null, onlyConsistent: false }; S.fd = { question: "", candidates: [""], results: null, who: null };
     S.qfd = { needs: [], chars: [], rel: {}, relDraft: {}, who: null, simNote: "" }; S.caseKey = ""; S.concl = {}; S.notes = {};
     ["title", "product", "world", "iq", "gq", "kname"].forEach(id => $(id).value = ""); $("you").value = "Interviewer";
+    document.querySelectorAll("details.fold").forEach(d => d.open = true);
     renderAll(); $("title").focus();
   } else {
     if ((S.personas.length || $("product").value.trim()) && !confirm("Load the example again? This replaces your project, personas and results.")) return;
@@ -2654,6 +2713,13 @@ function updateSetupBar(){
     <span class="sb-i"><b>Project</b> ${esc(sc.title || "untitled")}</span>
     <span class="sb-i"><b>Personas</b> ${n}${groups ? " in " + groups + " group" + (groups > 1 ? "s" : "") : ""}</span>`;
 }
+window.PP = {
+  S, $, esc, uid, faceHTML, faceByName, groupColor, initials, personaById, scenario, save,
+  ahpCalc, ahpAggregate, qfdCalc, pairsOf, ahpCrit, fdCands,
+  KANO_ANS, KANO_TABLE, CAT_NAME, KANO_K, mean, fmt, reduceMotion,
+  renderQfd, renderAhp, renderFd, renderKano, renderInterview
+};
 </script>
+<script src="stages.js"></script>
 </body>
 </html>
