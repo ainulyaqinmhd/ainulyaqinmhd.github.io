@@ -34,6 +34,19 @@
     return "#E39D2D";
   }
 
+  /* Shared live-evaluation progress ribbon rendered inside active pilot stages */
+  function liveProcHTML(opts) {
+    if (!opts) return "";
+    const pct = opts.total > 0 ? Math.max(4, Math.min(100, Math.round((opts.step / opts.total) * 100))) : 50;
+    const av = opts.persona ? faceHTML(opts.persona, 34) : `<span style="font-size:17px">⚡</span>`;
+    return `<div class="live-proc" role="status" aria-live="polite">
+      <div class="lp-av">${av}</div>
+      <div class="lp-txt"><b>${esc(opts.title)}</b><small>${esc(opts.sub || "")}</small></div>
+      <span class="lp-step">${opts.step && opts.total ? `${opts.step} / ${opts.total}` : "Live"}</span>
+      <div class="lp-bar"><i style="width:${pct}%"></i></div>
+    </div>`;
+  }
+
   /* ============================================================================
      1. INTERVIEW STUDIO
      ============================================================================ */
@@ -318,7 +331,9 @@
     demo: null,
     playing: false,
     playLimit: null,
-    timer: null
+    timer: null,
+    live: null,
+    justLanded: ""
   };
 
   function makeKanoDemo() {
@@ -526,7 +541,8 @@
           `<span class="kn-tok" style="animation-delay:${idx * 60}ms" title="${esc(a.name)}: ${esc(a.reason)}">${faceByName(a.name, 22) || `<span class="face" style="--sz:22px;--gc:${groupColor(a.group)};font-size:9px;font-weight:700">${esc(initials(a.name))}</span>`}</span>`
         ).join("");
         const sel = fi === sf && di === sd;
-        grid += `<button type="button" class="kn-cell${sel ? " sel" : ""}" data-c="${cat}" data-kn-cell="${fi},${di}" title="Has: ${KANO_ANS[fi]} / No: ${KANO_ANS[di]} → ${CAT_NAME[cat]}">
+        const landed = KN.justLanded === (fi + "," + di);
+        grid += `<button type="button" class="kn-cell${sel ? " sel" : ""}${landed ? " just-landed" : ""}" data-c="${cat}" data-kn-cell="${fi},${di}" title="Has: ${KANO_ANS[fi]} / No: ${KANO_ANS[di]} → ${CAT_NAME[cat]}">
           <span class="code">${cat}</span>${toks ? `<span class="kn-toks">${toks}</span>` : ""}
         </button>`;
       }
@@ -546,6 +562,13 @@
         </div>
       </div>
       <div class="stage-card">
+        ${KN.live ? liveProcHTML({
+          persona: KN.live.persona,
+          title: `${KN.live.persona?.spec?.name || "Persona"} is evaluating F${KN.live.fi + 1}: “${KN.live.feature}”`,
+          sub: KN.live.q ? `Reading: “${KN.live.q.f}” & “${KN.live.q.d}”` : "Answering Kano functional & dysfunctional pair…",
+          step: KN.live.step,
+          total: KN.live.total
+        }) : ""}
         ${featPills}
         <div class="kn-layout">
           <div class="kn-box">
@@ -675,7 +698,8 @@
     animating: false,
     raf: null,
     demo: null,
-    sandboxTri: [4, 7, 9]
+    sandboxTri: [4, 7, 9],
+    live: null
   };
 
   function makeFdDemo() {
@@ -811,6 +835,13 @@
           <div class="sbar-right"><button type="button" class="sbtn-sm main" id="fdDemoBtn">▶ Try 3-round convergence demo</button></div>
         </div>
         <div class="stage-card">
+          ${FD.live ? liveProcHTML({
+            persona: FD.live.persona,
+            title: `Round ${FD.live.round} of ${FD.live.rounds}: ${FD.live.persona?.spec?.name || "Expert"} is rating candidates…`,
+            sub: FD.live.round > 1 ? "Reviewing the previous panel average and reconsidering fuzzy triangles (l, m, u)…" : "Estimating lowest, most likely, and highest scores (1–10)…",
+            step: FD.live.step,
+            total: FD.live.total
+          }) : ""}
           <div class="fd-canvas-box">
             ${fdTrianglesSVG(experts, [l, m, u], null)}
             <div class="fd-try">
@@ -881,6 +912,13 @@
         </div>
       </div>
       <div class="stage-card">
+        ${FD.live ? liveProcHTML({
+          persona: FD.live.persona,
+          title: `Round ${FD.live.round} of ${FD.live.rounds}: ${FD.live.persona?.spec?.name || "Expert"} is rating (${FD.live.k}/${FD.live.of})…`,
+          sub: FD.live.round > 1 ? "Comparing own triangle against panel average and updating…" : "Building triangular fuzzy estimates (l, m, u) for every candidate…",
+          step: FD.live.step,
+          total: FD.live.total
+        }) : ""}
         <div class="fd-arena">
           <div class="fd-canvas-box">
             <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px">
@@ -968,7 +1006,8 @@
     sandboxVals: {},   // "i,j" -> signed int -8..+8 (0 = equal; negative = left wins; positive = right wins)
     demo: null,
     playing: false,
-    timer: null
+    timer: null,
+    live: null
   };
 
   function signedToSaaty(v) {
@@ -1029,79 +1068,74 @@
     return { data: null, isDemo: false };
   }
 
+  function saatyWord(ratio) {
+    if (ratio <= 1) return "Equal";
+    if (ratio === 2) return "Slightly more";
+    if (ratio === 3) return "Moderately more";
+    if (ratio === 4) return "Moderate to strong";
+    if (ratio === 5) return "Strongly more";
+    if (ratio === 6) return "Strong to very strong";
+    if (ratio === 7) return "Very strongly more";
+    if (ratio === 8) return "Very strong to extreme";
+    return "Extremely more";
+  }
+
   function ahpBalanceSVG(nameA, nameB, signedVal) {
-    // signedVal < 0: left (A) heavier -> tilts left down (negative angle)
-    const angle = (signedVal / 8) * 19; // -19deg .. +19deg
+    // Minimal precision architectural ratio beam (no cartoonish pans or loud colors)
+    const angle = (signedVal / 8) * 14; // subtle refined -14deg .. +14deg
     const ratio = signedVal === 0 ? 1 : Math.abs(signedVal) + 1;
     const winA = signedVal < 0, winB = signedVal > 0;
-    const rad = angle * Math.PI / 180;
-    const cx = 210, cy = 92, arm = 122;
-    const lx = cx - arm * Math.cos(rad), ly = cy - arm * Math.sin(rad);
-    const rx = cx + arm * Math.cos(rad), ry = cy + arm * Math.sin(rad);
-    const badgeTxt = signedVal === 0 ? "1 : 1 Equal" : winA ? `${ratio}× Left` : `${ratio}× Right`;
+    const cx = 210, cy = 54, arm = 148;
+    const rA = winA ? 7 + (ratio / 9) * 9 : Math.max(5.5, 9 - (ratio / 9) * 3.5);
+    const rB = winB ? 7 + (ratio / 9) * 9 : Math.max(5.5, 9 - (ratio / 9) * 3.5);
 
     return `
-      <svg class="ahp-svg" viewBox="0 0 420 200" role="img" aria-label="Pairwise balance scale">
-        <!-- base -->
-        <path d="M168 184 L252 184 L240 168 L180 168 Z" fill="#2B2B2B"/>
-        <polygon points="210,92 192,168 228,168" fill="#E8E6E3" stroke="#2B2B2B" stroke-width="2"/>
-        <!-- scale arc -->
-        <path d="M148 148 A78 78 0 0 0 272 148" fill="none" stroke="#DDDBD9" stroke-width="3" stroke-dasharray="4 4"/>
-        <!-- beam -->
-        <g style="transition:transform .5s cubic-bezier(.34,1.56,.64,1);transform-origin:${cx}px ${cy}px;transform:rotate(${angle.toFixed(1)}deg)">
-          <rect x="${cx - arm - 8}" y="${cy - 5}" width="${(arm + 8) * 2}" height="10" rx="5" fill="#2B2B2B"/>
-          <circle cx="${cx - arm}" cy="${cy}" r="5" fill="#E39D2D"/>
-          <circle cx="${cx + arm}" cy="${cy}" r="5" fill="#E39D2D"/>
+      <svg class="ahp-svg" viewBox="0 0 420 108" role="img" aria-label="Pairwise ratio balance beam">
+        <!-- horizon hairline -->
+        <line x1="28" y1="${cy}" x2="392" y2="${cy}" stroke="#ECE9E3" stroke-width="1" stroke-dasharray="3 4"/>
+        <!-- minimal fulcrum stem -->
+        <line x1="${cx}" y1="${cy}" x2="${cx}" y2="96" stroke="#D8D4CD" stroke-width="1.5"/>
+        <line x1="184" y1="96" x2="236" y2="96" stroke="#2B2B2B" stroke-width="2" stroke-linecap="round"/>
+        <!-- pivoting precision beam + proportional weight nodes -->
+        <g class="ahp-beam-g" style="transition:transform .5s cubic-bezier(.22,1,.36,1);transform-origin:${cx}px ${cy}px;transform:rotate(${angle.toFixed(1)}deg)">
+          <line x1="${cx - arm}" y1="${cy}" x2="${cx + arm}" y2="${cy}" stroke="#2B2B2B" stroke-width="2.2" stroke-linecap="round"/>
+          <!-- Left weight disc -->
+          <circle cx="${cx - arm}" cy="${cy}" r="${rA.toFixed(1)}" fill="${winA ? "#E39D2D" : "#FFFFFF"}" stroke="${winA ? "#C4871F" : "#B8B3AC"}" stroke-width="2"/>
+          <!-- Right weight disc -->
+          <circle cx="${cx + arm}" cy="${cy}" r="${rB.toFixed(1)}" fill="${winB ? "#2B2B2B" : "#FFFFFF"}" stroke="${winB ? "#2B2B2B" : "#B8B3AC"}" stroke-width="2"/>
         </g>
-        <circle cx="${cx}" cy="${cy}" r="9" fill="#E39D2D" stroke="#2B2B2B" stroke-width="2.5"/>
-        <!-- Left hanging pan -->
-        <g style="transition:transform .5s cubic-bezier(.34,1.56,.64,1);transform:translate(${lx.toFixed(1)}px, ${ly.toFixed(1)}px)">
-          <line x1="0" y1="0" x2="-26" y2="42" stroke="#808080" stroke-width="1.5"/>
-          <line x1="0" y1="0" x2="26" y2="42" stroke="#808080" stroke-width="1.5"/>
-          <path d="M-38 42 Q0 58 38 42 Z" fill="${winA ? "#E39D2D" : "#E8E6E3"}" stroke="#2B2B2B" stroke-width="2"/>
-          <rect x="-66" y="-44" width="132" height="32" rx="10" fill="${winA ? "#2B2B2B" : "#fff"}" stroke="${winA ? "#2B2B2B" : "#DDDBD9"}" stroke-width="1.5"/>
-          <text x="0" y="-24" text-anchor="middle" font-size="11.5" font-weight="700" fill="${winA ? "#fff" : "#2B2B2B"}">${esc(nameA.length > 18 ? nameA.slice(0, 17) + "…" : nameA)}</text>
-        </g>
-        <!-- Right hanging pan -->
-        <g style="transition:transform .5s cubic-bezier(.34,1.56,.64,1);transform:translate(${rx.toFixed(1)}px, ${ry.toFixed(1)}px)">
-          <line x1="0" y1="0" x2="-26" y2="42" stroke="#808080" stroke-width="1.5"/>
-          <line x1="0" y1="0" x2="26" y2="42" stroke="#808080" stroke-width="1.5"/>
-          <path d="M-38 42 Q0 58 38 42 Z" fill="${winB ? "#4C5FD5" : "#E8E6E3"}" stroke="#2B2B2B" stroke-width="2"/>
-          <rect x="-66" y="-44" width="132" height="32" rx="10" fill="${winB ? "#4C5FD5" : "#fff"}" stroke="${winB ? "#4C5FD5" : "#DDDBD9"}" stroke-width="1.5"/>
-          <text x="0" y="-24" text-anchor="middle" font-size="11.5" font-weight="700" fill="${winB ? "#fff" : "#2B2B2B"}">${esc(nameB.length > 18 ? nameB.slice(0, 17) + "…" : nameB)}</text>
-        </g>
-        <!-- ratio pill -->
-        <rect x="160" y="132" width="100" height="24" rx="12" fill="${signedVal === 0 ? "#F4F2F1" : winA ? "#FFF4DC" : "#EEF0FD"}" stroke="${signedVal === 0 ? "#DDDBD9" : winA ? "#E39D2D" : "#4C5FD5"}"/>
-        <text x="210" y="148" text-anchor="middle" font-size="12" font-weight="800" fill="#2B2B2B">${badgeTxt}</text>
+        <!-- center pivot jewel -->
+        <circle cx="${cx}" cy="${cy}" r="4.5" fill="#FFFFFF" stroke="#2B2B2B" stroke-width="2"/>
+        <circle cx="${cx}" cy="${cy}" r="1.8" fill="#E39D2D"/>
       </svg>`;
   }
 
-  function ahpGaugeSVG(cr, nCrit) {
-    // Map CR 0..0.30 onto -90deg..+90deg (0.10 threshold is at -30deg)
-    const clamped = Math.max(0, Math.min(0.30, cr || 0));
-    const deg = -90 + (clamped / 0.30) * 180;
+  function ahpConsistencyHTML(res, nCrit) {
+    const cr = res.CR || 0;
+    const clamped = Math.max(0, Math.min(0.30, cr));
+    const pct = (clamped / 0.30) * 100;
     const bad = cr > 0.10;
+    const pillTxt = nCrit < 3 ? "Need ≥ 3 criteria" : bad ? "Inconsistent" : "Consistent";
     return `
-      <svg viewBox="0 0 220 122" style="width:200px;height:auto;display:inline-block" role="img" aria-label="Consistency ratio gauge">
-        <!-- Green arc (0..0.10 = -90 to -30 deg) -->
-        <path d="M 32 104 A 78 78 0 0 1 71 36.5" fill="none" stroke="#2E7D32" stroke-width="14" stroke-linecap="butt"/>
-        <!-- Amber warning sliver (0.10..0.15) -->
-        <path d="M 71 36.5 A 78 78 0 0 1 110 26" fill="none" stroke="#E39D2D" stroke-width="14"/>
-        <!-- Red inconsistent arc (0.15..0.30) -->
-        <path d="M 110 26 A 78 78 0 0 1 188 104" fill="none" stroke="#B3261E" stroke-width="14"/>
-        <!-- 0.10 tick -->
-        <line x1="71" y1="36.5" x2="64" y2="25" stroke="#2B2B2B" stroke-width="2"/>
-        <text x="58" y="21" font-size="10" font-weight="700" fill="#2B2B2B" text-anchor="end">0.10</text>
-        <text x="24" y="118" font-size="10" fill="#2E7D32" font-weight="700">0.00</text>
-        <text x="196" y="118" font-size="10" fill="#B3261E" font-weight="700" text-anchor="end">0.30+</text>
-        <!-- Needle -->
-        <g class="ahp-needle" style="transform:rotate(${deg.toFixed(1)}deg)">
-          <line x1="110" y1="104" x2="110" y2="38" stroke="#2B2B2B" stroke-width="3.5" stroke-linecap="round"/>
-          <circle cx="110" cy="104" r="7" fill="${bad ? "#B3261E" : "#2B2B2B"}"/>
-        </g>
-        <text x="110" y="90" text-anchor="middle" font-size="15" font-weight="800" fill="${bad ? "#B3261E" : "#2B2B2B"}">CR = ${(cr || 0).toFixed(3)}</text>
-      </svg>
-      <div class="ahp-cr-msg ${bad ? "bad" : "ok"}">${nCrit < 3 ? "Add ≥ 3 criteria to test transitivity (CR)" : bad ? "⚠ Inconsistent (> 0.10) — circular preference loop!" : "✓ Consistent judgments (≤ 0.10)"}</div>`;
+      <div class="ahp-cr-box">
+        <div class="ahp-cr-head">
+          <span class="ahp-sec-lbl" style="margin:0">Consistency ratio (CR)</span>
+          <span style="display:flex;align-items:center;gap:8px">
+            <span class="ahp-cr-val${bad ? " bad" : ""}">${cr.toFixed(3)}</span>
+            <span class="ahp-cr-pill ${bad ? "bad" : "ok"}">${pillTxt}</span>
+          </span>
+        </div>
+        <div class="ahp-cr-track" role="img" aria-label="Consistency ratio ${cr.toFixed(3)}, threshold 0.10">
+          <span class="ahp-cr-limit" title="Saaty threshold 0.10"></span>
+          <span class="ahp-cr-dot ${bad ? "bad" : "ok"}" style="left:${pct.toFixed(1)}%"></span>
+        </div>
+        <div class="ahp-cr-scale">
+          <span>0.00</span>
+          <span style="margin-left:-16%">0.10 limit</span>
+          <span>0.30+</span>
+        </div>
+        <div class="ahp-cr-meta">λmax ${fmt(res.lambda, 2)} · CI ${fmt(res.CI, 3)}${bad ? " · circular preference detected (A > B > C > A)" : " · acceptable when CR ≤ 0.10"}</div>
+      </div>`;
   }
 
   function ahpEnsureMount() {
@@ -1120,7 +1154,7 @@
     const { data, isDemo } = ahpSource();
     const crit = data ? data.criteria : ahpCrit();
     if (crit.length < 2) {
-      box.innerHTML = `<div class="empty"><b>Add at least two criteria</b> above to activate the interactive AHP Balance Scale.</div>`;
+      box.innerHTML = `<div class="empty"><b>Add at least two criteria</b> above to use the AHP pairwise visualizer.</div>`;
       return;
     }
     const n = crit.length, P = pairsOf(n);
@@ -1133,7 +1167,7 @@
     }
     if (!data) AHP.mode = "sandbox";
 
-    // Build active matrix M + speaker quote
+    // Build active matrix M + clean editorial note
     let M, res, quoteHTML = "", editable = false;
     if (AHP.mode === "sandbox" || !data) {
       editable = true;
@@ -1144,44 +1178,47 @@
         M[i][j] = v; M[j][i] = 1 / v;
       });
       res = ahpCalc(M);
-      quoteHTML = `<div class="ahp-quote"><span>⚖️</span><div><b>Hands-on What-if Sandbox:</b> Drag the Saaty scale slider to tilt the balance beam and watch the eigenvector weights &amp; CR speedometer update in real time.</div></div>`;
+      quoteHTML = `<div class="ahp-quote"><div class="ahp-quote-inner"><div><b>What-if sandbox.</b> Drag the Saaty scale slider to adjust this pair and observe how weights and consistency update immediately.</div></div></div>`;
     } else if (AHP.mode === "combined") {
       const used = S.ahp.onlyConsistent ? data.people.filter(p => p.CR <= 0.10) : data.people;
       const agg = ahpAggregate(used.length ? used : data.people);
       M = agg.M; res = agg;
-      quoteHTML = `<div class="ahp-quote"><span>👥</span><div><b>Combined group geometric mean</b> across ${(used.length || data.people.length)} personas. Click a stakeholder group or persona pill above to compare conflicting priorities!</div></div>`;
+      quoteHTML = `<div class="ahp-quote"><div class="ahp-quote-inner"><div><b>Combined geometric mean</b> across ${(used.length || data.people.length)} personas. Switch <b>View as</b> above to compare stakeholder groups or individual respondents.</div></div></div>`;
     } else if (AHP.mode.startsWith("group:")) {
       const grp = AHP.mode.slice(6);
       const sub = data.people.filter(p => (p.group || "No group") === grp);
       const agg = ahpAggregate(sub.length ? sub : data.people);
       M = agg.M; res = agg;
-      quoteHTML = `<div class="ahp-quote"><span class="dot" style="width:12px;height:12px;border-radius:50%;background:${groupColor(grp)};margin-top:4px;flex:none"></span><div><b>Stakeholder group: ${esc(grp)}</b> (${sub.length} persona${sub.length > 1 ? "s" : ""}). Notice how the balance tilts differently from other groups!</div></div>`;
+      quoteHTML = `<div class="ahp-quote"><div class="ahp-quote-inner"><span class="dot" style="width:10px;height:10px;border-radius:50%;background:${groupColor(grp)};margin-top:5px;flex:none"></span><div><b>${esc(grp)}</b> (${sub.length} persona${sub.length > 1 ? "s" : ""}). Compare this group’s priority ranking against other groups.</div></div></div>`;
     } else if (AHP.mode.startsWith("person:")) {
       const p = data.people[+AHP.mode.slice(7)] || data.people[0];
       M = p.M; res = p;
       const ans = p.answers[AHP.pairIdx];
-      quoteHTML = `<div class="ahp-quote">${faceByName(p.name, 34) || ""}<div><b>${esc(p.name)}</b> <span class="hint">(${esc(p.group || "")})</span><br>${ans ? `“${esc(ans.reason)}”` : ""}</div></div>`;
+      quoteHTML = `<div class="ahp-quote"><div class="ahp-quote-inner">${faceByName(p.name, 32) || ""}<div><b>${esc(p.name)}</b> <span class="hint">· ${esc(p.group || "")}</span><br>${ans ? `“${esc(ans.reason)}”` : ""}</div></div></div>`;
     }
 
     const [ia, ib] = P[AHP.pairIdx];
     const curSigned = editable ? (AHP.sandboxVals[ia + "," + ib] ?? 0) : saatyToSigned(M[ia][ib]);
+    const ratio = curSigned === 0 ? 1 : Math.abs(curSigned) + 1;
+    const winA = curSigned < 0, winB = curSigned > 0;
+    const ratioLabel = curSigned === 0 ? "1 : 1" : winA ? `${ratio} : 1` : `1 : ${ratio}`;
 
     const badge = editable
-      ? `<span class="sbadge">Hands-on Sandbox</span>`
-      : isDemo ? `<span class="sbadge demo"><i></i>Interactive Demo</span>`
-      : `<span class="sbadge live"><i></i>Live AI AHP</span>`;
+      ? `<span class="sbadge">Sandbox</span>`
+      : isDemo ? `<span class="sbadge demo"><i></i>Example</span>`
+      : `<span class="sbadge live"><i></i>Live AI</span>`;
 
-    // Compact Perspective & Pair dropdowns (no cluttered button walls!)
-    let perspOpts = `<option value="sandbox"${AHP.mode === "sandbox" ? " selected" : ""}>What-if Sandbox (drag scale)</option>`;
+    // Compact Perspective & Pair dropdowns
+    let perspOpts = `<option value="sandbox"${AHP.mode === "sandbox" ? " selected" : ""}>What-if Sandbox</option>`;
     if (data) {
       perspOpts += `<option value="combined"${AHP.mode === "combined" ? " selected" : ""}>Combined group (geometric mean)</option>`;
       const groups = [...new Set(data.people.map(p => p.group || "No group"))];
       if (groups.length > 1) {
-        perspOpts += `<optgroup label="By stakeholder group">` +
-          groups.map(g => `<option value="group:${esc(g)}"${AHP.mode === "group:" + g ? " selected" : ""}>Group: ${esc(g)}</option>`).join("") +
+        perspOpts += `<optgroup label="Stakeholder groups">` +
+          groups.map(g => `<option value="group:${esc(g)}"${AHP.mode === "group:" + g ? " selected" : ""}>${esc(g)}</option>`).join("") +
           `</optgroup>`;
       }
-      perspOpts += `<optgroup label="By persona">` +
+      perspOpts += `<optgroup label="Personas">` +
         data.people.map((p, idx) => `<option value="person:${idx}"${AHP.mode === "person:" + idx ? " selected" : ""}>${esc(p.name)}${p.CR > 0.10 ? " (CR > 0.10)" : ""}</option>`).join("") +
         `</optgroup>`;
     }
@@ -1190,13 +1227,18 @@
       `<option value="${idx}"${idx === AHP.pairIdx ? " selected" : ""}>Pair ${idx + 1}: ${esc(crit[a])} vs ${esc(crit[b])}</option>`
     ).join("");
 
-    const maxW = Math.max(0.01, ...res.w);
-    const barColors = ["#E39D2D", "#4C5FD5", "#2A8C82", "#C2417A", "#7A8B2E", "#8A5CC2", "#D0612B"];
-    const weightsHTML = crit.map((c, idx) => {
-      const pct = (res.w[idx] * 100);
-      return `<div class="ahp-wrow">
-        <div class="ahp-whead"><span>${esc(c)}</span><span>${pct.toFixed(1)}%</span></div>
-        <div class="ahp-wbar"><i style="width:${(res.w[idx] / maxW * 100).toFixed(1)}%;background:${barColors[idx % barColors.length]}"></i></div>
+    // Ranked clean monochrome + amber priority weights
+    const ranked = crit.map((c, idx) => ({ name: c, w: res.w[idx] })).sort((a, b) => b.w - a.w);
+    const maxW = Math.max(0.01, ranked[0]?.w || 1);
+    const weightsHTML = ranked.map((item, rankIdx) => {
+      const pct = item.w * 100;
+      const barOp = rankIdx === 0 ? 1 : Math.max(0.32, 0.88 - rankIdx * 0.16);
+      return `<div class="ahp-wrow${rankIdx === 0 ? " top" : ""}">
+        <div class="ahp-whead">
+          <span><span class="rk">${String(rankIdx + 1).padStart(2, "0")}</span><span class="nm">${esc(item.name)}</span></span>
+          <span class="pct">${pct.toFixed(1)}%</span>
+        </div>
+        <div class="ahp-wbar"><i style="width:${(item.w / maxW * 100).toFixed(1)}%;${rankIdx === 0 ? "" : `opacity:${barOp.toFixed(2)}`}"></i></div>
       </div>`;
     }).join("");
 
@@ -1204,13 +1246,20 @@
       <div class="sbar">
         <div class="sbar-left">${badge}</div>
         <div class="sbar-right">
-          ${editable && n >= 3 ? `<button type="button" class="sbtn-sm warn" id="ahpBreakCR">⚡ Trigger inconsistency</button>` : ""}
-          ${P.length > 1 ? `<button type="button" class="sbtn-sm" id="ahpReplay">${AHP.playing ? "❚❚ Stop" : "▶ Replay pairs"}</button>` : ""}
-          ${(!data || isDemo) ? `<button type="button" class="sbtn-sm main" id="ahpDemoBtn">${isDemo ? "↻ Reload demo" : "▶ Try stakeholder demo"}</button>` : ""}
+          ${editable && n >= 3 ? `<button type="button" class="sbtn-sm warn" id="ahpBreakCR">Test inconsistency</button>` : ""}
+          ${P.length > 1 ? `<button type="button" class="sbtn-sm" id="ahpReplay">${AHP.playing ? "Stop" : "Replay pairs"}</button>` : ""}
+          ${(!data || isDemo) ? `<button type="button" class="sbtn-sm main" id="ahpDemoBtn">${isDemo ? "Reload example" : "Load example"}</button>` : ""}
           ${isDemo ? `<button type="button" class="sbtn-sm" id="ahpDemoClear">Clear</button>` : ""}
         </div>
       </div>
       <div class="stage-card">
+        ${AHP.live ? liveProcHTML({
+          persona: AHP.live.persona,
+          title: `${AHP.live.persona?.spec?.name || "Persona"} is weighing pairwise comparisons…`,
+          sub: `Comparing ${P.length} criteria pairs on Saaty’s 1–9 scale and checking consistency (CR)…`,
+          step: AHP.live.step,
+          total: AHP.live.total
+        }) : ""}
         <div class="ahp-ctrl-bar">
           <div class="ahp-ctrl-grp">
             <label for="ahpPerspSel">View as</label>
@@ -1222,24 +1271,26 @@
           </div>
         </div>
         <div class="ahp-arena">
-          <div class="ahp-scale-box">
+          <div class="ahp-scale-box${AHP.live ? " weighing" : ""}">
+            <div class="ahp-pair-head">
+              <span class="ahp-crit${winA ? " win" : ""}">${esc(crit[ia])}</span>
+              <div class="ahp-ratio-readout">
+                <b>${ratioLabel}</b>
+                <span>${saatyWord(ratio)}</span>
+              </div>
+              <span class="ahp-crit right${winB ? " win" : ""}">${esc(crit[ib])}</span>
+            </div>
             ${ahpBalanceSVG(crit[ia], crit[ib], curSigned)}
             <div class="ahp-slider-wrap">
-              <div class="ahp-slider-labels">
-                <span style="color:#94600F">← ${esc(crit[ia])}</span>
-                <span>Equal</span>
-                <span style="color:#2D3DA8">${esc(crit[ib])} →</span>
-              </div>
-              <input type="range" id="ahpSlide" min="-8" max="8" step="1" value="${curSigned}" ${editable ? "" : "disabled"} aria-label="Saaty pairwise slider">
-              <div class="ahp-ticks"><span>9</span><span>7</span><span>5</span><span>3</span><span>1</span><span>3</span><span>5</span><span>7</span><span>9</span></div>
-              ${editable ? "" : `<p class="hint" style="margin:4px 0 0">Switch <b>View as</b> to <b>What-if Sandbox</b> above to drag the scale yourself.</p>`}
+              <input type="range" id="ahpSlide" min="-8" max="8" step="1" value="${curSigned}" ${editable ? "" : "disabled"} aria-label="Saaty pairwise scale">
+              <div class="ahp-ticks"><span>9</span><span>7</span><span>5</span><span>3</span><span class="mid">1</span><span>3</span><span>5</span><span>7</span><span>9</span></div>
             </div>
             ${quoteHTML}
           </div>
           <div class="ahp-side-box">
-            <h4 style="margin:0 0 10px;font:700 14px var(--display)">Live Priority Weights (Σ = 100%)</h4>
-            ${weightsHTML}
-            <div class="ahp-gauge-wrap">${ahpGaugeSVG(res.CR, n)}</div>
+            <div class="ahp-sec-lbl"><span>Priority weights</span><span>Σ = 100%</span></div>
+            <div class="ahp-wlist">${weightsHTML}</div>
+            ${ahpConsistencyHTML(res, n)}
           </div>
         </div>
       </div>`;
@@ -1295,7 +1346,8 @@
     pulseKey: "",
     tracing: false,
     traceCol: -1,
-    timer: null
+    timer: null,
+    live: null
   };
 
   const REL_CYCLE = ["", "1", "3", "9"];
@@ -1479,13 +1531,24 @@
         </div>
       </div>
       <div class="stage-card">
+        ${QFD.live ? liveProcHTML({
+          persona: QFD.live.persona || null,
+          title: QFD.live.phase === "draft-thinking"
+            ? "AI design team is drafting House of Quality relationships…"
+            : `${QFD.live.persona?.spec?.name || "Persona"} is rating customer needs…`,
+          sub: QFD.live.phase === "draft-thinking"
+            ? `Evaluating ${QFD.live.cells || ""} need ↔ characteristic cells (9 strong, 3 medium, 1 weak, 0 none)…`
+            : "Updating importance weights & current satisfaction bars live on the left wall…",
+          step: QFD.live.step || 1,
+          total: QFD.live.total || 1
+        }) : ""}
         <div class="qfd-house-wrap">
           <div class="qfd-house">
             <div class="qfd-roof-row">
               <div class="qfd-roof-note"><b>Roof:</b> Click diamonds for<br><span style="color:#1B5E20;font-weight:700">+ synergy</span> or <span style="color:#B3261E;font-weight:700">− conflict</span></div>
               <div>${qfdRoofSVG(C.chars, Q.roof, activeCol)}</div>
             </div>
-            <div class="qfd-body-grid">
+            <div class="qfd-body-grid${QFD.live?.phase === "sim-thinking" ? " sim-live" : ""}${QFD.live?.phase === "draft-thinking" ? " draft-live" : ""}">
               <div class="qfd-head-left"><span>Customer Needs</span><span style="font-weight:500;opacity:.8">Kano</span></div>
               <div class="qfd-head-cols" style="${colStyle}">
                 ${C.chars.map((c, ci) => `<div class="qfd-chdr${activeCol === ci ? " lit" : ""}" data-qfd-col="${ci}">${esc(c.name)}${c.unit ? `<small>${esc(c.unit)}</small>` : ""}</div>`).join("")}
@@ -1992,19 +2055,93 @@
       if (S.kano.results && S.kano.results.features.some(f => f.answers.length)) KN.demo = null;
       renderKanoStage();
     },
+    onKanoProgress: (ev) => {
+      if (!ev || ev.phase === "done") {
+        KN.live = null; KN.justLanded = ""; renderKanoStage(); return;
+      }
+      if (ev.phase === "thinking") {
+        knStop();
+        KN.demo = null;
+        KN.featIdx = ev.fi;
+        KN.live = ev;
+        KN.justLanded = "";
+        renderKanoStage();
+      } else if (ev.phase === "answered") {
+        KN.featIdx = ev.fi;
+        const fi = KANO_ANS.indexOf(ev.answer?.functional), di = KANO_ANS.indexOf(ev.answer?.dysfunctional);
+        if (fi >= 0 && di >= 0) {
+          KN.selCell = [fi, di];
+          KN.justLanded = fi + "," + di;
+        }
+        renderKanoStage();
+      }
+    },
     renderFd: () => {
       if (S.fd.results && S.fd.results.rounds.length && S.fd.results.rounds[0].avg) {
         FD.demo = null;
         const valid = S.fd.results.rounds.filter(r => r.avg && r.answers.length);
-        FD.roundPos = Math.max(0, valid.length - 1);
+        if (!FD.animating) FD.roundPos = Math.max(0, valid.length - 1);
       }
       renderFdStage();
+    },
+    onFdProgress: (ev) => {
+      if (!ev || ev.phase === "done") {
+        FD.live = null; renderFdStage(); return;
+      }
+      if (ev.phase === "thinking") {
+        FD.demo = null;
+        FD.live = ev;
+        renderFdStage();
+      } else if (ev.phase === "answered") {
+        FD.roundPos = Math.max(0, ev.round - 1);
+        renderFdStage();
+      } else if (ev.phase === "roundDone" && ev.round > 1) {
+        FD.roundPos = Math.max(0, ev.round - 2);
+        fdAnimateTo(ev.round - 1, false);
+      }
     },
     renderAhp: () => {
       if (S.ahp.results && S.ahp.results.people.length) AHP.demo = null;
       renderAhpStage();
     },
+    onAhpProgress: (ev) => {
+      if (!ev || ev.phase === "done") {
+        AHP.live = null;
+        if (S.ahp.results && S.ahp.results.people.length > 1) AHP.mode = "combined";
+        renderAhpStage();
+        return;
+      }
+      if (ev.phase === "thinking") {
+        ahpStop();
+        AHP.demo = null;
+        AHP.live = ev;
+        renderAhpStage();
+      } else if (ev.phase === "answered") {
+        AHP.mode = "person:" + ev.personIdx;
+        // Highlight this persona's most decisive comparison pair so the balance scale tilts clearly!
+        const ans = ev.entry?.answers || [];
+        let bestIdx = 0, bestHow = 0;
+        ans.forEach((a, i) => { if ((a.how || 1) > bestHow) { bestHow = a.how || 1; bestIdx = i; } });
+        AHP.pairIdx = bestIdx;
+        renderAhpStage();
+      }
+    },
     renderQfd: () => renderQfdStage(),
+    onQfdProgress: (ev) => {
+      if (!ev || ev.phase === "done") {
+        QFD.live = null; renderQfdStage(); return;
+      }
+      if (ev.phase === "sim-thinking" || ev.phase === "draft-thinking") {
+        qfdStopTrace();
+        QFD.live = ev;
+        renderQfdStage();
+      } else if (ev.phase === "draft-done") {
+        QFD.live = null;
+        const m = qfdCalc().chars.length;
+        if (m > 0) qfdStartTrace(m);
+        else renderQfdStage();
+      }
+    },
     renderAll: () => {
       renderInterviewStage();
       renderDebateRoom();

@@ -598,7 +598,8 @@ svg.stchart .lab{font-weight:600;font-size:12.5px}
               <div><label for="grounds">Rounds</label><select id="grounds"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></div>
             </div>
             <p class="hint" id="gsizeNote"></p>
-            <label class="check"><input type="checkbox" id="gstance"><span><b>Ask for a stance every turn</b> <span class="hint">−2 against … +2 for. Adds the opinion-drift chart.</span></span></label>
+            <label class="check"><input type="checkbox" id="gstance"><span><b>Ask for a stance every turn</b> <span class="hint">−2 against … +2 for. Adds seat badges and the opinion-drift chart.</span></span></label>
+            <details class="more"><summary>With stance vs. without stance?</summary><p class="hint"><b>Without stance (off):</b> open-ended qualitative discussion—personas respond freely without picking a number each turn (the opinion-drift chart stays off).<br><b>With stance (on):</b> each persona also rates their position from −2 (strongly against) to +2 (strongly for) every turn, adding seat badges, mind-change callouts, an exact For/Against split meter, and the opinion-drift chart in Analysis. Note: asking for a number each turn can nudge an AI to commit to a side earlier than a real participant would.</p></details>
             <details class="more"><summary>How big should the group be?</summary><p class="hint">Real focus groups usually seat six to eight people, fewer for complex or sensitive topics, and you would run three or four groups per audience (Krueger &amp; Casey, 2015). “Fill the room” takes people from every stakeholder group in turn. More people means more waiting: each one is a separate call to the model.</p></details>
           </div>
           <div class="gs-acts">
@@ -609,6 +610,7 @@ svg.stchart .lab{font-weight:600;font-size:12.5px}
         </div>
         <div class="status" id="gstatus" hidden><span class="spin" aria-hidden="true"></span><span class="txt"></span><button type="button" class="warn stop">Stop</button></div>
         <div class="err" id="gerr" hidden></div>
+        <div class="fg-done" id="gdone" hidden role="status" aria-live="polite"></div>
         <div class="gbar">
           <div class="seg" role="group" aria-label="Focus group view"><button type="button" data-gview="room" aria-pressed="true">Room</button><button type="button" data-gview="script" aria-pressed="false">Transcript</button><button type="button" data-gview="analysis" aria-pressed="false">Analysis</button></div>
           <button type="button" id="gPresent">⛶ Present</button>
@@ -1761,7 +1763,9 @@ async function runGroup(){
   if (q) { S.group.transcript.push({ kind: "you", name: sc.you, text: q, round: S.group.round + 1 }); members.forEach(m => push(m.id, `CONVERSATION from ${sc.you} (to everyone): ${q}`)); $("gq").value = ""; }
   else if (!members.some(m => (S.group.pending[m.id] || []).length)) members.forEach(m => push(m.id, "(A short silence. Nobody has asked anything new.)"));
   G.cursor = null; G.pauseReq = false; gPlay(false); setGView(G.view === "script" ? "script" : G.view); renderGroup();
+  if ($("gdone")) $("gdone").hidden = true;
   $("btnGPause").hidden = false; $("btnGPause").disabled = false; $("btnGPause").textContent = "Pause after this turn";
+  let turnsAdded = 0, wasPaused = false;
   await run("g", "Starting…", async (setLabel) => {
     outer: for (let r = 1; r <= rounds; r++) {
       const R = ++S.group.round;
@@ -1769,11 +1773,21 @@ async function runGroup(){
       for (const m of members) {
         setLabel(`Round ${R}: ${m.spec.name} is thinking…`);
         await groupTurn(m, members, R);
-        if (G.pauseReq) { S.group.transcript.push({ kind: "sys", text: "Paused by the moderator", round: R }); break outer; }
+        turnsAdded++;
+        if (G.pauseReq) { wasPaused = true; S.group.transcript.push({ kind: "sys", text: "Paused by the moderator", round: R }); break outer; }
       }
     }
   });
   G.live = null; G.pauseReq = false; $("btnGPause").hidden = true; renderGroup();
+  if ($("gdone") && turnsAdded > 0 && $("gerr").hidden) {
+    const doneEl = $("gdone");
+    doneEl.hidden = false;
+    doneEl.innerHTML = `<span class="fg-done-txt"><b>${wasPaused ? "Focus group paused" : "Focus group finished"}</b> · Round ${S.group.round} (${turnsAdded} turn${turnsAdded > 1 ? "s" : ""} recorded). Ready to replay, hand the mic, or inspect Analysis.</span>
+      <span class="fg-done-acts"><button type="button" class="sbtn-sm main" id="gdReplay">Replay</button><button type="button" class="sbtn-sm" id="gdAna">View analysis</button><button type="button" class="sbtn-sm" id="gdClose" aria-label="Dismiss">✕</button></span>`;
+    $("gdReplay").onclick = () => { setGView("room"); gPlay(true); };
+    $("gdAna").onclick = () => setGView("analysis");
+    $("gdClose").onclick = () => { doneEl.hidden = true; };
+  }
 }
 async function handMic(id){
   normGroup();
@@ -1793,7 +1807,7 @@ $("btnGPause").addEventListener("click", () => { G.pauseReq = true; $("btnGPause
 $("btnGReset").addEventListener("click", () => {
   if (!S.group.transcript.length) return;
   if (!confirm("Clear the room? Everyone forgets the discussion.")) return;
-  Object.assign(S.group, { transcript: [], memory: {}, pending: {}, round: 0 }); G.cursor = null; G.person = null; gPlay(false); renderGroup(); save();
+  Object.assign(S.group, { transcript: [], memory: {}, pending: {}, round: 0 }); G.cursor = null; G.person = null; gPlay(false); if ($("gdone")) $("gdone").hidden = true; renderGroup(); save();
 });
 $("gstance").addEventListener("change", (e) => { S.group.stance = e.target.checked; save(); });
 document.querySelectorAll("[data-gview]").forEach(b => b.addEventListener("click", () => setGView(b.dataset.gview)));
@@ -1868,21 +1882,29 @@ async function runKano(){
   const people = S.personas.slice(), sc = scenario();
   const results = { at: new Date().toISOString(), model: settings().model, features: feats.map(f => ({ feature: f, q: kanoQ(f), answers: [] })) };
   S.kano.results = results; renderKano();
-  await run("k", "Starting…", async (setLabel) => {
-    let n = 0; const total = feats.length * people.length;
-    for (const fr of results.features) {
-      for (const p of people) {
-        n++; setLabel(`${n} of ${total}: ${p.spec.name} on “${fr.feature}”…`);
-        const msgs = [{ role: "system", content: surveySystem(p, `You are filling in a short questionnaire${sc.title ? " for a design project called \"" + sc.title + "\"" : ""}. Answer honestly as yourself. For each question choose exactly one of: ${KANO_ANS.join(", ")}.`) },
-          { role: "user", content: `Questionnaire about: ${sc.product || $("kname").value || "the product"}\n\nQuestion A: ${fr.q.f}\nQuestion B: ${fr.q.d}\n\nRespond with JSON only: {"think": "...", "functional": "<answer to A>", "dysfunctional": "<answer to B>", "reason": "..."}` }];
-        const out = await chat(msgs, KANO_SCHEMA, { mode: "kano pilot", who: p.spec.name });
-        const f = KANO_ANS.includes(out.functional) ? out.functional : null, d = KANO_ANS.includes(out.dysfunctional) ? out.dysfunctional : null;
-        const cat = f && d ? KANO_TABLE[f][KANO_ANS.indexOf(d)] : "Q";
-        fr.answers.push({ name: p.spec.name, group: p.group, functional: f || "(invalid)", dysfunctional: d || "(invalid)", cat, reason: String(out.reason || ""), think: String(out.think || "") });
-        renderKano(); save();
+  try {
+    await run("k", "Starting…", async (setLabel) => {
+      let n = 0; const total = feats.length * people.length;
+      for (let fi = 0; fi < results.features.length; fi++) {
+        const fr = results.features[fi];
+        for (const p of people) {
+          n++; setLabel(`${n} of ${total}: ${p.spec.name} on “${fr.feature}”…`);
+          window.STAGES?.onKanoProgress({ phase: "thinking", fi, feature: fr.feature, persona: p, step: n, total, q: fr.q });
+          const msgs = [{ role: "system", content: surveySystem(p, `You are filling in a short questionnaire${sc.title ? " for a design project called \"" + sc.title + "\"" : ""}. Answer honestly as yourself. For each question choose exactly one of: ${KANO_ANS.join(", ")}.`) },
+            { role: "user", content: `Questionnaire about: ${sc.product || $("kname").value || "the product"}\n\nQuestion A: ${fr.q.f}\nQuestion B: ${fr.q.d}\n\nRespond with JSON only: {"think": "...", "functional": "<answer to A>", "dysfunctional": "<answer to B>", "reason": "..."}` }];
+          const out = await chat(msgs, KANO_SCHEMA, { mode: "kano pilot", who: p.spec.name });
+          const f = KANO_ANS.includes(out.functional) ? out.functional : null, d = KANO_ANS.includes(out.dysfunctional) ? out.dysfunctional : null;
+          const cat = f && d ? KANO_TABLE[f][KANO_ANS.indexOf(d)] : "Q";
+          const ans = { name: p.spec.name, group: p.group, functional: f || "(invalid)", dysfunctional: d || "(invalid)", cat, reason: String(out.reason || ""), think: String(out.think || "") };
+          fr.answers.push(ans);
+          renderKano(); save();
+          window.STAGES?.onKanoProgress({ phase: "answered", fi, feature: fr.feature, persona: p, step: n, total, answer: ans });
+        }
       }
-    }
-  });
+    });
+  } finally {
+    window.STAGES?.onKanoProgress({ phase: "done" });
+  }
 }
 function renderKano(){
   const R = S.kano.results, box = $("kres");
@@ -1970,24 +1992,31 @@ async function runAhp(){
   const R = { at: new Date().toISOString(), model: settings().model, goal: S.ahp.goal || "", criteria: crit, people: [] };
   S.ahp.results = R; renderAhp();
   const scaleText = "1 = equally important, 3 = moderately more, 5 = strongly more, 7 = very strongly more, 9 = extremely more important (2, 4, 6, 8 in between).";
-  await run("ahp", "Starting…", async (setLabel) => {
-    let k = 0;
-    for (const p of people) {
-      k++; setLabel(`${k} of ${people.length}: ${p.spec.name} is comparing…`);
-      const q = P.map(([i, j], n) => `pair_${n + 1}: "${crit[i]}" or "${crit[j]}"?`).join("\n");
-      const out = await chat([{ role: "system", content: surveySystem(p, `You are filling in a pairwise-comparison questionnaire${sc.title ? " for a design project called \"" + sc.title + "\"" : ""}.`) },
-        { role: "user", content: `Goal: ${S.ahp.goal || "choosing what matters most for this product"}\n\nFor each pair, say which matters MORE to you for this goal (or "Equal"), and how much more on Saaty's scale: ${scaleText}\n\n${q}\n\nFor each pair give "more_important" (one of the two names exactly, or "Equal"), "how_much" ("1" to "9") and a one-sentence "reason" in your own voice.` }],
-        schema, { mode: "AHP", who: p.spec.name, maxTokens: 3000 });
-      const n = crit.length, M = Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, j) => i === j ? 1 : null)), answers = [];
-      P.forEach(([i, j], idx) => {
-        const a = out["pair_" + (idx + 1)] || {}; let s = parseInt(a.how_much, 10); if (!(s >= 1 && s <= 9)) s = 1;
-        let v = 1; if (a.more_important === crit[i]) v = s; else if (a.more_important === crit[j]) v = 1 / s;
-        M[i][j] = v; M[j][i] = 1 / v; answers.push({ a: crit[i], b: crit[j], more: a.more_important || "Equal", how: a.more_important === "Equal" ? 1 : s, reason: String(a.reason || "") });
-      });
-      R.people.push(Object.assign({ name: p.spec.name, group: p.group, M, answers }, ahpCalc(M)));
-      renderAhp(); save();
-    }
-  });
+  try {
+    await run("ahp", "Starting…", async (setLabel) => {
+      let k = 0;
+      for (const p of people) {
+        k++; setLabel(`${k} of ${people.length}: ${p.spec.name} is comparing…`);
+        window.STAGES?.onAhpProgress({ phase: "thinking", persona: p, step: k, total: people.length });
+        const q = P.map(([i, j], n) => `pair_${n + 1}: "${crit[i]}" or "${crit[j]}"?`).join("\n");
+        const out = await chat([{ role: "system", content: surveySystem(p, `You are filling in a pairwise-comparison questionnaire${sc.title ? " for a design project called \"" + sc.title + "\"" : ""}.`) },
+          { role: "user", content: `Goal: ${S.ahp.goal || "choosing what matters most for this product"}\n\nFor each pair, say which matters MORE to you for this goal (or "Equal"), and how much more on Saaty's scale: ${scaleText}\n\n${q}\n\nFor each pair give "more_important" (one of the two names exactly, or "Equal"), "how_much" ("1" to "9") and a one-sentence "reason" in your own voice.` }],
+          schema, { mode: "AHP", who: p.spec.name, maxTokens: 3000 });
+        const n = crit.length, M = Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, j) => i === j ? 1 : null)), answers = [];
+        P.forEach(([i, j], idx) => {
+          const a = out["pair_" + (idx + 1)] || {}; let s = parseInt(a.how_much, 10); if (!(s >= 1 && s <= 9)) s = 1;
+          let v = 1; if (a.more_important === crit[i]) v = s; else if (a.more_important === crit[j]) v = 1 / s;
+          M[i][j] = v; M[j][i] = 1 / v; answers.push({ a: crit[i], b: crit[j], more: a.more_important || "Equal", how: a.more_important === "Equal" ? 1 : s, reason: String(a.reason || "") });
+        });
+        const entry = Object.assign({ name: p.spec.name, group: p.group, M, answers }, ahpCalc(M));
+        R.people.push(entry);
+        renderAhp(); save();
+        window.STAGES?.onAhpProgress({ phase: "answered", persona: p, personIdx: R.people.length - 1, entry, step: k, total: people.length });
+      }
+    });
+  } finally {
+    window.STAGES?.onAhpProgress({ phase: "done" });
+  }
 }
 function ahpAggregate(people){
   if (!people.length) return null;
@@ -2047,31 +2076,39 @@ async function runFd(){
   S.fd.results = R; renderFd();
   const q = S.fd.question || "How important should this be?";
   const howTo = "Rate each item from 1 (not important) to 10 (essential). Start with most_likely: the score you think it deserves. Then lowest: the lowest score you would still accept. Then highest: the highest you would accept. If you are sure, the three can be the same.";
-  await run("fd", "Starting…", async (setLabel) => {
-    for (let r = 1; r <= rounds; r++) {
-      const prev = R.rounds[r - 2], round = { answers: [] };
-      R.rounds.push(round);
-      let k = 0;
-      for (const p of people) {
-        k++; setLabel(`Round ${r} of ${rounds}: ${p.spec.name} (${k} of ${people.length})…`);
-        let feedback = "";
-        if (prev) {
-          const mine = prev.answers.find(a => a.name === p.spec.name);
-          feedback = "\n\nThis is round " + r + ". Here is the panel's average from the last round, your own answer, and how far yours is from the average (average minus yours). Reconsider each item: keep your answer if you still believe it, or move it if the others have convinced you.\n" +
-            cands.map((c, i) => `item_${i + 1} "${c}": panel average (${prev.avg[i].map(x => x.toFixed(2)).join(", ")}); yours (${mine ? mine.t[i].join(", ") : "?"}); difference (${mine ? prev.avg[i].map((m, j) => (m - mine.t[i][j]).toFixed(2)).join(", ") : "?"})`).join("\n");
+  try {
+    await run("fd", "Starting…", async (setLabel) => {
+      const total = rounds * people.length; let done = 0;
+      for (let r = 1; r <= rounds; r++) {
+        const prev = R.rounds[r - 2], round = { answers: [] };
+        R.rounds.push(round);
+        let k = 0;
+        for (const p of people) {
+          k++; done++; setLabel(`Round ${r} of ${rounds}: ${p.spec.name} (${k} of ${people.length})…`);
+          window.STAGES?.onFdProgress({ phase: "thinking", round: r, rounds, persona: p, step: done, total, k, of: people.length });
+          let feedback = "";
+          if (prev) {
+            const mine = prev.answers.find(a => a.name === p.spec.name);
+            feedback = "\n\nThis is round " + r + ". Here is the panel's average from the last round, your own answer, and how far yours is from the average (average minus yours). Reconsider each item: keep your answer if you still believe it, or move it if the others have convinced you.\n" +
+              cands.map((c, i) => `item_${i + 1} "${c}": panel average (${prev.avg[i].map(x => x.toFixed(2)).join(", ")}); yours (${mine ? mine.t[i].join(", ") : "?"}); difference (${mine ? prev.avg[i].map((m, j) => (m - mine.t[i][j]).toFixed(2)).join(", ") : "?"})`).join("\n");
+          }
+          const out = await chat([{ role: "system", content: surveySystem(p, `You are an expert on a Delphi panel${sc.title ? " for a design project called \"" + sc.title + "\"" : ""}. You answer from your own experience and position.`) },
+            { role: "user", content: `${q}\n\n${howTo}\n\n${cands.map((c, i) => `item_${i + 1}: ${c}`).join("\n")}${feedback}\n\nFor each item give lowest, most_likely, highest ("1" to "10") and a one-sentence reason in your own voice.` }],
+            schema, { mode: "Fuzzy Delphi r" + r, who: p.spec.name, maxTokens: 3000 });
+          const t = cands.map((c, i) => { const a = out["item_" + (i + 1)] || {}; const v = [a.lowest, a.most_likely, a.highest].map(x => { const n = parseInt(x, 10); return n >= 1 && n <= 10 ? n : 5; }); return v.slice().sort((x, y) => x - y); });
+          const fixed = cands.map((c, i) => { const a = out["item_" + (i + 1)] || {}; const v = [a.lowest, a.most_likely, a.highest].map(x => parseInt(x, 10)); return !(v[0] <= v[1] && v[1] <= v[2]); });
+          const reasons = cands.map((c, i) => String((out["item_" + (i + 1)] || {}).reason || ""));
+          round.answers.push({ name: p.spec.name, group: p.group, t, fixed, reasons });
+          round.avg = cands.map((c, i) => [0, 1, 2].map(j => mean(round.answers.map(a => a.t[i][j]))));
+          renderFd(); save();
+          window.STAGES?.onFdProgress({ phase: "answered", round: r, rounds, persona: p, step: done, total, k, of: people.length });
         }
-        const out = await chat([{ role: "system", content: surveySystem(p, `You are an expert on a Delphi panel${sc.title ? " for a design project called \"" + sc.title + "\"" : ""}. You answer from your own experience and position.`) },
-          { role: "user", content: `${q}\n\n${howTo}\n\n${cands.map((c, i) => `item_${i + 1}: ${c}`).join("\n")}${feedback}\n\nFor each item give lowest, most_likely, highest ("1" to "10") and a one-sentence reason in your own voice.` }],
-          schema, { mode: "Fuzzy Delphi r" + r, who: p.spec.name, maxTokens: 3000 });
-        const t = cands.map((c, i) => { const a = out["item_" + (i + 1)] || {}; const v = [a.lowest, a.most_likely, a.highest].map(x => { const n = parseInt(x, 10); return n >= 1 && n <= 10 ? n : 5; }); return v.slice().sort((x, y) => x - y); });
-        const fixed = cands.map((c, i) => { const a = out["item_" + (i + 1)] || {}; const v = [a.lowest, a.most_likely, a.highest].map(x => parseInt(x, 10)); return !(v[0] <= v[1] && v[1] <= v[2]); });
-        const reasons = cands.map((c, i) => String((out["item_" + (i + 1)] || {}).reason || ""));
-        round.answers.push({ name: p.spec.name, group: p.group, t, fixed, reasons });
-        round.avg = cands.map((c, i) => [0, 1, 2].map(j => mean(round.answers.map(a => a.t[i][j]))));
-        renderFd(); save();
+        if (r > 1) window.STAGES?.onFdProgress({ phase: "roundDone", round: r, rounds });
       }
-    }
-  });
+    });
+  } finally {
+    window.STAGES?.onFdProgress({ phase: "done" });
+  }
 }
 function triSvg(tris, avg){
   const X = (v) => 6 + (v - 1) / 9 * 188;
@@ -2178,33 +2215,46 @@ async function qfdSimulate(){
     properties: { importance: { type: "string", enum: SCALE9 }, current_performance: { type: "string", enum: SCALE5 }, reason: { type: "string" } }, required: ["importance", "current_performance", "reason"] });
   const schema = { type: "object", properties: Object.assign({ think: { type: "string" } }, props), required: ["think", ...Object.keys(props)] };
   const imp = needs.map(() => []), cur = needs.map(() => []);
-  await run("q", "Starting…", async (setLabel) => {
-    let k = 0;
-    for (const p of people) {
-      k++; setLabel(`${k} of ${people.length}: ${p.spec.name} is rating…`);
-      const out = await chat([{ role: "system", content: surveySystem(p, `You are filling in a short planning questionnaire${sc.title ? " for a design project called \"" + sc.title + "\"" : ""}.`) },
-        { role: "user", content: `For each need: how important is it to you (1 not at all … 9 extremely), and how well does the way you do this TODAY (without the new product) meet it (1 very badly … 5 very well)? Give a one-sentence reason.\n\n${needs.map((n, i) => `need_${i + 1}: ${n.need}`).join("\n")}` }],
-        schema, { mode: "QFD ratings", who: p.spec.name, maxTokens: 2500 });
-      needs.forEach((n, i) => { const a = out["need_" + (i + 1)] || {}; const x = parseInt(a.importance, 10), y = parseInt(a.current_performance, 10); if (x >= 1 && x <= 9) imp[i].push(x); if (y >= 1 && y <= 5) cur[i].push(y); });
-    }
-    const tot = imp.reduce((a, v) => a + mean(v), 0) || 1;
-    needs.forEach((n, i) => { if (imp[i].length) n.weight = +(mean(imp[i]) / tot).toFixed(3); if (cur[i].length) n.current = +mean(cur[i]).toFixed(1); });
-    S.qfd.simNote = `Weights and current ratings simulated from ${people.length} personas (${settings().model}): self-stated importance 1–9, rescaled to sum to 1, and current performance 1–5, averaged.`;
-    renderQfd(); $("qnote").textContent = S.qfd.simNote;
-  });
+  try {
+    await run("q", "Starting…", async (setLabel) => {
+      let k = 0;
+      for (const p of people) {
+        k++; setLabel(`${k} of ${people.length}: ${p.spec.name} is rating…`);
+        window.STAGES?.onQfdProgress({ phase: "sim-thinking", persona: p, step: k, total: people.length });
+        const out = await chat([{ role: "system", content: surveySystem(p, `You are filling in a short planning questionnaire${sc.title ? " for a design project called \"" + sc.title + "\"" : ""}.`) },
+          { role: "user", content: `For each need: how important is it to you (1 not at all … 9 extremely), and how well does the way you do this TODAY (without the new product) meet it (1 very badly … 5 very well)? Give a one-sentence reason.\n\n${needs.map((n, i) => `need_${i + 1}: ${n.need}`).join("\n")}` }],
+          schema, { mode: "QFD ratings", who: p.spec.name, maxTokens: 2500 });
+        needs.forEach((n, i) => { const a = out["need_" + (i + 1)] || {}; const x = parseInt(a.importance, 10), y = parseInt(a.current_performance, 10); if (x >= 1 && x <= 9) imp[i].push(x); if (y >= 1 && y <= 5) cur[i].push(y); });
+        // Live incremental update so the House of Quality animates after every persona!
+        const totNow = imp.reduce((a, v) => a + (v.length ? mean(v) : 0), 0) || 1;
+        needs.forEach((n, i) => { if (imp[i].length) n.weight = +(mean(imp[i]) / totNow).toFixed(3); if (cur[i].length) n.current = +mean(cur[i]).toFixed(1); });
+        renderQfd();
+      }
+      S.qfd.simNote = `Weights and current ratings simulated from ${people.length} personas (${settings().model}): self-stated importance 1–9, rescaled to sum to 1, and current performance 1–5, averaged.`;
+      renderQfd(); $("qnote").textContent = S.qfd.simNote;
+    });
+  } finally {
+    window.STAGES?.onQfdProgress({ phase: "done" });
+  }
 }
 async function qfdDraft(){
   const needs = S.qfd.needs.filter(n => n.need.trim()), chars = S.qfd.chars.filter(c => c.name.trim()), sc = scenario();
   if (!needs.length || !chars.length) { alertBox("qerr", "Add needs and design characteristics first."); return; }
   const props = {}; needs.forEach((n, i) => chars.forEach((c, j) => props[`r_${i + 1}_${j + 1}`] = { type: "string", enum: ["0", "1", "3", "9"], description: `${n.need} ↔ ${c.name}` }));
   const schema = { type: "object", properties: props, required: Object.keys(props) };
-  await run("q", "Drafting relationships…", async () => {
-    const out = await chat([{ role: "system", content: "You are a member of a product design team filling in a QFD House of Quality relationship matrix. Judge how strongly each measurable design characteristic affects each customer need: 9 strong, 3 medium, 1 weak, 0 none. Most cells in a real matrix are 0. Respond with JSON only." },
-      { role: "user", content: `${sc.product ? "Product: " + sc.product + "\n\n" : ""}Customer needs:\n${needs.map((n, i) => `${i + 1}. ${n.need}`).join("\n")}\n\nDesign characteristics:\n${chars.map((c, j) => `${j + 1}. ${c.name}${c.unit ? " (" + c.unit + ")" : ""}`).join("\n")}\n\nKey r_i_j = need i with characteristic j.` }],
-      schema, { mode: "QFD relationships draft", maxTokens: 2000, temperature: 0.3 });
-    needs.forEach((n, i) => chars.forEach((c, j) => { const v = String(out[`r_${i + 1}_${j + 1}`] ?? "0"); (S.qfd.rel[n.id] = S.qfd.rel[n.id] || {})[c.id] = v === "0" ? "" : v; (S.qfd.relDraft[n.id] = S.qfd.relDraft[n.id] || {})[c.id] = true; }));
-    renderQfd();
-  });
+  window.STAGES?.onQfdProgress({ phase: "draft-thinking", cells: needs.length * chars.length });
+  try {
+    await run("q", "Drafting relationships…", async () => {
+      const out = await chat([{ role: "system", content: "You are a member of a product design team filling in a QFD House of Quality relationship matrix. Judge how strongly each measurable design characteristic affects each customer need: 9 strong, 3 medium, 1 weak, 0 none. Most cells in a real matrix are 0. Respond with JSON only." },
+        { role: "user", content: `${sc.product ? "Product: " + sc.product + "\n\n" : ""}Customer needs:\n${needs.map((n, i) => `${i + 1}. ${n.need}`).join("\n")}\n\nDesign characteristics:\n${chars.map((c, j) => `${j + 1}. ${c.name}${c.unit ? " (" + c.unit + ")" : ""}`).join("\n")}\n\nKey r_i_j = need i with characteristic j.` }],
+        schema, { mode: "QFD relationships draft", maxTokens: 2000, temperature: 0.3 });
+      needs.forEach((n, i) => chars.forEach((c, j) => { const v = String(out[`r_${i + 1}_${j + 1}`] ?? "0"); (S.qfd.rel[n.id] = S.qfd.rel[n.id] || {})[c.id] = v === "0" ? "" : v; (S.qfd.relDraft[n.id] = S.qfd.relDraft[n.id] || {})[c.id] = true; }));
+      renderQfd();
+      window.STAGES?.onQfdProgress({ phase: "draft-done" });
+    });
+  } finally {
+    window.STAGES?.onQfdProgress({ phase: "done" });
+  }
 }
 
 /* ============ batch persona drafting ============ */
