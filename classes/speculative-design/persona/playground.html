@@ -647,9 +647,12 @@ svg.stchart .lab{font-weight:600;font-size:12.5px}
             <div class="fold-body">
               <label for="kname">How the questions name your product</label>
               <input id="kname" type="text" placeholder="e.g. the study assistant">
-              <span class="lbl">Features, written as what the product does</span>
-              <div id="kfeats"></div>
-              <div class="btns tight"><button type="button" id="btnKAdd">Add feature</button></div>
+              <div class="kn-edit-head">
+                <span class="lbl" style="margin:0">Features, written as what the product does</span>
+                <label class="kn-prev-toggle"><input type="checkbox" id="kShowPrev"> Show question wording</label>
+              </div>
+              <div id="kfeats" class="kn-feat-scroll"></div>
+              <div class="btns tight"><button type="button" id="btnKAdd">+ Add feature</button><span class="hint" id="kFeatCount" style="margin:0 0 0 8px"></span></div>
             </div>
           </details>
         </div>
@@ -1364,6 +1367,7 @@ function renderPersonas(){
   $("gwho").innerHTML = S.personas.length ? S.personas.map(p => `<button type="button" aria-pressed="${S.group.members.includes(p.id)}" data-id="${p.id}">${faceHTML(p, 22)}${esc(p.spec.name)}</button>`).join("") : `<span class="hint">Add personas first.</span>`;
   if ($("ahpWho")) { whoChips("ahpWho", "ahp"); whoChips("fdWho", "fd"); whoChips("qWho", "qfd"); }
   renderInterview(); updateButtons(); save();
+  window.PIXEL_OFFICE?.syncActors();
 }
 $("gwho").addEventListener("click", (e) => {
   const b = e.target.closest("button[data-id]"); if (!b) return;
@@ -1560,6 +1564,7 @@ async function ask(){
   const history = mem.filter(m => m.role);
   mem.push({ view: { kind: "you", name: sc.you, text: q } }); $("iq").value = ""; renderInterview();
   window.STAGES?.onInterviewThinking(true);
+  window.PIXEL_OFFICE?.onInterview(p.id, "think");
   try {
     await run("i", `${p.spec.name} is thinking…`, async () => {
       const r = await act(p, history, `CONVERSATION from ${sc.you} (talking to you): ${q}`,
@@ -1569,6 +1574,7 @@ async function ask(){
       mem.push({ view: { kind: "p", name: p.spec.name, group: p.group, ...r } });
       renderInterview();
       window.STAGES?.onInterviewAnswer();
+      window.PIXEL_OFFICE?.onInterview(p.id, "talk");
     });
   } finally {
     window.STAGES?.onInterviewThinking(false);
@@ -1962,14 +1968,28 @@ function kanoQ(feat){
 function renderFeats(){
   const box = $("kfeats");
   if (!S.kano.features.length) S.kano.features = [""];
+  const showPrev = $("kShowPrev") && $("kShowPrev").checked;
+  const filled = S.kano.features.filter(f => f.trim()).length;
+  if ($("kFeatCount")) $("kFeatCount").textContent = `${filled} feature${filled === 1 ? "" : "s"}${S.personas.length ? ` · ${filled * S.personas.length} AI answers` : ""}`;
   box.innerHTML = S.kano.features.map((f, i) => {
-    const q = f.trim() ? kanoQ(f.trim()) : null;
-    return `<div><div class="feat"><label for="kf${i}" class="sr">Feature ${i + 1}</label><input id="kf${i}" type="text" data-i="${i}" value="${esc(f)}" placeholder="e.g. gives a hint before the full answer"><button type="button" data-del="${i}" aria-label="Remove feature ${i + 1}">✕</button></div>
-      ${q ? `<p class="preview">Asks: “${esc(q.f)}” and “${esc(q.d)}”</p>` : ""}</div>`;
+    const q = showPrev && f.trim() ? kanoQ(f.trim()) : null;
+    return `<div class="kn-feat-item"><div class="feat"><span class="kn-fnum">F${i + 1}</span><label for="kf${i}" class="sr">Feature ${i + 1}</label><input id="kf${i}" type="text" data-i="${i}" value="${esc(f)}" placeholder="e.g. gives a hint before the full answer"><button type="button" data-del="${i}" aria-label="Remove feature ${i + 1}">✕</button></div>
+      ${q ? `<p class="preview">Asks: “${esc(q.f)}” / “${esc(q.d)}”</p>` : ""}</div>`;
   }).join("");
 }
-$("kfeats").addEventListener("input", (e) => { const i = e.target.dataset.i; if (i === undefined) return; S.kano.features[i] = e.target.value; const pv = e.target.closest("div").parentElement.querySelector(".preview"); const q = e.target.value.trim() ? kanoQ(e.target.value.trim()) : null;
-  if (q) { if (pv) pv.textContent = `Asks: “${q.f}” and “${q.d}”`; else e.target.closest(".feat").insertAdjacentHTML("afterend", `<p class="preview">Asks: “${esc(q.f)}” and “${esc(q.d)}”</p>`); } else if (pv) pv.remove(); save(); });
+if ($("kShowPrev")) $("kShowPrev").addEventListener("change", renderFeats);
+$("kfeats").addEventListener("input", (e) => {
+  const i = e.target.dataset.i; if (i === undefined) return;
+  S.kano.features[i] = e.target.value;
+  const filled = S.kano.features.filter(f => f.trim()).length;
+  if ($("kFeatCount")) $("kFeatCount").textContent = `${filled} feature${filled === 1 ? "" : "s"}${S.personas.length ? ` · ${filled * S.personas.length} AI answers` : ""}`;
+  const showPrev = $("kShowPrev") && $("kShowPrev").checked;
+  const pv = e.target.closest(".kn-feat-item")?.querySelector(".preview");
+  const q = showPrev && e.target.value.trim() ? kanoQ(e.target.value.trim()) : null;
+  if (q) { if (pv) pv.textContent = `Asks: “${q.f}” / “${q.d}”`; else e.target.closest(".feat").insertAdjacentHTML("afterend", `<p class="preview">Asks: “${esc(q.f)}” / “${esc(q.d)}”</p>`); }
+  else if (pv) pv.remove();
+  save();
+});
 $("kfeats").addEventListener("click", (e) => { const b = e.target.closest("button[data-del]"); if (!b) return; S.kano.features.splice(+b.dataset.del, 1); renderFeats(); save(); });
 $("btnKAdd").addEventListener("click", () => { S.kano.features.push(""); renderFeats(); $("kf" + (S.kano.features.length - 1)).focus(); });
 $("kname").addEventListener("input", () => { S.kano.name = $("kname").value; renderFeats(); save(); });
@@ -2011,24 +2031,57 @@ function renderKano(){
   const R = S.kano.results, box = $("kres");
   window.STAGES?.renderKano();
   if (!R) { box.innerHTML = ""; return; }
-  let html = `<div class="banner"><b>Simulated pilot.</b> These are ${R.features[0]?.answers.length || 0} simulated people answering ${esc(R.model)}’s idea of your stakeholders. Use the results to fix unclear features or questions. Never report them as survey data.</div>`;
-  html += `<h3>Summary · Discrete &amp; Continuous Kano</h3><div class="tblwrap"><table><thead>
-    <tr><th rowspan="2">Feature</th><th colspan="7" style="border-bottom:1px solid var(--hair)">Discrete (counts &amp; Better/Worse)</th><th colspan="6" style="border-bottom:1px solid var(--hair);border-left:2px solid var(--hair)">Continuous (DuMouchel, −2…4) &amp; Importance</th></tr>
+  const codeOf = (cat) => (cat && ["M","P","A","I","R","Q"].includes(cat)) ? cat : "I";
+  const discCode = (d) => { const m = Object.entries(CAT_NAME).find(([, v]) => v === d); return m ? m[0] : "I"; };
+  let html = `<div class="banner"><b>Simulated pilot.</b> ${R.features.length} feature${R.features.length === 1 ? "" : "s"} × ${R.features[0]?.answers.length || 0} simulated personas (${esc(R.model)}). Click any row to inspect it on the matrix &amp; map above.</div>`;
+  html += `<div class="kn-sec-head"><h3>Summary · Discrete &amp; Continuous Kano</h3><div class="btns tight" style="margin:0"><button type="button" id="kanoToQfd">Use Kano categories in QFD</button><button type="button" id="kanoCsv">Download Kano CSV (.csv)</button></div></div>`;
+  html += `<div class="tblwrap kn-sum-wrap"><table class="kn-sum-tbl"><thead>
+    <tr><th rowspan="2" style="width:46px">ID</th><th rowspan="2" style="min-width:190px">Feature</th><th colspan="7" style="border-bottom:1px solid var(--hair)">Discrete (counts &amp; Better / Worse)</th><th colspan="6" style="border-bottom:1px solid var(--hair);border-left:2px solid var(--hair)">Continuous (DuMouchel, −2…4) &amp; Importance</th></tr>
     <tr><th class="r">M</th><th class="r">P</th><th class="r">A</th><th class="r">I</th><th class="r">R</th><th class="r">Q</th><th>Discrete</th><th class="r" style="border-left:2px solid var(--hair)">X</th><th class="r">Y</th><th class="r">SD X</th><th class="r">SD Y</th><th class="r">Imp.</th><th>Continuous</th></tr></thead><tbody>`;
-  for (const fr of R.features) {
+  R.features.forEach((fr, idx) => {
     const st = kanoStats(fr);
-    html += `<tr><td>${esc(fr.feature)}</td>${["M","P","A","I","R","Q"].map(k => `<td class="r">${st.c[k]}</td>`).join("")}<td class="cat">${esc(st.disc)}<br><span class="hint">B ${st.better === null ? "–" : st.better.toFixed(2)} · W ${st.worse === null ? "–" : st.worse.toFixed(2)}</span></td>
-      <td class="r" style="border-left:2px solid var(--hair)">${st.x === null ? "–" : st.x.toFixed(2)}</td><td class="r">${st.y === null ? "–" : st.y.toFixed(2)}</td><td class="r">${st.sdx === null ? "–" : st.sdx.toFixed(2)}</td><td class="r">${st.sdy === null ? "–" : st.sdy.toFixed(2)}</td><td class="r">${st.imp === null ? "–" : st.imp.toFixed(1)}</td><td class="cat">${esc(CAT_NAME[st.cont] || "–")}</td></tr>`;
-  }
-  html += `</tbody></table></div><p class="hint">Discrete: M Must-be, P Performance, A Attractive, I Indifferent, R Reverse, Q Questionable; Better = (A + P) ÷ (A + P + M + I), Worse = −(P + M) ÷ (A + P + M + I). Continuous (DuMouchel): asymmetric scoring (−2, −1, 0, 2, 4), excluding Q from mean X, Y and Importance (1–10). When Discrete and Continuous disagree—or SD X/Y is large—stakeholders are split.</p>`;
-  html += `<div class="btns tight"><button type="button" id="kanoToQfd">Use Kano categories in QFD</button><button type="button" id="kanoCsv">Download Kano CSV (.csv)</button></div>`;
-  for (const fr of R.features) {
-    html += `<h3>${esc(fr.feature)}</h3><div class="tblwrap"><table><thead><tr><th>Persona</th><th>If it does</th><th>If it does not</th><th class="r">Imp.</th><th>Category</th><th>Their reason</th></tr></thead><tbody>`;
-    html += fr.answers.map(a => { const cat = normKanoCat(a.cat); return `<tr><td class="who">${faceByName(a.name, 26)}<b>${esc(a.name)}</b>${a.group ? `<br><span class="hint">${esc(a.group)}</span>` : ""}</td><td>${esc(normKanoAns(a.functional))}</td><td>${esc(normKanoAns(a.dysfunctional))}</td><td class="r">${a.imp != null ? a.imp : "–"}</td><td class="cat">${esc(CAT_NAME[cat] || cat)}</td><td>${esc(a.reason)}</td></tr>`; }).join("");
-    html += `</tbody></table></div>`;
-  }
-  html += `<p class="hint" style="margin-top:12px">Look for: Questionable answers (reword the pair), high SD X / SD Y (polarized stakeholder groups), and features with high Importance in Reverse or Must-be.</p>`;
+    const dc = discCode(st.disc), cc = codeOf(st.cont);
+    html += `<tr class="kn-sum-row" data-kn-jump="${idx}" title="Click to inspect F${idx + 1} in the matrix and map above">
+      <td><span class="kn-code-pill">F${idx + 1}</span></td>
+      <td class="kn-fname">${esc(fr.feature)}</td>
+      ${["M","P","A","I","R","Q"].map(k => `<td class="r${st.c[k] ? " hi" : " zero"}">${st.c[k]}</td>`).join("")}
+      <td class="cat"><span class="kn-tag" data-c="${dc}">${esc(st.disc)}</span><div class="kn-bw">B ${st.better === null ? "–" : st.better.toFixed(2)} · W ${st.worse === null ? "–" : st.worse.toFixed(2)}</div></td>
+      <td class="r" style="border-left:2px solid var(--hair)">${st.x === null ? "–" : st.x.toFixed(2)}</td>
+      <td class="r">${st.y === null ? "–" : st.y.toFixed(2)}</td>
+      <td class="r">${st.sdx === null ? "–" : st.sdx.toFixed(2)}</td>
+      <td class="r">${st.sdy === null ? "–" : st.sdy.toFixed(2)}</td>
+      <td class="r"><b>${st.imp === null ? "–" : st.imp.toFixed(1)}</b></td>
+      <td class="cat"><span class="kn-tag" data-c="${cc}">${esc(CAT_NAME[st.cont] || "–")}</span></td>
+    </tr>`;
+  });
+  html += `</tbody></table></div><p class="hint">Discrete: M Must-be, P Performance, A Attractive, I Indifferent, R Reverse, Q Questionable; Better = (A + P) ÷ (A + P + M + I), Worse = −(P + M) ÷ (A + P + M + I). Continuous (DuMouchel): asymmetric scoring (−2, −1, 0, 2, 4), excluding Q from mean X, Y and Importance (1–10).</p>`;
+
+  const openFirst = R.features.length <= 4;
+  html += `<div class="kn-sec-head" style="margin-top:20px"><h3>Detailed answers by feature (${R.features.length})</h3><div class="btns tight" style="margin:0"><button type="button" id="knExpAll">Expand all</button><button type="button" id="knColAll">Collapse all</button></div></div>`;
+  html += `<div class="kn-acc-list">`;
+  R.features.forEach((fr, idx) => {
+    const st = kanoStats(fr);
+    const cc = codeOf(st.cont);
+    html += `<details class="kn-acc"${openFirst && idx === 0 ? " open" : ""}>
+      <summary>
+        <span class="kn-code-pill">F${idx + 1}</span>
+        <span class="kn-acc-title">${esc(fr.feature)}</span>
+        <span class="kn-acc-meta">
+          <span class="kn-tag" data-c="${cc}">${esc(CAT_NAME[st.cont] || "–")}</span>
+          <span class="kn-tag soft">Disc: ${esc(st.disc)}</span>
+          ${st.imp != null ? `<span class="kn-tag soft">Imp. ${st.imp.toFixed(1)}</span>` : ""}
+          <span class="hint" style="margin:0">${fr.answers.length} ans</span>
+        </span>
+      </summary>
+      <div class="kn-acc-body"><div class="tblwrap"><table><thead><tr><th>Persona</th><th>If it does</th><th>If it does not</th><th class="r">Imp.</th><th>Category</th><th>Their reason</th></tr></thead><tbody>`;
+    html += fr.answers.map(a => { const cat = normKanoCat(a.cat); return `<tr><td class="who">${faceByName(a.name, 26)}<b>${esc(a.name)}</b>${a.group ? `<br><span class="hint">${esc(a.group)}</span>` : ""}</td><td>${esc(normKanoAns(a.functional))}</td><td>${esc(normKanoAns(a.dysfunctional))}</td><td class="r">${a.imp != null ? a.imp : "–"}</td><td class="cat"><span class="kn-tag" data-c="${codeOf(cat)}">${esc(CAT_NAME[cat] || cat)}</span></td><td>${esc(a.reason)}</td></tr>`; }).join("");
+    html += `</tbody></table></div></div></details>`;
+  });
+  html += `</div><p class="hint" style="margin-top:12px">Look for: Questionable answers (reword the pair), high SD X / SD Y (polarized stakeholder groups), and features with high Importance in Reverse or Must-be.</p>`;
   box.innerHTML = html;
+  box.querySelectorAll("[data-kn-jump]").forEach(tr => tr.onclick = () => window.STAGES?.selectKanoFeat?.(+tr.dataset.knJump));
+  $("knExpAll").onclick = () => box.querySelectorAll("details.kn-acc").forEach(d => d.open = true);
+  $("knColAll").onclick = () => box.querySelectorAll("details.kn-acc").forEach(d => d.open = false);
   $("kanoToQfd").onclick = () => { $("qFromKano")?.click(); selectTab($("t-qfd")); };
   $("kanoCsv").onclick = () => {
     const heads = ["Name", "Stakeholder group"];
@@ -2359,6 +2412,7 @@ async function qfdSimulate(){
         const totNow = imp.reduce((a, v) => a + (v.length ? mean(v) : 0), 0) || 1;
         needs.forEach((n, i) => { if (imp[i].length) n.weight = +(mean(imp[i]) / totNow).toFixed(3); if (cur[i].length) n.current = +mean(cur[i]).toFixed(1); });
         renderQfd();
+        window.STAGES?.onQfdProgress({ phase: "sim-answered", persona: p, step: k, total: people.length });
       }
       S.qfd.simNote = `Weights and current ratings simulated from ${people.length} personas (${settings().model}): self-stated importance 1–9, rescaled to sum to 1, and current performance 1–5, averaged.`;
       renderQfd(); $("qnote").textContent = S.qfd.simNote;
@@ -2390,11 +2444,16 @@ async function qfdDraft(){
 /* ============ batch persona drafting ============ */
 async function draftOne(desc, group, avoid, gender){
   const sc = scenario();
-  const out = await chat([
-    { role: "system", content: `You write realistic, specific persona specifications for a people-simulation tool (in the format of Microsoft TinyTroupe). Make the person concrete and believable, with tensions and imperfections, not an idealized user. Avoid stereotypes: give them details that a stereotype would not predict. Write traits, beliefs and the occupation description in the second person ("You are..."). Do not use any real person's name. ${TRAD_ZH_RULE}` },
-    { role: "user", content: `Create one persona.\nStakeholder group: ${group || "not given"}\n${gender ? "Gender: " + gender + "\n" : ""}Description: ${desc}\n${sc.world ? "Setting: " + sc.world + "\n" : ""}${sc.product ? "They will later be asked about: " + sc.product + "\n" : ""}${avoid.length ? "Other people already in this group (make this one clearly different in age, background, attitude to AI and circumstances, and use a different name): " + avoid.join("; ") + "\n" : ""}Return JSON only.` }
-  ], PERSONA_SCHEMA, { mode: "draft persona", temperature: 1.0, maxTokens: 4096 });
-  return normSpec(out);
+  window.PIXEL_OFFICE?.onDraftPersona(true);
+  try {
+    const out = await chat([
+      { role: "system", content: `You write realistic, specific persona specifications for a people-simulation tool (in the format of Microsoft TinyTroupe). Make the person concrete and believable, with tensions and imperfections, not an idealized user. Avoid stereotypes: give them details that a stereotype would not predict. Write traits, beliefs and the occupation description in the second person ("You are..."). Do not use any real person's name. ${TRAD_ZH_RULE}` },
+      { role: "user", content: `Create one persona.\nStakeholder group: ${group || "not given"}\n${gender ? "Gender: " + gender + "\n" : ""}Description: ${desc}\n${sc.world ? "Setting: " + sc.world + "\n" : ""}${sc.product ? "They will later be asked about: " + sc.product + "\n" : ""}${avoid.length ? "Other people already in this group (make this one clearly different in age, background, attitude to AI and circumstances, and use a different name): " + avoid.join("; ") + "\n" : ""}Return JSON only.` }
+    ], PERSONA_SCHEMA, { mode: "draft persona", temperature: 1.0, maxTokens: 4096 });
+    return normSpec(out);
+  } finally {
+    window.PIXEL_OFFICE?.onDraftPersona(false);
+  }
 }
 
 /* ============ focus group size ============ */
@@ -2706,13 +2765,18 @@ async function writeConclusion(k){
   const user = k === "all"
     ? `Write the OVERALL conclusion of this project, across every method used. ${CC.all.promptHint} Say what was explored, what it concludes, where stakeholders disagree, what it means for the design, and what to test next with real people.\n\n${inp}`
     : `Project: ${sc.title || "untitled"}. Product or service: ${sc.product || "not given"}.\n\nWrite the conclusion of the ${CC[k].tab} results below. ${CC[k].promptHint}\n\n${inp}`;
-  const out = await chat([{ role: "system", content: sys }, { role: "user", content: user }], k === "all" ? ALL_SCHEMA : CC_SCHEMA, { mode: "conclusion: " + CC[k].tab, temperature: 0.3, maxTokens: k === "all" ? 3000 : 2000 });
-  const arr = (v) => Array.isArray(v) ? v.map(x => String(x).trim()).filter(Boolean) : (v ? [String(v)] : []);
-  const clean = k === "all"
-    ? { summary: String(out.summary || ""), how_concluded: String(out.how_concluded || ""), explored: arr(out.explored), conclusions: arr(out.conclusions), disagreements: arr(out.disagreements), design_implications: arr(out.design_implications), next_steps: arr(out.next_steps), limitations: String(out.limitations || "") }
-    : { headline: String(out.headline || ""), how_concluded: String(out.how_concluded || ""), findings: arr(out.findings), tensions: arr(out.tensions), ask_real_people: arr(out.ask_real_people), caution: String(out.caution || "") };
-  S.concl[k] = { at: new Date().toISOString(), model: PROV[st.prov].name + " · " + st.model, sig: sig(inp), out: clean };
-  save();
+  window.PIXEL_OFFICE?.onConclusion(true, k, CC[k].tab);
+  try {
+    const out = await chat([{ role: "system", content: sys }, { role: "user", content: user }], k === "all" ? ALL_SCHEMA : CC_SCHEMA, { mode: "conclusion: " + CC[k].tab, temperature: 0.3, maxTokens: k === "all" ? 3000 : 2000 });
+    const arr = (v) => Array.isArray(v) ? v.map(x => String(x).trim()).filter(Boolean) : (v ? [String(v)] : []);
+    const clean = k === "all"
+      ? { summary: String(out.summary || ""), how_concluded: String(out.how_concluded || ""), explored: arr(out.explored), conclusions: arr(out.conclusions), disagreements: arr(out.disagreements), design_implications: arr(out.design_implications), next_steps: arr(out.next_steps), limitations: String(out.limitations || "") }
+      : { headline: String(out.headline || ""), how_concluded: String(out.how_concluded || ""), findings: arr(out.findings), tensions: arr(out.tensions), ask_real_people: arr(out.ask_real_people), caution: String(out.caution || "") };
+    S.concl[k] = { at: new Date().toISOString(), model: PROV[st.prov].name + " · " + st.model, sig: sig(inp), out: clean };
+    save();
+  } finally {
+    window.PIXEL_OFFICE?.onConclusion(false, k, CC[k].tab);
+  }
 }
 
 const ccList = (title, a) => a && a.length ? `<h4>${esc(title)}</h4><ul>${a.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : "";
@@ -2832,6 +2896,7 @@ function selectTab(t){
   if (t.id === "t-log") renderLog();
   if (t.id === "t-sum") renderSummary();
   renderConclAll();
+  window.PIXEL_OFFICE?.onTabChange(t.id);
 }
 tabs.forEach(t => {
   t.addEventListener("click", () => selectTab(t));
@@ -2935,7 +3000,7 @@ function updateSetupBar(){
     <span class="sb-i"><b>Personas</b> ${n}${groups ? " in " + groups + " group" + (groups > 1 ? "s" : "") : ""}</span>`;
 }
 window.PP = {
-  S, $, esc, uid, faceHTML, faceByName, groupColor, initials, personaById, scenario, save,
+  S, $, esc, uid, avLook, faceHTML, faceByName, groupColor, initials, personaById, scenario, save, selectTab,
   ahpCalc, ahpAggregate, qfdCalc, pairsOf, ahpCrit, fdCands,
   KANO_ANS, KANO_SCORE, KANO_TABLE, CAT_NAME, KANO_K, kanoStats, kanoContCat, normKanoAns, normKanoCat, mean, fmt, reduceMotion,
   renderQfd, renderAhp, renderFd, renderKano, renderInterview,
@@ -2943,6 +3008,7 @@ window.PP = {
 };
 </script>
 <script src="stages.js"></script>
+<script src="pixel-office.js"></script>
 <script src="../studio-i18n.js"></script>
 </body>
 </html>

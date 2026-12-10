@@ -473,6 +473,14 @@
     'Combined (all)': '全體綜合（幾何平均）',
     'Sandbox': '手動沙盒',
     'Example': '範例',
+    'PIXEL STUDIO': '像素研究室',
+    '▶ Studio tour': '▶ 工作室導覽',
+    '■ Stop tour': '■ 停止導覽',
+    'Hide studio': '收合工作室',
+    'Show studio': '展開工作室',
+    'Show question wording': '顯示問卷題目預覽',
+    'Expand all': '全部展開',
+    'Collapse all': '全部收合',
 
     /* ==================== 2. KANO ANALYSIS ==================== */
     'Speculative Kano Analysis': '推測設計 Kano 狩野分析',

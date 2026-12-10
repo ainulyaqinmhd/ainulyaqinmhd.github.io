@@ -400,27 +400,34 @@
 
     let pins = "";
     if (data && data.features.length) {
-      data.features.forEach((fr, i) => {
+      const many = data.features.length > 6;
+      // Draw unselected bubbles first, then the active feature on top so it's never occluded!
+      const order = data.features.map((fr, i) => ({ fr, i })).sort((a, b) => (a.i === KN.featIdx ? 1 : b.i === KN.featIdx ? -1 : a.i - b.i));
+      order.forEach(({ fr, i }) => {
         const st = kanoStats(fr, groupFilter);
         if (st.x == null || st.y == null) return;
         const cx = X(st.x), cy = Y(st.y);
-        const rad = st.imp != null ? 6.5 + ((st.imp - 1) / 9) * 11.5 : 10;
+        const rad = st.imp != null ? (many ? 5.5 + ((st.imp - 1) / 9) * 8.5 : 6.5 + ((st.imp - 1) / 9) * 11.5) : (many ? 8.5 : 10);
         const col = CAT_COL[st.cont] || "#666";
         const sel = i === KN.featIdx;
-        // Optional SD crosshairs when n >= 2
+        // Show SD crosshairs for all features when <= 5, or for the active feature when 6+ to avoid clutter
         let errBars = "";
-        if (st.sdx != null && st.sdx > 0.05) {
-          const x1 = X(Math.max(-2, st.x - st.sdx)), x2 = X(Math.min(4, st.x + st.sdx));
-          errBars += `<line x1="${x1.toFixed(1)}" y1="${cy.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${cy.toFixed(1)}" stroke="${col}" stroke-width="${sel ? 1.8 : 1.1}" stroke-dasharray="2.5 2.5" opacity="${sel ? 0.85 : 0.4}"/>`;
+        if (!many || sel) {
+          if (st.sdx != null && st.sdx > 0.05) {
+            const x1 = X(Math.max(-2, st.x - st.sdx)), x2 = X(Math.min(4, st.x + st.sdx));
+            errBars += `<line x1="${x1.toFixed(1)}" y1="${cy.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${cy.toFixed(1)}" stroke="${col}" stroke-width="${sel ? 2 : 1.1}" stroke-dasharray="2.5 2.5" opacity="${sel ? 0.9 : 0.4}"/>`;
+          }
+          if (st.sdy != null && st.sdy > 0.05) {
+            const y1 = Y(Math.min(4, st.y + st.sdy)), y2 = Y(Math.max(-2, st.y - st.sdy));
+            errBars += `<line x1="${cx.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${cx.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${col}" stroke-width="${sel ? 2 : 1.1}" stroke-dasharray="2.5 2.5" opacity="${sel ? 0.9 : 0.4}"/>`;
+          }
         }
-        if (st.sdy != null && st.sdy > 0.05) {
-          const y1 = Y(Math.min(4, st.y + st.sdy)), y2 = Y(Math.max(-2, st.y - st.sdy));
-          errBars += `<line x1="${cx.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${cx.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${col}" stroke-width="${sel ? 1.8 : 1.1}" stroke-dasharray="2.5 2.5" opacity="${sel ? 0.85 : 0.4}"/>`;
-        }
-        pins += `${errBars}<g class="kn-pin" data-kn-pin="${i}" transform="translate(${cx.toFixed(1)},${cy.toFixed(1)})">
-          <circle r="${rad.toFixed(1)}" fill="${col}" fill-opacity="${sel ? 0.92 : 0.72}" stroke="${sel ? "#2B2B2B" : "#fff"}" stroke-width="${sel ? 2.8 : 1.8}"/>
-          <text y="3.8" text-anchor="middle" font-size="10" font-weight="800" fill="#fff">F${i + 1}</text>
-          <title>${esc(fr.feature)} — X ${st.x.toFixed(2)}, Y ${st.y.toFixed(2)}${st.imp != null ? ", Imp. " + st.imp.toFixed(1) + "/10" : ""} (${CAT_NAME[st.cont] || st.cont})</title>
+        const halo = sel ? `<circle r="${(rad + 4.5).toFixed(1)}" fill="none" stroke="${col}" stroke-width="1.6" stroke-dasharray="3 2" opacity="0.7"/>` : "";
+        pins += `${errBars}<g class="kn-pin${sel ? " sel" : ""}" data-kn-pin="${i}" transform="translate(${cx.toFixed(1)},${cy.toFixed(1)})">
+          ${halo}
+          <circle r="${rad.toFixed(1)}" fill="${col}" fill-opacity="${sel ? 0.96 : (many ? 0.62 : 0.76)}" stroke="${sel ? "#2B2B2B" : "#fff"}" stroke-width="${sel ? 2.6 : 1.6}"/>
+          <text y="3.4" text-anchor="middle" font-size="${many && !sel ? "8.5" : "9.5"}" font-weight="800" fill="#fff">F${i + 1}</text>
+          <title>F${i + 1}: ${esc(fr.feature)} — X ${st.x.toFixed(2)}, Y ${st.y.toFixed(2)}${st.imp != null ? ", Imp. " + st.imp.toFixed(1) + "/10" : ""} (${CAT_NAME[st.cont] || st.cont})</title>
         </g>`;
       });
     }
@@ -464,17 +471,21 @@
     const mx = xOf(0.5), my = yOf(0.5);
     let pins = "";
     if (data && data.features.length) {
-      data.features.forEach((fr, i) => {
+      const many = data.features.length > 6;
+      const order = data.features.map((fr, i) => ({ fr, i })).sort((a, b) => (a.i === KN.featIdx ? 1 : b.i === KN.featIdx ? -1 : a.i - b.i));
+      order.forEach(({ fr, i }) => {
         const st = kanoStats(fr, groupFilter);
         if (st.better === null || st.worse === null) return;
         const worseAbs = Math.abs(st.worse);
         const top = ["M", "P", "A", "I", "R"].reduce((best, k) => st.c[k] > st.c[best] ? k : best, "I");
         const px = xOf(worseAbs), py = yOf(st.better), sel = i === KN.featIdx;
-        const rad = st.imp != null ? 7 + ((st.imp - 1) / 9) * 9 : 10;
-        pins += `<g class="kn-pin" data-kn-pin="${i}" transform="translate(${px.toFixed(1)},${py.toFixed(1)})">
-          <circle r="${rad.toFixed(1)}" fill="${CAT_COL[top]}" stroke="${sel ? "#2B2B2B" : "#fff"}" stroke-width="${sel ? 2.8 : 1.8}"/>
-          <text y="3.8" text-anchor="middle" font-size="10" font-weight="800" fill="#fff">F${i + 1}</text>
-          <title>${esc(fr.feature)} — Better ${st.better.toFixed(2)}, Worse ${st.worse.toFixed(2)}</title>
+        const rad = st.imp != null ? (many ? 6 + ((st.imp - 1) / 9) * 7 : 7 + ((st.imp - 1) / 9) * 9) : (many ? 8.5 : 10);
+        const halo = sel ? `<circle r="${(rad + 4).toFixed(1)}" fill="none" stroke="${CAT_COL[top]}" stroke-width="1.6" stroke-dasharray="3 2" opacity="0.7"/>` : "";
+        pins += `<g class="kn-pin${sel ? " sel" : ""}" data-kn-pin="${i}" transform="translate(${px.toFixed(1)},${py.toFixed(1)})">
+          ${halo}
+          <circle r="${rad.toFixed(1)}" fill="${CAT_COL[top]}" fill-opacity="${sel ? 0.96 : (many ? 0.65 : 0.85)}" stroke="${sel ? "#2B2B2B" : "#fff"}" stroke-width="${sel ? 2.6 : 1.6}"/>
+          <text y="3.4" text-anchor="middle" font-size="${many && !sel ? "8.5" : "9.5"}" font-weight="800" fill="#fff">F${i + 1}</text>
+          <title>F${i + 1}: ${esc(fr.feature)} — Better ${st.better.toFixed(2)}, Worse ${st.worse.toFixed(2)}</title>
         </g>`;
       });
     }
@@ -546,9 +557,38 @@
       : isDemo ? `<span class="sbadge demo"><i></i>Interactive Demo</span>`
       : `<span class="sbadge live"><i></i>Live AI Pilot</span>`;
 
-    const featPills = feats.length
-      ? `<div class="pill-row">${feats.map((fr, i) => `<button type="button" class="pill${i === KN.featIdx ? " on" : ""}" data-kn-feat="${i}">F${i + 1}: ${esc(fr.feature.slice(0, 46))}${fr.feature.length > 46 ? "…" : ""}</button>`).join("")}</div>`
-      : "";
+    // Tidy, scalable feature navigator (clean even with 15–20+ features!)
+    const featNav = feats.length ? (() => {
+      const options = feats.map((fr, i) => {
+        const st = kanoStats(fr, KN.groupFilter);
+        const tag = st.cont || (st.disc && st.disc !== "–" ? st.disc[0] : "");
+        return `<option value="${i}"${i === KN.featIdx ? " selected" : ""}>F${i + 1} / ${feats.length}${tag ? ` [${tag}]` : ""} · ${esc(fr.feature)}</option>`;
+      }).join("");
+      const chips = feats.map((fr, i) => {
+        const st = kanoStats(fr, KN.groupFilter);
+        const cat = st.cont || "I";
+        return `<button type="button" class="kn-chip${i === KN.featIdx ? " on" : ""}" data-kn-feat="${i}" title="F${i + 1}: ${esc(fr.feature)} (${CAT_NAME[cat] || cat})"><i style="background:${CAT_COL[cat] || "#888"}"></i>F${i + 1}</button>`;
+      }).join("");
+      const activeMeta = curSt ? `
+        <div class="kn-active-bar">
+          <div class="kn-active-title"><span class="kn-code-pill">F${KN.featIdx + 1}</span><b>${esc(curFeat.feature)}</b></div>
+          <div class="kn-active-tags">
+            <span class="kn-tag" data-c="${curSt.cont || "I"}">Continuous: ${esc(CAT_NAME[curSt.cont] || "–")}</span>
+            <span class="kn-tag soft">Discrete: ${esc(curSt.disc || "–")}</span>
+            ${curSt.imp != null ? `<span class="kn-tag soft">Imp. ${curSt.imp.toFixed(1)}/10</span>` : ""}
+          </div>
+        </div>` : "";
+      return `
+        <div class="kn-fnav">
+          <div class="kn-fnav-row">
+            <button type="button" class="sbtn-sm" id="knPrev" ${KN.featIdx <= 0 ? "disabled" : ""} aria-label="Previous feature">‹ Prev</button>
+            <select id="knFeatSel" aria-label="Choose feature">${options}</select>
+            <button type="button" class="sbtn-sm" id="knNext" ${KN.featIdx >= feats.length - 1 ? "disabled" : ""} aria-label="Next feature">Next ›</button>
+          </div>
+          ${feats.length > 1 ? `<div class="kn-chips" role="group" aria-label="Jump to feature">${chips}</div>` : ""}
+          ${activeMeta}
+        </div>`;
+    })() : "";
 
     const groupSelHTML = groups.length > 1
       ? `<select id="knGrpSel" aria-label="Filter by stakeholder group" style="width:auto;min-height:34px;padding:4px 10px;font-size:12.5px">
@@ -609,7 +649,7 @@
           step: KN.live.step,
           total: KN.live.total
         }) : ""}
-        ${featPills}
+        ${featNav}
         <div class="kn-layout">
           <div class="kn-box">
             <h4><span>Discrete · 5×5 Kano Matrix</span><span class="hint" style="margin:0;font-weight:500">${curSt ? `Majority: ${esc(curSt.disc)}` : "Discrete table"}</span></h4>
@@ -647,9 +687,9 @@
     // Bind events
     const gsel = $("knGrpSel");
     if (gsel) gsel.onchange = (e) => { KN.groupFilter = e.target.value; renderKanoStage(); };
-    box.querySelectorAll("[data-kn-feat]").forEach(b => b.onclick = () => {
+    const pickFeat = (idx) => {
       knStop();
-      KN.featIdx = +b.dataset.knFeat;
+      KN.featIdx = Math.max(0, Math.min(feats.length - 1, idx));
       const fr = feats[KN.featIdx];
       if (fr && fr.answers.length) {
         const a0 = fr.answers[0];
@@ -657,7 +697,14 @@
         if (fi >= 0 && di >= 0) KN.selCell = [fi, di];
       }
       renderKanoStage();
-    });
+    };
+    const fsel = $("knFeatSel");
+    if (fsel) fsel.onchange = (e) => pickFeat(+e.target.value);
+    const fprev = $("knPrev");
+    if (fprev) fprev.onclick = () => pickFeat(KN.featIdx - 1);
+    const fnext = $("knNext");
+    if (fnext) fnext.onclick = () => pickFeat(KN.featIdx + 1);
+    box.querySelectorAll("[data-kn-feat]").forEach(b => b.onclick = () => pickFeat(+b.dataset.knFeat));
     box.querySelectorAll("[data-kn-cell]").forEach(b => b.onclick = () => {
       KN.selCell = b.dataset.knCell.split(",").map(Number);
       renderKanoStage();
@@ -677,6 +724,7 @@
       KN.featIdx = 0;
       KN.groupFilter = "All";
       knReplay();
+      window.PIXEL_OFFICE?.onKano({ phase: "answered", persona: S.personas[0], step: 1, total: 3, answer: { cat: "A" } });
     };
     const demoClr = $("knDemoClear");
     if (demoClr) demoClr.onclick = () => { knStop(); KN.demo = null; KN.groupFilter = "All"; renderKanoStage(); };
@@ -891,6 +939,7 @@
         FD.roundPos = 0;
         renderFdStage();
         fdAnimateTo(FD.demo.rounds.length - 1);
+        window.PIXEL_OFFICE?.onFd({ phase: "thinking", round: 1, rounds: FD.demo.rounds.length, persona: S.personas[0], step: 1, total: FD.demo.rounds.length, k: 1 });
       };
       const bindS = (id, idx) => {
         $(id).oninput = (e) => {
@@ -1342,7 +1391,10 @@
       renderAhpStage();
     };
     const demoBtn = $("ahpDemoBtn");
-    if (demoBtn) demoBtn.onclick = () => { ahpStop(); AHP.demo = makeAhpDemo(); AHP.mode = "combined"; AHP._autoSwitched = "demo"; renderAhpStage(); };
+    if (demoBtn) demoBtn.onclick = () => {
+      ahpStop(); AHP.demo = makeAhpDemo(); AHP.mode = "combined"; AHP._autoSwitched = "demo"; renderAhpStage();
+      window.PIXEL_OFFICE?.onAhp({ phase: "answered", persona: S.personas[0], step: 1, total: 1, entry: { CR: 0.04, w: [0.52, 0.31, 0.17] } });
+    };
     const clr = $("ahpDemoClear");
     if (clr) clr.onclick = () => { ahpStop(); AHP.demo = null; AHP.mode = "sandbox"; renderAhpStage(); };
     const rep = $("ahpReplay");
@@ -1673,6 +1725,7 @@
 
   function qfdStartTrace(m) {
     qfdStopTrace();
+    window.PIXEL_OFFICE?.onQfd({ phase: "draft-thinking" });
     QFD.tracing = true;
     QFD.traceCol = 0;
     const step = () => {
@@ -2081,12 +2134,18 @@
     },
     groupDemoSteps: () => FG.demo,
     clearGroupDemo: () => { FG.demo = null; },
-    renderGroupRoom: () => renderDebateRoom(),
+    renderGroupRoom: () => {
+      renderDebateRoom();
+      const { steps } = gSteps(), cur = gCur(steps), st = cur >= 0 ? steps[cur] : null;
+      const spk = G.live || (st && st.t.kind === "p" ? (st.key || st.t.name) : null);
+      if (spk || G.playing) window.PIXEL_OFFICE?.onFocusGroup(spk, st?.t?.stance);
+    },
     renderKano: () => {
       if (S.kano.results && S.kano.results.features.some(f => f.answers.length)) KN.demo = null;
       renderKanoStage();
     },
     onKanoProgress: (ev) => {
+      window.PIXEL_OFFICE?.onKano(ev);
       if (!ev || ev.phase === "done") {
         KN.live = null; KN.justLanded = ""; renderKanoStage(); return;
       }
@@ -2116,6 +2175,7 @@
       renderFdStage();
     },
     onFdProgress: (ev) => {
+      window.PIXEL_OFFICE?.onFd(ev);
       if (!ev || ev.phase === "done") {
         FD.live = null; renderFdStage(); return;
       }
@@ -2136,6 +2196,7 @@
       renderAhpStage();
     },
     onAhpProgress: (ev) => {
+      window.PIXEL_OFFICE?.onAhp(ev);
       if (!ev || ev.phase === "done") {
         AHP.live = null;
         if (S.ahp.results && S.ahp.results.people.length > 1) AHP.mode = "combined";
@@ -2159,6 +2220,7 @@
     },
     renderQfd: () => renderQfdStage(),
     onQfdProgress: (ev) => {
+      window.PIXEL_OFFICE?.onQfd(ev);
       if (!ev || ev.phase === "done") {
         QFD.live = null; renderQfdStage(); return;
       }
@@ -2172,6 +2234,11 @@
         if (m > 0) qfdStartTrace(m);
         else renderQfdStage();
       }
+    },
+    selectKanoFeat: (idx) => {
+      KN.featIdx = idx;
+      renderKanoStage();
+      $("kstage")?.scrollIntoView({ behavior: reduceMotion() ? "auto" : "smooth", block: "nearest" });
     },
     renderAll: () => {
       renderInterviewStage();
