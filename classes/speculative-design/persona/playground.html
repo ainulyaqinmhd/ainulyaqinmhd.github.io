@@ -792,8 +792,19 @@ svg.stchart .lab{font-weight:600;font-size:12.5px}
         <p class="hint">FreePixel characters (<a href="https://freepixel.art/" target="_blank" rel="noopener">freepixel.art</a>, free to use) load from FreePixel’s own server and need internet. Offline, the pixel portrait shows instead.</p>
       </div>
     </fieldset>
-    <div class="row3">
+    <div class="row">
       <div><label for="pf-occ">Occupation</label><input id="pf-occ" type="text"></div>
+      <div><label for="pf-gender">Gender</label>
+        <select id="pf-gender">
+          <option value="">Not specified</option>
+          <option value="Female">Female</option>
+          <option value="Male">Male</option>
+          <option value="Non-binary">Non-binary</option>
+          <option value="Other">Other</option>
+        </select>
+      </div>
+    </div>
+    <div class="row">
       <div><label for="pf-age">Age</label><input id="pf-age" type="number" min="5" max="110"></div>
       <div><label for="pf-nat">Nationality</label><input id="pf-nat" type="text"></div>
     </div>
@@ -829,8 +840,21 @@ svg.stchart .lab{font-weight:600;font-size:12.5px}
     <p class="lead">Describe the person in a sentence or two. The model fills in a full TinyTroupe specification, which you then check and edit. Drafts lean on stereotypes: read them critically.</p>
     <label for="g-group">Stakeholder group</label>
     <input id="g-group" type="text" placeholder="e.g. part-time evening students">
-    <label for="g-n">How many people</label>
-    <select id="g-n"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select>
+    <div class="row">
+      <div>
+        <label for="g-n">How many people</label>
+        <select id="g-n"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select>
+      </div>
+      <div>
+        <label for="g-gender">Gender</label>
+        <select id="g-gender">
+          <option value="">Any</option>
+          <option value="Female">Female</option>
+          <option value="Male">Male</option>
+          <option value="Non-binary">Non-binary</option>
+        </select>
+      </div>
+    </div>
     <p class="hint">With more than one, each new persona is told how the earlier ones differ, so the group is not six copies of the same person. They are added to your list; edit them there.</p>
     <label for="g-desc">Description</label>
     <textarea id="g-desc" rows="3" placeholder="e.g. A 41-year-old logistics manager studying for a master's degree at night, skeptical of AI after a bad experience with a chatbot at work."></textarea>
@@ -1325,7 +1349,7 @@ function renderPersonas(){
   const ul = $("plist"); $("pcount").textContent = S.personas.length + (S.personas.length === 1 ? " person" : " people");
   $("pempty").hidden = S.personas.length > 0;
   ul.innerHTML = S.personas.map(p => {
-    const s = p.spec, sub = [s.occupation?.title, s.age ? s.age + "" : "", s.nationality].filter(Boolean).join(" · ");
+    const s = p.spec, sub = [s.occupation?.title, s.gender, s.age ? s.age + "" : "", s.nationality].filter(Boolean).join(" · ");
     return `<li data-id="${p.id}">${faceHTML(p, 44, "ring")}
       <div class="who"><b>${esc(s.name || "Unnamed")}${p.group ? `<span class="tag">${esc(p.group)}</span>` : ""}</b><span>${esc(sub || "No details yet")}</span></div>
       <div class="acts"><button type="button" data-act="edit" aria-label="Edit ${esc(s.name)}">Edit</button><button type="button" data-act="export" aria-label="Download ${esc(s.name)} as a TinyTroupe file">Download</button><button type="button" data-act="del" class="warn" aria-label="Remove ${esc(s.name)}">Remove</button></div></li>`;
@@ -1361,11 +1385,26 @@ $("plist").addEventListener("click", (e) => {
 
 /* editor */
 let editing = null;
+function setGenderSelect(sel, raw){
+  if (!sel) return;
+  const oldCustom = sel.querySelector("option[data-custom]");
+  if (oldCustom) oldCustom.remove();
+  const v = String(raw || "").trim(), low = v.toLowerCase();
+  if (!v) { sel.value = ""; return; }
+  if (/^(female|woman|girl|f)$/.test(low)) { sel.value = "Female"; return; }
+  if (/^(male|man|boy|m)$/.test(low)) { sel.value = "Male"; return; }
+  if (/^(non-?binary|nb|enby)$/.test(low)) { sel.value = "Non-binary"; return; }
+  if (low === "other") { sel.value = "Other"; return; }
+  const opt = document.createElement("option");
+  opt.value = v; opt.textContent = v; opt.dataset.custom = "1";
+  sel.appendChild(opt); sel.value = v;
+}
 function openEditor(p){
   editing = p || null;
   const s = normSpec(p ? p.spec : {});
   $("dlgPh").textContent = p ? "Edit persona" : "New persona";
   $("pf-name").value = s.name || ""; $("pf-group").value = p?.group || ""; $("pf-occ").value = s.occupation.title || "";
+  setGenderSelect($("pf-gender"), s.gender);
   $("pf-age").value = s.age ?? ""; $("pf-nat").value = s.nationality || ""; $("pf-desc").value = s.occupation.description || "";
   $("pf-style").value = s.style || ""; $("pf-traits").value = (s.personality.traits || []).join("\n"); $("pf-beliefs").value = (s.beliefs || []).join("\n");
   $("pf-likes").value = (s.preferences.likes || []).join("\n"); $("pf-dislikes").value = (s.preferences.dislikes || []).join("\n");
@@ -1378,11 +1417,12 @@ function openEditor(p){
 let editAv = Object.assign({}, AV_DEFAULT);
 $("pf-fp").innerHTML += FP_CHARS.map(c => `<option value="${c[0]}">${esc(c[1])}</option>`).join("");
 function drawEditFace(){
-  let gender = ""; try { gender = (JSON.parse($("pf-json").dataset.orig || "{}").gender) || ""; } catch (e) {}
+  const gender = $("pf-gender") ? $("pf-gender").value.trim() : "";
   const tmp = { group: $("pf-group").value.trim(), avatar: editAv, spec: { name: $("pf-name").value.trim() || "New", age: parseInt($("pf-age").value, 10) || null, gender, occupation: { title: $("pf-occ").value, description: $("pf-desc").value } } };
   $("pf-face").innerHTML = faceHTML(tmp, 96, "ring");
 }
 ["pf-name", "pf-group", "pf-age", "pf-occ", "pf-desc"].forEach(id => $(id).addEventListener("input", drawEditFace));
+$("pf-gender").addEventListener("change", drawEditFace);
 [["pf-hair", "hair"], ["pf-outfit", "outfit"], ["pf-glasses", "glasses"], ["pf-fp", "fp"]].forEach(([id, k]) => $(id).addEventListener("change", (e) => { editAv[k] = e.target.value; drawEditFace(); }));
 $("pf-shuffle").addEventListener("click", () => { editAv.seed = (editAv.seed || 0) + 1; editAv.fp = ""; $("pf-fp").value = ""; drawEditFace(); });
 $("pf-cancel").addEventListener("click", () => $("dlgP").close());
@@ -1395,6 +1435,7 @@ $("pf-save").addEventListener("click", () => {
   } else {
     s = normSpec(JSON.parse($("pf-json").dataset.orig));
     s.name = $("pf-name").value.trim(); const age = parseInt($("pf-age").value, 10); s.age = isNaN(age) ? null : age;
+    s.gender = $("pf-gender").value.trim();
     s.nationality = $("pf-nat").value.trim(); s.occupation.title = $("pf-occ").value.trim(); s.occupation.description = $("pf-desc").value.trim();
     s.style = $("pf-style").value.trim(); s.personality.traits = lines($("pf-traits").value); s.beliefs = lines($("pf-beliefs").value);
     s.preferences.likes = lines($("pf-likes").value); s.preferences.dislikes = lines($("pf-dislikes").value);
@@ -1421,25 +1462,26 @@ const PERSONA_SCHEMA = { type: "object", properties: {
 $("btnGen").addEventListener("click", () => { $("gen-err").hidden = true; $("dlgG").showModal(); $("g-desc").focus(); });
 $("g-cancel").addEventListener("click", () => { currentAbort?.abort(); $("dlgG").close(); });
 $("g-go").addEventListener("click", async () => {
-  const desc = $("g-desc").value.trim(), group = $("g-group").value.trim(), n = parseInt($("g-n").value, 10) || 1;
+  const desc = $("g-desc").value.trim(), group = $("g-group").value.trim(), n = parseInt($("g-n").value, 10) || 1, gender = $("g-gender") ? $("g-gender").value : "";
   if (!desc) { $("gen-err").hidden = false; $("gen-err").innerHTML = "<b>Write a short description first.</b>"; $("g-desc").focus(); return; }
   await run("gen", n > 1 ? `Drafting 1 of ${n}…` : "Drafting a persona…", async (setLabel) => {
     if (n === 1) {
-      const s = await draftOne(desc, group, S.personas.filter(p => p.group === group).map(p => `${p.spec.name}, ${p.spec.age}, ${p.spec.occupation?.title || ""}`));
+      const s = await draftOne(desc, group, S.personas.filter(p => p.group === group).map(p => `${p.spec.name}, ${p.spec.age}, ${p.spec.occupation?.title || ""}`), gender);
       $("dlgG").close();
       openEditor(null); // fill editor with draft so the student reviews before saving
       $("pf-group").value = group;
-      $("pf-name").value = s.name || ""; $("pf-occ").value = s.occupation.title || ""; $("pf-age").value = s.age ?? ""; $("pf-nat").value = s.nationality || "";
+      $("pf-name").value = s.name || ""; $("pf-occ").value = s.occupation.title || ""; setGenderSelect($("pf-gender"), s.gender || gender); $("pf-age").value = s.age ?? ""; $("pf-nat").value = s.nationality || "";
       $("pf-desc").value = s.occupation.description || ""; $("pf-style").value = s.style || ""; $("pf-traits").value = (s.personality.traits || []).join("\n");
       $("pf-beliefs").value = (s.beliefs || []).join("\n"); $("pf-likes").value = (s.preferences.likes || []).join("\n"); $("pf-dislikes").value = (s.preferences.dislikes || []).join("\n");
       $("pf-json").value = JSON.stringify(s, null, 2); $("pf-json").dataset.orig = $("pf-json").value;
+      drawEditFace();
       $("dlgPh").textContent = "Check the draft, then save";
       return;
     }
     for (let i = 1; i <= n; i++) {
       setLabel(`Drafting ${i} of ${n}…`);
       const avoid = S.personas.filter(p => p.group === group).map(p => `${p.spec.name}, ${p.spec.age}, ${p.spec.occupation?.title || ""}, ${(p.spec.beliefs || [])[0] || ""}`);
-      const s = await draftOne(desc, group, avoid);
+      const s = await draftOne(desc, group, avoid, gender);
       S.personas.push({ id: uid(), group, spec: s }); renderPersonas();
     }
     $("dlgG").close();
@@ -2346,11 +2388,11 @@ async function qfdDraft(){
 }
 
 /* ============ batch persona drafting ============ */
-async function draftOne(desc, group, avoid){
+async function draftOne(desc, group, avoid, gender){
   const sc = scenario();
   const out = await chat([
     { role: "system", content: `You write realistic, specific persona specifications for a people-simulation tool (in the format of Microsoft TinyTroupe). Make the person concrete and believable, with tensions and imperfections, not an idealized user. Avoid stereotypes: give them details that a stereotype would not predict. Write traits, beliefs and the occupation description in the second person ("You are..."). Do not use any real person's name. ${TRAD_ZH_RULE}` },
-    { role: "user", content: `Create one persona.\nStakeholder group: ${group || "not given"}\nDescription: ${desc}\n${sc.world ? "Setting: " + sc.world + "\n" : ""}${sc.product ? "They will later be asked about: " + sc.product + "\n" : ""}${avoid.length ? "Other people already in this group (make this one clearly different in age, background, attitude to AI and circumstances, and use a different name): " + avoid.join("; ") + "\n" : ""}Return JSON only.` }
+    { role: "user", content: `Create one persona.\nStakeholder group: ${group || "not given"}\n${gender ? "Gender: " + gender + "\n" : ""}Description: ${desc}\n${sc.world ? "Setting: " + sc.world + "\n" : ""}${sc.product ? "They will later be asked about: " + sc.product + "\n" : ""}${avoid.length ? "Other people already in this group (make this one clearly different in age, background, attitude to AI and circumstances, and use a different name): " + avoid.join("; ") + "\n" : ""}Return JSON only.` }
   ], PERSONA_SCHEMA, { mode: "draft persona", temperature: 1.0, maxTokens: 4096 });
   return normSpec(out);
 }
@@ -2901,5 +2943,6 @@ window.PP = {
 };
 </script>
 <script src="stages.js"></script>
+<script src="../studio-i18n.js"></script>
 </body>
 </html>
